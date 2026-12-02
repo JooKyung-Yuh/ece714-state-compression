@@ -40,3 +40,28 @@ before the result it governs was seen. "Post hoc" = decided after seeing that re
 
 ### Pilot (E0)
 - orig, sampled (256 per cell): d0o0 0/256, d0o1 0/256, d1o0 6/256 stale, d1o1 4/256 stale errors.
+- Pilot next-command error rates (sampled, 256 per cell = 64 scenarios x 4 samples):
+
+  | model | d0o0 | d0o1 | d1o0 | d1o1 | main failure |
+  |---|---|---|---|---|---|
+  | orig | 0.000 | 0.000 | 0.023 | 0.016 | stale value |
+  | sim4 | 0.375 | 0.418 | 0.477 | 0.629 | format error (missing closing brace, value usually right) + stale value |
+  | sim8 | 1.000 | 1.000 | 1.000 | 1.000 | no tool call at all (rambling text) |
+  | lorp8 | 1.000 | 1.000 | 1.000 | 1.000 | no tool call at all |
+  | awq | 0.000 | 0.000 | 0.016 | 0.000 | stale value |
+
+  sim4 vs orig (pilot, 2,000 bootstrap reps): Delta_placement +0.137 [+0.059, +0.215],
+  Delta_conflict +0.102 [+0.031, +0.168]. Stale-value contrast: placement +0.158, conflict +0.049.
+- 8-layer models collapse (floor), as warned by arXiv 2611.00877. Following App. D, the collapse is
+  reported as is; the forced-prefix margin still measures value preference for them.
+
+### Sample size (decided before any eval-set run)
+- Pilot scenario-level SD of the sim4 contrasts: placement 0.360, conflict 0.316. Normal-approx power
+  for a 5 pp effect at per-test alpha 0.025 (Holm, 2 tests): N=512 -> 0.82 / 0.91, N=1024 -> 0.99 / 1.00.
+  With SD x1.5, N=512 drops to 0.44 / 0.56. The proposal asks for robustness to plausible variance,
+  so **N = 1024** (64 scenarios per eval family) is fixed for E1. No further enlargement or early stop.
+
+### Post hoc additions (decided after the pilot)
+- Secondary "lenient value" metric: target value extracted by regex from malformed calls, to separate
+  JSON-format failure from value choice (sim4's dominant error is a missing brace). Not a primary test.
+- Dose-response (k = 1, 2, 3 blocks by the same BI ranking) as an explanatory small experiment.
