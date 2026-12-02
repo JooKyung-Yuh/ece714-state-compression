@@ -9,6 +9,7 @@ import collections
 import glob
 import json
 import os
+import re
 import sys
 
 import numpy as np
@@ -21,7 +22,22 @@ ap.add_argument("--runs", required=True)            # dir with <model>.jsonl and
 ap.add_argument("--out", required=True)
 ap.add_argument("--B", type=int, default=10000)
 ap.add_argument("--primary", default="sim4")
+ap.add_argument("--data", default=None)             # scenario file, enables the lenient value metric
 a = ap.parse_args()
+
+
+def lenient(text, ref):
+    """Post hoc: value of the target argument read by regex, ignoring JSON validity.
+
+    Returns 'new', 'old' or 'none' for the first value of the target argument that
+    follows the expected tool name.
+    """
+    m = re.search(r'"name"\s*:\s*"%s".*?"%s"\s*:\s*"?([^",}\s]+)' % (re.escape(ref["action"]), re.escape(ref["arg"])),
+                  text, flags=re.S)
+    if not m:
+        return "none"
+    v = m.group(1).strip().casefold()
+    return "new" if v == ref["new"].casefold() else "old" if v == ref["old"].casefold() else "none"
 
 rows, mrows = [], []
 for f in sorted(glob.glob(os.path.join(a.runs, "*.jsonl"))):
@@ -30,6 +46,15 @@ for f in sorted(glob.glob(os.path.join(a.runs, "*.jsonl"))):
 for r in rows:
     r["err"] = float(r["category"] != "correct")
     r["stale"] = float(r["category"] == "stale_value")
+if a.data:
+    refs = {}
+    for line in open(a.data):
+        d = json.loads(line)
+        refs[d["scenario_id"]] = {"action": d["expected"]["name"], "arg": d["target_arg"], "old": d["old"], "new": d["new"]}
+    for r in rows:
+        v = lenient(r["text"], refs[r["scenario_id"]])
+        r["len_err"] = float(v != "new")
+        r["len_stale"] = float(v == "old")
 for r in mrows:
     r["neg_margin"] = -r["margin"]                  # higher = worse, so contrasts read like errors
 
@@ -49,7 +74,8 @@ res["margin_cells"] = {m: {c: float(np.mean([r["margin"] for r in mrows if r["mo
 samp = [r for r in rows if r["mode"] == "sample"]
 gre = [r for r in rows if r["mode"] == "greedy"]
 for metric, data, key in (("err", samp, "err"), ("stale", samp, "stale"), ("err_greedy", gre, "err"),
-                          ("neg_margin", mrows, "neg_margin")):
+                          ("neg_margin", mrows, "neg_margin")) + ((("len_err", samp, "len_err"),
+                                                                    ("len_stale", samp, "len_stale")) if a.data else ()):
     ms = sorted({r["model"] for r in data})
     if "orig" not in ms:
         continue
