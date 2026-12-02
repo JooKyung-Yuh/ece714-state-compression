@@ -124,3 +124,86 @@ def generate(tok, split, n_per_family, seed=0, start=0):
         for f in fams:
             out.extend(build_scenario(tok, f, i, seed))
     return out
+
+
+GAP_TARGET = {0: 256, 1: 1024}         # A.3: tokens from start of D (old value) to start of V
+
+
+def build_gap_scenario(tok, fam, idx, seed):
+    """A.3 variant: conflict only; V near/far x old-new gap 256/1024, D moved, length fixed.
+
+    Uses the same rng stream as build_scenario, so ids and fillers match the E1 scenario.
+    """
+    rng = random.Random(f"{seed}-{fam['name']}-{idx}")
+    old, new = make_ids(rng, fam["id_fmt"])
+    tools = D.tool_schemas(fam["domain"])
+    s = fam["style"]
+    sys_msg = {"role": "system", "content": D.SYSTEM[fam["domain"]]}
+    d_ex = [{"role": "user", "content": D.D_TEMPLATES[s].format(field=fam["field"], value=old)},
+            {"role": "assistant", "content": D.ACK_D[s]}]
+    v_ex = [{"role": "user", "content": D.V_TEMPLATES[s].format(field=fam["field"], value=new)},
+            {"role": "assistant", "content": D.ACK_V[s]}]
+    final = {"role": "user", "content": fam["final"]}
+
+    # fillers and padding: identical procedure (and rng draws) to build_scenario
+    pool = D.FILLER[:]
+    rng.shuffle(pool)
+    fillers = []
+    def total(fs):
+        msgs = [sys_msg] + d_ex + [m for f in fs for m in f] + v_ex + [final]
+        return len(render_ids(tok, msgs, tools))
+    for q, a in pool:
+        ex = [{"role": "user", "content": q}, {"role": "assistant", "content": a}]
+        if total(fillers + [ex]) > TARGET_LEN:
+            break
+        fillers.append(ex)
+    pad = []
+    for sent in D.PAD_SENTENCES:
+        cand = pad + [sent]
+        ex = [{"role": "user", "content": " ".join(cand)}, {"role": "assistant", "content": "You are welcome."}]
+        if total(fillers + [ex]) <= TARGET_LEN:
+            pad = cand
+    if pad:
+        ex = [{"role": "user", "content": " ".join(pad)}, {"role": "assistant", "content": "You are welcome."}]
+        fillers.insert(rng.randint(1, len(fillers)), ex)
+
+    flat = lambda fs: [m for f in fs for m in f]               # noqa: E731
+    n_tot = total(fillers)
+
+    def layout(j, i):
+        """Messages with D after j fillers and V after i fillers (j <= i)."""
+        return [sys_msg] + flat(fillers[:j]) + d_ex + flat(fillers[j:i]) + v_ex + flat(fillers[i:]) + [final]
+
+    def starts(j, i):
+        """(D start, V start) token offsets for a layout."""
+        d0 = prefix_len(tok, [sys_msg] + flat(fillers[:j]), tools)
+        v0 = prefix_len(tok, [sys_msg] + flat(fillers[:j]) + d_ex + flat(fillers[j:i]), tools)
+        return d0, v0
+
+    recs = []
+    for d in (0, 1):
+        # V position: distance to prompt end does not depend on where D sits before it
+        i = min(range(1, len(fillers) + 1), key=lambda k: abs(n_tot - starts(0, k)[1] - DIST_TARGET[d]))
+        gaps = {}
+        for j in range(0, i + 1):
+            d0, v0 = starts(j, i)
+            gaps[j] = (d0, v0)
+        for g in (0, 1):
+            j = min(gaps, key=lambda k: abs(gaps[k][1] - gaps[k][0] - GAP_TARGET[g]))
+            d0, v0 = gaps[j]
+            msgs = layout(j, i)
+            ids = render_ids(tok, msgs, tools)
+            text = tok.decode(ids)
+            assert text.count(new) == 1 and text.count(old) == 1, (fam["name"], idx)
+            recs.append({
+                "scenario_id": f"{fam['name']}-{idx:04d}", "family": fam["name"], "split": fam["split"],
+                "domain": fam["domain"], "d": d, "o": 1, "g": g, "cond": f"d{d}g{g}",
+                "messages": msgs, "tools": tools, "n_tokens": len(ids),
+                "dist_valid": len(ids) - v0, "gap_old_new": v0 - d0, "d_start": d0,
+                "old": old, "new": new,
+                "expected": {"name": fam["action"], "arguments": {fam["arg"]: new, **fam["extra"]}},
+                "target_arg": fam["arg"],
+                "prompt_sha": hashlib.sha256(str(ids).encode()).hexdigest()[:16],
+            })
+    assert len({r["n_tokens"] for r in recs}) == 1, f"length mismatch {fam['name']} {idx}"
+    return recs
