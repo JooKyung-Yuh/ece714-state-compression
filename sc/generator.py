@@ -116,11 +116,11 @@ def build_scenario(tok, fam, idx, seed):
     return recs
 
 
-def generate(tok, split, n_per_family, seed=0):
-    """All scenarios of a split, families interleaved."""
+def generate(tok, split, n_per_family, seed=0, start=0):
+    """Scenarios start..n_per_family-1 of every family of a split, families interleaved."""
     fams = [f for f in D.FAMILIES if f["split"] == split]
     out = []
-    for i in range(n_per_family):
+    for i in range(start, n_per_family):
         for f in fams:
             out.extend(build_scenario(tok, f, i, seed))
     return out

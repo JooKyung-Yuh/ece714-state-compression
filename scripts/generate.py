@@ -14,11 +14,12 @@ ap.add_argument("--tokenizer", required=True)          # path to Qwen3-8B (fixed
 ap.add_argument("--split", choices=["eval", "pilot", "calib"], required=True)
 ap.add_argument("--n-per-family", type=int, required=True)
 ap.add_argument("--seed", type=int, default=0)
+ap.add_argument("--start", type=int, default=0)        # shard: first scenario index
 ap.add_argument("--out", required=True)
 a = ap.parse_args()
 
 tok = AutoTokenizer.from_pretrained(a.tokenizer)
-recs = generate(tok, a.split, a.n_per_family, a.seed)
+recs = generate(tok, a.split, a.n_per_family, a.seed, a.start)
 os.makedirs(os.path.dirname(a.out), exist_ok=True)
 with open(a.out, "w") as f:
     for r in recs:
