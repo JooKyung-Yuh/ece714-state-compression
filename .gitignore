@@ -1,0 +1,15 @@
+# Python caches
+__pycache__/
+*.pyc
+.venv/
+# Large or generated artifacts stay on the server NFS, never in git
+models/
+hf_cache/
+runs/
+logs/
+data/generated/
+*.safetensors
+*.bin
+*.parquet
+# Local secrets
+.env
