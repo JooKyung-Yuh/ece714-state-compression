@@ -32,7 +32,7 @@ keep = set(json.load(open(a.scenarios)))
 recs = [json.loads(line) for line in open(a.data)]
 recs = [r for r in recs if r["scenario_id"] in keep]
 eps = [Episode(r, k) for r in recs for k in range(a.runs)]
-llm = LLM(model=a.model, tokenizer=a.tokenizer, dtype=a.dtype, seed=0, enable_prefix_caching=False,
+llm = LLM(model=a.model, tokenizer=a.tokenizer, dtype=a.dtype, seed=0, enable_prefix_caching=True,
           max_model_len=8192, gpu_memory_utilization=0.85)
 
 step = 0
@@ -46,7 +46,8 @@ while True:
                              max_tokens=min(MAX_TOKENS_CALL, MAX_TOKENS_TOTAL - e.gen_tokens),
                              seed=zlib.crc32(f"{e.rec['scenario_id']}|{e.rec['cond']}|{e.run}|{step}".encode()) % (2**31))
               for e in active]
-    outs = llm.generate([TokensPrompt(prompt_token_ids=i) for i in ids], params)
+    salts = [f"{e.rec['scenario_id']}|{e.rec['cond']}|{e.run}|{step}" for e in active]   # no reuse across calls
+    outs = llm.generate([TokensPrompt(prompt_token_ids=i, cache_salt=s) for i, s in zip(ids, salts)], params)
     for e, i, o in zip(active, ids, outs):
         e.apply(o.outputs[0].text, len(o.outputs[0].token_ids), len(i))
     step += 1
