@@ -65,3 +65,26 @@ before the result it governs was seen. "Post hoc" = decided after seeing that re
 - Secondary "lenient value" metric: target value extracted by regex from malformed calls, to separate
   JSON-format failure from value choice (sim4's dominant error is a missing brace). Not a primary test.
 - Dose-response (k = 1, 2, 3 blocks by the same BI ranking) as an explanatory small experiment.
+
+### Pilot, post hoc re-analysis (lenient value metric, decided after seeing the pilot)
+- Target value read by regex after the expected tool name, ignoring JSON validity. Counts per cell
+  (sampled, 256 each; "old" in o=0 is the distractor-field value):
+
+  | model | d0o0 new/old | d0o1 | d1o0 | d1o1 |
+  |---|---|---|---|---|
+  | orig | 256/0 | 256/0 | 250/6 | 252/4 |
+  | sim4 | 248/8 | 256/0 | 204/52 | 152/104 |
+  | awq | 256/0 | 256/0 | 252/4 | 256/0 |
+
+  No sampled output of these three models lacks a readable target value. With format errors set
+  aside, sim4's value errors are all earlier-value choices: Delta_placement +0.270 [+0.191, +0.354],
+  Delta_conflict +0.090 [+0.031, +0.145] (2,000 reps). The conflict effect appears only with the far
+  placement (d0: -0.031, d1: +0.203).
+- Forced-prefix margin, orig (vLLM): d0o0 +22.38, d0o1 +19.12, d1o0 +15.96, d1o1 +12.57. The uncompressed
+  model's preference for the valid value already falls with distance and conflict, below the
+  error ceiling.
+
+### A.3 gap data (pre-registered design, generated 2026-12-03)
+- `data/gap96.jsonl`: 96 scenarios (16 eval families x idx 0-5, same values as E1), conflict only,
+  V near/far x old-new gap. Achieved: near 97-158 / far 2,021-2,080 tokens; gap 225-288 (mean 257) and
+  989-1,056 (mean 1,025). All four layouts are feasible; D always follows the tool block (808 tokens).
