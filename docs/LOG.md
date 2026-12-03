@@ -279,3 +279,20 @@ In every condition the earlier value D comes before V and fillers contain no dig
 number" solves the task. Probe set `scripts/make_probes.py` (eval idx 64-69, o=0, 288 records):
 `late{d}` moves the distractor-field statement to just before the request (latest number is wrong);
 `missing` removes V (right action: ask). Running on orig, sim4, rr4, task4.
+
+### Post hoc: general ability (mean token NLL; WikiText-103 test 200x1,024 tokens, UltraChat test_sft rows 2000-2199)
+  | model | wiki NLL | chat NLL |
+  |---|---|---|
+  | orig | 2.359 | 1.699 |
+  | sim1 / sim2 / sim3 | 2.377 / 2.531 / 2.565 | 1.685 / 1.822 / 1.884 |
+  | sim4 (18,20,31,32) | 2.696 | 1.944 |
+  | rr4 (2,16,30,31) | 2.722 | 1.957 |
+  | task4 (7,8,9,30) | 2.894 | 1.972 |
+  | rand4_1 / rand4_2 / rand4_3 | 3.086 / 5.105 / 2.815 | 1.962 / 3.484 / 1.997 |
+  | sim4_heal | 2.553 | 1.676 |
+- rr4 and sim4 lose the same general ability (within 0.03 nats) yet differ completely on history
+  (hold d1o1 error .711 vs .018). General perplexity does not predict history damage; which blocks are
+  removed does. rr4 is not a "trade general ability for task" model.
+- sim4_heal chat NLL is below orig: healing used UltraChat rows 0-1999, so the chat set is in-domain for it
+  (rows disjoint); read the wiki number for healing.
+- File: results/general.json.
