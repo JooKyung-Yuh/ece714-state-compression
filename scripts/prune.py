@@ -20,6 +20,13 @@ def select_sim(bi, k):
     return sorted(sorted(range(len(bi)), key=lambda i: (bi[i], i))[:k])
 
 
+def select_rerank(bi, drop, k, pool):
+    """Post hoc: among the `pool` lowest-BI blocks keep the k whose single removal
+    lowers the pilot forced-prefix margin least (drop from analyze_sweep.py)."""
+    cand = [i for i in select_sim(bi, pool) if bi[i] != float("inf")]
+    return sorted(sorted(cand, key=lambda i: (drop[str(i)], i))[:k])
+
+
 def rls_to_k(rls):                                       # LoRP paper §5.1 policy
     return 2 if rls >= 1.0 else 3 if rls >= 0.7 else 4
 
@@ -112,13 +119,21 @@ if __name__ == "__main__":
     ap = argparse.ArgumentParser()
     ap.add_argument("--src", required=True)
     ap.add_argument("--scores", required=True)
-    ap.add_argument("--method", choices=["sim", "lorp"], required=True)
+    ap.add_argument("--method", choices=["sim", "lorp", "rerank"], required=True)
     ap.add_argument("--k", type=int, required=True)
     ap.add_argument("--out", required=True)
+    ap.add_argument("--sweep", default=None)               # rerank: analyze_sweep.py output
+    ap.add_argument("--pool", type=int, default=36)        # rerank: candidate pool (lowest BI)
     a = ap.parse_args()
     sc = json.load(open(a.scores))
     if a.method == "sim":
         removed, info = select_sim(sc["bi"], a.k), {}
+    elif a.method == "rerank":
+        blocks = json.load(open(a.sweep))["blocks"]
+        drop = {b: v["mean_drop"] for b, v in blocks.items() if "+" not in b}
+        bi = [x if str(i) in drop and i not in (0, len(sc["bi"]) - 1) else float("inf")
+              for i, x in enumerate(sc["bi"])]                  # end blocks stay, as in LoRP
+        removed, info = select_rerank(bi, drop, a.k, a.pool), {"sweep": a.sweep, "pool": a.pool}
     else:
         removed, info = select_lorp(sc["lorp_S"], a.k)
     print(json.dumps({"method": a.method, "k": a.k, "removed": removed, **info}))
