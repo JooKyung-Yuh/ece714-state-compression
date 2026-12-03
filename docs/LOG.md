@@ -152,3 +152,61 @@ before the result it governs was seen. "Post hoc" = decided after seeing that re
   Agents", v1 2026-08-11; fix the proposal's citation and description. Patodiya (2609.04748) now v3.
 - Add PI-LLM (2506.08184), Mekala et al. (2505.20276), ACBench (2505.19433), 2610.24346, 2611.00877.
 - Update-count axis (1/2/4/8) for a direct comparison with Compress and Forget: not run (time); future work.
+
+## 2026-12-03 (evening)
+
+### Operations
+- 15:03-15:06 a `uv pip install peft` pulled torch 2.15 / transformers 5 into the project venv; three jobs
+  started in that window crashed (pilot sim5, sim6; gap sim4). Venv restored to numpy/scipy/sklearn
+  plus peft 0.17.1 and pyarrow (`--no-deps`), jobs rerun. Earlier results unaffected (started before).
+- Llama 3.1 renders tools in the system turn (`tools_in_user_message=False`); its template refuses tools
+  without a first user message, which the generator's prefix measurement needs.
+- Server jobs now run from `scripts/gpu_queue.sh` (nohup, lock dir per GPU); the Mac can sleep.
+
+### E1 margins (N=1024; margin = log P(valid) - log P(earlier), B=10,000)
+  | model | d0o0 | d0o1 | d1o0 | d1o1 |
+  |---|---|---|---|---|
+  | orig | +20.69 | +17.78 | +14.40 | +10.31 |
+  | sim4 | +12.15 | +9.92 | +2.78 | -2.64 |
+  | awq | +23.22 | +19.81 | +15.56 | +10.73 |
+  | sim8 | +5.40 | +4.23 | +2.04 | +0.30 |
+- Extra margin loss (orig - comp, contrast): sim4 placement +4.08 [+3.82, +4.34], conflict +0.32 [+0.11, +0.53];
+  awq placement +1.49 [+1.34, +1.64], conflict +0.62 [+0.48, +0.77]. AWQ's damage is real on the margin scale
+  but stays below the decision threshold (error contrasts null).
+- The pilot's "uniform shift" reading does not hold at N=1024: the placement loss is condition-specific.
+
+### Scale dependence (post hoc, analyze_threshold.py, B=1,000)
+- Logit of cell error rates, sim4 - orig: placement -1.40 [-2.36, -0.91] (reverses), conflict +1.65 [+1.25, +2.51].
+  AWQ: placement -0.87 [-1.74, -0.45], conflict +0.03 [-0.41, +0.83].
+  Reading: the conflict effect holds on both probability and logit scales; the placement effect holds on
+  probability and margin scales but not on the logit scale (orig's far errors rise from a near-zero base).
+- Per-sample prediction: condition dummies add far more than the original model's margin
+  (LR 1,516 vs 64), so the original margin alone does not predict which cells break (threshold reading rejected).
+
+### A.3 gap check (96 scenarios, conflict only, B=2,000)
+- Error: orig d0g0 0.000, d0g1 0.000, d1g0 0.117, d1g1 0.091; sim4 0.326, 0.286, 0.849, 0.857.
+- compression x placement +0.443 [+0.375, +0.514]; compression x old-new gap -0.003 [-0.040, +0.036].
+  Margin: -6.07 [-6.85, -5.29] vs +0.03 [-0.34, +0.42]. The effect follows the distance to the valid value,
+  not the old-new gap.
+
+### Dose-response, pilot (k = 1..6 blocks by BI)
+- Error by cell: sim1 0.027/0.031/0.191/0.273, sim2 0.023/0.031/0.215/0.270, sim3 0.039/0.016/0.188/0.336,
+  sim4 0.375/0.418/0.477/0.629, sim5 0.711/0.664/0.812/0.887, sim6 0.676/0.605/0.707/0.828.
+- Removing one block (20) already adds +0.184 [+0.113, +0.254] placement error while near-cell errors stay
+  ~3%; format collapse starts at k=4.
+
+### E5 closed loop + cost (A6000, serial, 96 scenarios x 4 conds x 4 runs; sim4 partial 1,094/1,536)
+  | model | success d0o0/d0o1/d1o0/d1o1 | all-4 | J/episode | J/success | s/success | TTFT med |
+  |---|---|---|---|---|---|---|
+  | orig | .984/1.000/.891/.891 | .935 | 788 | 837 | 2.86 | 0.612 |
+  | awq | .938/.995/.922/.878 | .927 | 604 | 647 | 2.22 | 0.739 |
+  | sim4 (partial) | .751/.676/.416/.185 | .461 | 564 | 1,108 | 3.79 | 0.539 |
+- Weights: orig 15.27 GiB, sim4 13.83 GiB, awq 5.71 GiB (vLLM load log). Energy: NVML counter; the
+  sampled-power integral agrees within ~3%.
+
+### Second model, Qwen2.5-7B-Instruct (256 scenarios, B=2,000)
+- BI selects blocks 15, 16, 17, 25 of 28. That 4-block model collapses (no valid call in any cell), as
+  sim8 does for Qwen3. orig: 0.000/0.002/0.010/0.040. k=1, 2 added to the queue.
+
+### Healing (post hoc): sim4 + LoRA r16 self-distillation from orig, 2,000 UltraChat conversations,
+  KL 0.455 -> 0.228. Evaluated on the held-out set with rr4, task4 and three random 4-block controls.
