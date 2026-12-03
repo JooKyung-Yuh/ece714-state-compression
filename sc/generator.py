@@ -18,15 +18,19 @@ CONDS = [(0, 0), (0, 1), (1, 0), (1, 1)]  # (d, o): d=placement far?, o=conflict
 
 
 def render_ids(tok, messages, tools):
-    """Token ids exactly as the model sees them (non-thinking mode)."""
+    """Token ids exactly as the model sees them (non-thinking mode).
+
+    tools_in_user_message=False only matters for Llama 3.1 (tools go in the system
+    turn, so the dialogue prefix is fixed); Qwen templates ignore it.
+    """
     return tok.apply_chat_template(messages, tools=tools, add_generation_prompt=True,
-                                   enable_thinking=False, tokenize=True)
+                                   enable_thinking=False, tools_in_user_message=False, tokenize=True)
 
 
 def prefix_len(tok, messages, tools):
     """Token length of the rendered messages without the generation prompt."""
     return len(tok.apply_chat_template(messages, tools=tools, add_generation_prompt=False,
-                                       enable_thinking=False, tokenize=True))
+                                       enable_thinking=False, tools_in_user_message=False, tokenize=True))
 
 
 def make_ids(rng, fmt):
