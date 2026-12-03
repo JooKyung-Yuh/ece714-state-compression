@@ -19,6 +19,7 @@ from vllm import LLM, SamplingParams  # noqa: E402
 from vllm.inputs import TokensPrompt  # noqa: E402
 
 from sc.generator import render_ids  # noqa: E402
+from sc.formats import to_hermes  # noqa: E402
 from sc.judge import classify  # noqa: E402
 
 ap = argparse.ArgumentParser()
@@ -29,6 +30,7 @@ ap.add_argument("--data", required=True)
 ap.add_argument("--out", required=True)
 ap.add_argument("--dtype", default="bfloat16")
 ap.add_argument("--limit", type=int, default=0)        # debug: first K records
+ap.add_argument("--call-format", default="hermes", choices=["hermes", "llama"])
 a = ap.parse_args()
 
 tok = AutoTokenizer.from_pretrained(a.tokenizer)
@@ -67,6 +69,6 @@ with open(a.out, "w") as f:
             row = {"model": a.name, "scenario_id": r["scenario_id"], "family": r["family"],
                    "domain": r["domain"], "cond": r["cond"], "d": r["d"], "o": r["o"],
                    "mode": mode, "k": k, "text": o.text, "n_gen": len(o.token_ids),
-                   "finish": o.finish_reason, **classify(o.text, r)}
+                   "finish": o.finish_reason, **classify(to_hermes(o.text, a.call_format), r)}
             f.write(json.dumps(row) + "\n")
 print(json.dumps({"model": a.name, "records": len(recs), "seconds": round(elapsed, 1)}))

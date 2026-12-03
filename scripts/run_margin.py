@@ -16,6 +16,7 @@ from transformers import AutoTokenizer  # noqa: E402
 from vllm import LLM, SamplingParams  # noqa: E402
 from vllm.inputs import TokensPrompt  # noqa: E402
 
+from sc.formats import FORCED  # noqa: E402
 from sc.generator import render_ids  # noqa: E402
 
 ap = argparse.ArgumentParser()
@@ -25,6 +26,7 @@ ap.add_argument("--tokenizer", required=True)
 ap.add_argument("--data", required=True)
 ap.add_argument("--out", required=True)
 ap.add_argument("--dtype", default="bfloat16")
+ap.add_argument("--call-format", default="hermes", choices=["hermes", "llama"])
 a = ap.parse_args()
 
 tok = AutoTokenizer.from_pretrained(a.tokenizer)
@@ -34,7 +36,7 @@ recs = [json.loads(line) for line in open(a.data)]
 def scored(rec, value):
     """Token ids of prompt+forced+value and the index where scoring starts."""
     base = render_ids(tok, rec["messages"], rec["tools"])
-    forced = '<tool_call>\n{"name": "%s", "arguments": {"%s": "' % (rec["expected"]["name"], rec["target_arg"])
+    forced = FORCED[a.call_format] % (rec["expected"]["name"], rec["target_arg"])
     pre = tok.encode(forced, add_special_tokens=False)
     full = tok.encode(forced + value + '"', add_special_tokens=False)
     p = 0

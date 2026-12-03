@@ -1,0 +1,27 @@
+"""Model-specific tool-call formats, mapped onto the Hermes form the judge reads.
+
+hermes: <tool_call>{"name": ..., "arguments": {...}}</tool_call>  (Qwen2.5, Qwen3)
+llama:  {"name": ..., "parameters": {...}}  optionally after <|python_tag|>  (Llama 3.1)
+"""
+import json
+
+FORCED = {   # forced prefix up to the opening quote of the target value (margin metric)
+    "hermes": '<tool_call>\n{"name": "%s", "arguments": {"%s": "',
+    "llama": '{"name": "%s", "parameters": {"%s": "',
+}
+
+
+def to_hermes(text, fmt):
+    """Rewrite a raw output so that sc.judge.classify can score it; never repairs JSON."""
+    if fmt == "hermes":
+        return text
+    body = text.replace("<|python_tag|>", "").strip()
+    if not body.startswith("{"):
+        return text                                           # plain answer -> no_call
+    try:
+        obj = json.loads(body)
+    except json.JSONDecodeError:
+        return "<tool_call>" + body                           # unclosed -> format_error
+    if not isinstance(obj, dict) or "parameters" not in obj:
+        return "<tool_call>" + body
+    return "<tool_call>\n" + json.dumps({"name": obj.get("name"), "arguments": obj["parameters"]}) + "\n</tool_call>"
