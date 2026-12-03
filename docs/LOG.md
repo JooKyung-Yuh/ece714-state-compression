@@ -354,3 +354,23 @@ Share of sampled answers (correct = valid value; stale_value = the distractor nu
   positive placement contrast (17: -1.42). Placement-sensitive blocks are 4 (+2.37), 12 (+1.84), 3, 20, 18.
   Consistent with the missing history-specific damage of Qwen2.5 BI pruning.
 - Queued: Qwen2.5 Wanda 50% and rerank rr4; Qwen3 Wanda 30% and 60% (dose); Wanda 50% probes.
+
+### Checks after coordinator review (2026-12-04 ~02:00 KST)
+- rand4_3 vs rr4 identical-looking scores: distinct checkpoints (removed [9,16,24,31] vs [2,16,30,31],
+  different shard sizes), different error breakdowns (rr4 d1o1: 72 stale, 2 wrong_arg; rand4_3: 46 stale,
+  20 wrong_arg, 7 no_call) and margins (+11.53 vs +10.44 d1o1). Texts agree on 98% of rows because most
+  answers are the same correct call. Coincidence at three decimals, not a file mix-up.
+- Threshold test on wanda50 (hold, results/thr_hold_wanda50.json): LR for condition given orig margin 923,
+  LR for margin given condition 1,617 (sim4 on hold: 1,264 vs 81). Margin-only model predicts
+  .052/.078/.160/.244, observed .015/.010/.182/.327. For Wanda the original margin explains much, but the
+  conditions still add a lot: not a uniform threshold shift. Logit placement -0.64 [-1.00, -0.18] (near floor),
+  logit conflict +1.88 [+1.39, +2.25].
+
+### Pre-registered before running: Qwen2.5 blocks chosen from the placement map (2026-12-04 ~02:00 KST)
+- q25_hist1 removes [4], q25_hist2 removes [4,12]: the blocks with the largest single-block placement
+  contrast on the Qwen2.5 pilot sweep (+2.37, +1.84). Prediction: positive error Delta_placement (CI above 0)
+  on q25 eval256, unlike BI sim1/sim2 (+0.023 and negative). If the CI includes 0 or is negative, the
+  "which blocks" explanation of the Qwen2.5 null is not supported.
+- Also queued: probes on all 1,024 held-out scenarios (3,072 records) for orig, sim4, wanda50, rr4, awq;
+  held-out runs for awq, sim1, sim2, sim3 (general-loss vs history-damage figure); vLLM WikiText NLL for
+  orig and awq (HF cannot load AWQ here; orig rerun checks agreement with the HF number).
