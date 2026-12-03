@@ -210,3 +210,19 @@ before the result it governs was seen. "Post hoc" = decided after seeing that re
 
 ### Healing (post hoc): sim4 + LoRA r16 self-distillation from orig, 2,000 UltraChat conversations,
   KL 0.455 -> 0.228. Evaluated on the held-out set with rr4, task4 and three random 4-block controls.
+
+### Corrections and checks after coordinator review (2026-12-03 18:00)
+- Correction: the logit reversal of the placement contrast comes from the **near** cells, where orig sits at
+  the floor (0.018, 0.002 = 8/4,096), not from the far cells. The earlier sentence was wrong.
+- Smoothing sensitivity (pseudo-count a = 0.5 / 0.1 / 0.01, aggregated cells): sim4 placement -1.49 / -1.51 /
+  -1.52, conflict +1.72 / +1.75 / +1.75; stable because each cell has 4,096 samples.
+- Value-only (lenient) logit: sim4 placement -0.09 / -0.12 / -0.12, conflict +1.73 / +1.75 / +1.76. Most of the
+  strict reversal comes from format errors raising sim4's near-cell rates.
+- Size: on the margin scale the placement contrast (+4.08) is about 13x the conflict contrast (+0.32). The
+  conflict effect is large in error rate (+0.147) because d1o1 is the only cell whose mean margin crosses zero.
+- Condition-vs-margin prediction with value errors only (format errors and missing values dropped,
+  n = 15,841): LR for condition given margin 3,904 vs 436 for margin given condition; the conclusion holds.
+- E5 energy per success with a scenario bootstrap (96 scenarios, 2,000 reps): orig 837 J [820, 854],
+  awq 647 J [635, 661], sim4 (1,147 of 1,536 episodes) 1,119 J [1,009, 1,265].
+- Cross-model comparison point: Qwen2.5 has 28 blocks, so 4 blocks = 14% (about 5 of Qwen3's 36). Compare
+  models at matched removal fraction and at matched near-cell (d0o0) error, not at equal block count.
