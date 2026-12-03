@@ -226,3 +226,33 @@ before the result it governs was seen. "Post hoc" = decided after seeing that re
   awq 647 J [635, 661], sim4 (1,147 of 1,536 episodes) 1,119 J [1,009, 1,265].
 - Cross-model comparison point: Qwen2.5 has 28 blocks, so 4 blocks = 14% (about 5 of Qwen3's 36). Compare
   models at matched removal fraction and at matched near-cell (d0o0) error, not at equal block count.
+
+## 2026-12-03 (night)
+
+### Held-out layer protection (eval idx 64-127, 1,024 scenarios, never used for selection; B=2,000)
+  | model (removed blocks) | d0o0 | d0o1 | d1o0 | d1o1 | Delta_place | Delta_conf |
+  |---|---|---|---|---|---|---|
+  | orig | 0.011 | 0.000 | 0.115 | 0.097 | - | - |
+  | sim4 (18,20,31,32) | 0.266 | 0.314 | 0.488 | 0.711 | +0.209 [+0.187, +0.230] | +0.150 [+0.136, +0.165] |
+  | rr4 (2,16,30,31) | 0.001 | 0.000 | 0.017 | 0.018 | -0.083 [-0.093, -0.073] | +0.015 [+0.007, +0.023] |
+  | task4 (7,8,9,30) | 0.099 | 0.091 | 0.265 | 0.498 | +0.187 [+0.166, +0.205] | +0.127 [+0.112, +0.143] |
+- rr4 makes fewer errors than orig on the held-out set: it never answers with a question where orig asks
+  again for the booking reference (no_call 425 -> 0 at the far placement) and picks the earlier value less
+  (424 -> 121). Needs the general-ability check (running) and the random controls before any claim.
+- task4 (blocks with the best single-block margin, ignoring BI) is worse: removing high-BI blocks costs
+  general ability (near-cell errors 0.10).
+
+### E5 final (sim4 complete, 1,536 episodes)
+- sim4 success .750/.690/.435/.190, all-4 reliability .448 (orig .935), wrong irreversible action .300,
+  1,095 J per success (orig 837, awq 647), 3.75 s per success (orig 2.86).
+
+### Second models (256 scenarios, B=2,000) — the Qwen3 interaction does not replicate
+- Qwen2.5-7B (28 blocks): BI removes 16 (k=1), 16+17 (k=2), 15,16,17,25 (k=4).
+  orig .000/.002/.010/.040; sim1 .049/.045/.094/.093; sim2 .653/.648/.543/.520; sim4 floor; awq .000/.000/.020/.002.
+  sim1 placement +0.023 [+0.006, +0.039], conflict -0.019; margin contrasts are negative (compression
+  narrows the condition gaps). Damage is general, not history-specific.
+- Llama-3.1-8B: first scoring wrongly marked calls as format errors because the model keeps generating after
+  the call (vLLM stops only at the tokenizer EOS). Adapter now reads the first JSON object; rows rescored
+  offline from the stored text (`scripts/rescore.py`), margins rerun with Llama's own call prefix.
+  orig .292/.420/.304/.447 (mostly earlier/distractor values even when near; no placement effect),
+  sim1 .355/.482/.341/.465, sim4 .938/.953/.950/.942 (format collapse). No history-specific compression effect.
