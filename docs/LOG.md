@@ -296,3 +296,61 @@ number" solves the task. Probe set `scripts/make_probes.py` (eval idx 64-69, o=0
 - sim4_heal chat NLL is below orig: healing used UltraChat rows 0-1999, so the chat set is in-domain for it
   (rows disjoint); read the wiki number for healing.
 - File: results/general.json.
+
+### Post hoc: recency probes (eval idx 64-69, o=0, 8 samples each; results/mech.json)
+Share of sampled answers (correct = valid value; stale_value = the distractor number; no_call = asks):
+  | model | late0 correct | late1 correct | missing: asks | missing: uses distractor |
+  |---|---|---|---|---|
+  | orig | .919 | .315 | .156 | .461 |
+  | sim4 | .529 | .055 | .000 | .581 |
+  | rr4 | .773 | .146 | .000 | .648 |
+  | task4 | .302 | .016 | .013 | .573 |
+- Recency dominates even for orig: when the distractor is the latest number and V is far, orig takes
+  the distractor 68.5% of the time. The 2x2 design cannot separate value tracking from "copy the latest
+  number" (disclosed confound, now measured).
+- rr4 is worse than orig on both late probes (.773 vs .919, .146 vs .315). Its near-perfect held-out
+  2x2 score comes from not re-asking plus recency, not from better tracking. rr4 is not a fix.
+- With the value missing, no compressed model asks (orig asks 15.6%).
+
+### Post hoc: logit lens (orig, sim4, rr4; 384 records; layer index is position in the pruned stack)
+- orig: margin near zero through layer ~21, a dip at 24-27 for near cells (-6.7 / -6.2), then the valid
+  value wins in the last ~6 layers (d0o0 +20.6, d1o1 +10.4 at the output).
+- sim4 loses the late rise for far cells (d1o1 +4.3 at its layer 18, -2.8 at the output); rr4 keeps it
+  (+10.0). The decision forms in the last blocks of the network.
+
+### Post hoc: block restoration (orig with blocks skipped, HF; 384 records)
+  | skipped | d0o0 | d0o1 | d1o0 | d1o1 | far-near |
+  |---|---|---|---|---|---|
+  | none | +20.64 | +18.00 | +14.17 | +10.45 | -7.01 |
+  | 18+20+31+32 (sim4) | +12.10 | +10.02 | +2.55 | -2.81 | -11.19 |
+  | 18+31+32 (20 back) | +16.16 | +14.02 | +8.61 | +3.88 | -8.84 |
+  | 20+31+32 (18 back) | +13.03 | +9.70 | +5.92 | +0.32 | -8.25 |
+  | 18+20+32 (31 back) | +9.88 | +8.55 | +1.87 | -2.73 | -9.64 |
+  | 18+20+31 (32 back) | +12.64 | +10.20 | +3.32 | -1.87 | -10.69 |
+  | 2+18+31+32 | +16.40 | +14.37 | +8.01 | +3.86 | -9.45 |
+  | 16+18+31+32 | +17.21 | +14.04 | +8.14 | +2.84 | -10.14 |
+- Restoring 20 recovers the most margin overall; restoring 18 removes the most extra far-near gap
+  (-8.25 vs -7.01 for the full model). Blocks 18 and 20 together carry the sim4 interaction; 31 and 32 add little.
+- Replacing 20 by 2 or 16 is as good as restoring 20.
+
+### Held-out controls (B=2,000; results/hold_all.json)
+  | model | d0o0 | d0o1 | d1o0 | d1o1 | Delta_place | Delta_conf | margin Delta_place |
+  |---|---|---|---|---|---|---|---|
+  | rand4_1 (5,8,9,17) | .825 | .821 | .848 | .845 | -0.076 | +0.011 | -0.83 |
+  | rand4_2 (4,6,11,24) | 1 | 1 | 1 | 1 | floor | | -2.86 |
+  | rand4_3 (9,16,24,31) | .000 | .000 | .018 | .018 | -0.082 [-0.093, -0.072] | +0.015 | +1.81 |
+  | sim4_heal | .045 | .016 | .183 | .380 | +0.151 [+0.133, +0.169] | +0.099 [+0.086, +0.112] | -3.78 |
+  | wanda50 (50% unstructured) | .015 | .010 | .182 | .327 | +0.142 [+0.127, +0.159] | +0.085 [+0.070, +0.099] | +4.13 [+3.91, +4.33] |
+- Random 4-block removal varies from collapse (rand4_1, rand4_2) to rr4-like (rand4_3). rr4's selection is
+  no better than a lucky random draw on this benchmark.
+- Healing lowers errors but the interaction remains (place +0.151, conflict +0.099); healed margins are all
+  small (distribution flattened by distillation), so the margin contrast is not comparable.
+- Wanda 50% (width, not depth) keeps near cells at orig level (.015/.010) and still breaks far and
+  conflict cells: same margin placement contrast as sim4 (+4.13). General NLL 2.581 / 1.763 (better than
+  sim4). History-specific damage is not limited to layer removal.
+
+### Qwen2.5 sweep (pilot 256 records; results/sweep_q25.json)
+- BI-chosen blocks 15, 16, 17, 25 have small single-block drops (-0.66, +0.56, +3.30, +0.22) and no
+  positive placement contrast (17: -1.42). Placement-sensitive blocks are 4 (+2.37), 12 (+1.84), 3, 20, 18.
+  Consistent with the missing history-specific damage of Qwen2.5 BI pruning.
+- Queued: Qwen2.5 Wanda 50% and rerank rr4; Qwen3 Wanda 30% and 60% (dose); Wanda 50% probes.
