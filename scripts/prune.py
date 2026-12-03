@@ -119,11 +119,12 @@ if __name__ == "__main__":
     ap = argparse.ArgumentParser()
     ap.add_argument("--src", required=True)
     ap.add_argument("--scores", required=True)
-    ap.add_argument("--method", choices=["sim", "lorp", "rerank"], required=True)
+    ap.add_argument("--method", choices=["sim", "lorp", "rerank", "random"], required=True)
     ap.add_argument("--k", type=int, required=True)
     ap.add_argument("--out", required=True)
     ap.add_argument("--sweep", default=None)               # rerank: analyze_sweep.py output
     ap.add_argument("--pool", type=int, default=36)        # rerank: candidate pool (lowest BI)
+    ap.add_argument("--seed", type=int, default=0)         # random: control selection
     a = ap.parse_args()
     sc = json.load(open(a.scores))
     if a.method == "sim":
@@ -134,6 +135,10 @@ if __name__ == "__main__":
         bi = [x if str(i) in drop and i not in (0, len(sc["bi"]) - 1) else float("inf")
               for i, x in enumerate(sc["bi"])]                  # end blocks stay, as in LoRP
         removed, info = select_rerank(bi, drop, a.k, a.pool), {"sweep": a.sweep, "pool": a.pool}
+    elif a.method == "random":                                  # control: k blocks, ends kept
+        import random
+        removed = sorted(random.Random(a.seed).sample(range(1, len(sc["bi"]) - 1), a.k))
+        info = {"seed": a.seed}
     else:
         removed, info = select_lorp(sc["lorp_S"], a.k)
     print(json.dumps({"method": a.method, "k": a.k, "removed": removed, **info}))
