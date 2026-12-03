@@ -256,3 +256,26 @@ before the result it governs was seen. "Post hoc" = decided after seeing that re
   offline from the stored text (`scripts/rescore.py`), margins rerun with Llama's own call prefix.
   orig .292/.420/.304/.447 (mostly earlier/distractor values even when near; no placement effect),
   sim1 .355/.482/.341/.465, sim4 .938/.953/.950/.942 (format collapse). No history-specific compression effect.
+
+## 2026-12-04
+
+### Post hoc: contrasts with re-asks excluded (sampled mode, no_call samples dropped; B=1,000)
+Judging so far counts a re-ask (no tool call) as an error. Dropping no_call samples and keeping scenarios
+with at least one call in every cell of both models:
+  | run | model | n scen | d0o0 | d0o1 | d1o0 | d1o1 | Delta_place | Delta_conf |
+  |---|---|---|---|---|---|---|---|---|
+  | E1 | sim4 | 975 | .264 | .324 | .517 | .751 | +0.285 [+0.264, +0.308] | +0.147 [+0.132, +0.162] |
+  | E1 | awq | 953 | .001 | .000 | .040 | .078 | +0.002 [-0.006, +0.011] | +0.019 [+0.012, +0.028] |
+  | hold | sim4 | 968 | .274 | .327 | .497 | .741 | +0.262 [+0.241, +0.283] | +0.151 [+0.136, +0.169] |
+  | hold | rr4 | 968 | .001 | .000 | .018 | .019 | -0.038 [-0.048, -0.030] | +0.003 [-0.005, +0.010] |
+  | hold | task4 | 919 | .022 | .029 | .212 | .466 | +0.254 [+0.235, +0.273] | +0.133 [+0.118, +0.148] |
+- The sim4 interaction does not come from re-asks; it grows slightly once they are removed.
+- AWQ: placement null, conflict small but non-zero (+0.019), same as the stale-value metric.
+- Scenario sets differ by model (scenarios where a model never calls in some cell drop out); script
+  `noreask.py` outside code/ on the server.
+
+### Design confound (disclosed): the valid value is always the most recent number
+In every condition the earlier value D comes before V and fillers contain no digits, so "copy the latest
+number" solves the task. Probe set `scripts/make_probes.py` (eval idx 64-69, o=0, 288 records):
+`late{d}` moves the distractor-field statement to just before the request (latest number is wrong);
+`missing` removes V (right action: ask). Running on orig, sim4, rr4, task4.
