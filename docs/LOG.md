@@ -374,3 +374,48 @@ Share of sampled answers (correct = valid value; stale_value = the distractor nu
 - Also queued: probes on all 1,024 held-out scenarios (3,072 records) for orig, sim4, wanda50, rr4, awq;
   held-out runs for awq, sim1, sim2, sim3 (general-loss vs history-damage figure); vLLM WikiText NLL for
   orig and awq (HF cannot load AWQ here; orig rerun checks agreement with the HF number).
+
+## 2026-12-06 (results of the 2026-12-04 night queues; all jobs rc=0)
+
+### Pre-registered Qwen2.5 prediction: confirmed (results/m2_q25_all.json, B=2,000)
+  | model (removed) | d0o0 | d0o1 | d1o0 | d1o1 | Delta_place | Delta_conf |
+  |---|---|---|---|---|---|---|
+  | orig | .000 | .002 | .010 | .040 | | |
+  | hist1 [4] | .017 | .019 | .146 | .149 | +0.106 [+0.087, +0.126] | -0.014 [-0.030, +0.004] |
+  | hist2 [4,12] | .105 | .122 | .602 | .516 | +0.421 [+0.389, +0.452] | -0.051 [-0.077, -0.024] |
+  | BI sim1 [16] | .049 | .045 | .094 | .093 | +0.023 [+0.006, +0.039] | -0.019 |
+  | wanda50 | .015 | .002 | .043 | .060 | +0.019 [+0.002, +0.035] | -0.014 [-0.026, -0.001] |
+  | rr4 [11,15,16,25] | floor (no_call 3,671, format_error 1,447 of 5,120) | | | | | |
+- Removing the blocks the Qwen2.5 placement map named, chosen before evaluation, produces a large
+  placement interaction; BI's blocks do not. The placement effect follows block choice in a second model.
+  The conflict effect does not appear in Qwen2.5 under any compression.
+- Wanda 50% in Qwen2.5: placement interaction small (+0.019). Width compression replicates only weakly there.
+- Qwen2.5 rerank selection collapsed (stops calling tools): the rerank method does not transfer.
+
+### Qwen3 held-out, all models (results/hold_all.json; NLL from general*.json)
+  | model | wiki NLL | d0o0 | d0o1 | d1o0 | d1o1 | Delta_place | Delta_conf |
+  |---|---|---|---|---|---|---|---|
+  | orig | 2.359 | .011 | .000 | .115 | .097 | | |
+  | awq | 2.409 (vLLM; orig 2.358 in vLLM) | .053 | .006 | .112 | .126 | -0.010 [-0.021, -0.000] | -0.002 [-0.011, +0.007] |
+  | sim1 [20] | 2.377 | .039 | .042 | .225 | .392 | +0.168 [+0.149, +0.188] | +0.100 [+0.086, +0.114] |
+  | sim2 | 2.531 | .044 | .048 | .222 | .402 | +0.166 [+0.147, +0.187] | +0.107 [+0.092, +0.121] |
+  | sim3 | 2.565 | .037 | .023 | .317 | .636 | +0.346 [+0.324, +0.368] | +0.167 [+0.152, +0.182] |
+  | sim4 | 2.696 | .266 | .314 | .488 | .711 | +0.209 | +0.150 |
+  | wanda30 | 2.379 | .064 | .040 | .206 | .147 | +0.024 [+0.014, +0.035] | -0.027 [-0.036, -0.018] |
+  | wanda50 | 2.581 | .015 | .010 | .182 | .327 | +0.142 | +0.085 |
+  | wanda60 | 3.006 | .100 | .103 | .361 | .624 | +0.291 [+0.271, +0.310] | +0.148 [+0.132, +0.163] |
+- Dose-response for width compression: placement +0.024 -> +0.142 -> +0.291 at 30/50/60% sparsity.
+- sim1 (block 20 alone, wiki NLL +0.02) already gives placement +0.168: general loss is tiny,
+  history loss is large.
+
+### Probes on all 1,024 held-out scenarios (paired scenario bootstrap, 1,000 resamples)
+  | probe | orig | sim4 | wanda50 | rr4 | awq |
+  |---|---|---|---|---|---|
+  | late near: correct | .910 | .514 (-0.396) | .736 (-0.175) | .746 (-0.164) | .710 (-0.200 [-0.224, -0.177]) |
+  | late far: correct | .344 | .052 (-0.292) | .101 (-0.243) | .163 (-0.181) | .240 (-0.104 [-0.126, -0.080]) |
+  | missing: asks | .156 | .000 | .000 | .000 | .124 (-0.033) |
+  | missing: uses distractor | .458 | .601 (+0.143) | .691 (+0.233) | .660 (+0.202) | .389 (-0.069) |
+- Every compressed model, AWQ included, loses field binding when the latest number is the wrong one.
+  AWQ's null on the 2x2 hides a -0.20 drop on the late-near probe: the 2x2 underestimates damage because
+  recency answers it. rr4 is again worse than orig.
+- The 96-scenario numbers (2026-12-04) agree with these within 0.03.
