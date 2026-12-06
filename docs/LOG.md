@@ -419,3 +419,19 @@ Share of sampled answers (correct = valid value; stale_value = the distractor nu
   AWQ's null on the 2x2 hides a -0.20 drop on the late-near probe: the 2x2 underestimates damage because
   recency answers it. rr4 is again worse than orig.
 - The 96-scenario numbers (2026-12-04) agree with these within 0.03.
+
+### Framing notes after review (2026-12-06)
+- Qwen2.5 sweep/eval separation: the placement map used q25/pilot.jsonl (4 pilot families, 64 scenarios);
+  hist1/hist2 were evaluated on q25/eval256.jsonl (16 other families). No shared scenario ids or families.
+  The block list was written in this log before the run (2026-12-04 ~02:00 KST entry).
+- AWQ probes: the drop is larger near (-0.20) than far (-0.10; orig far is .344, near floor). Report AWQ as
+  "more prone to recency interference", separate from the placement claim. No margin exists for probes.
+- What holds where:
+  | claim | Qwen3-8B | Qwen2.5-7B | Llama-3.1-8B |
+  |---|---|---|---|
+  | placement interaction from removing map-sensitive blocks | yes (BI picks them: sim1-4) | yes (hist1, hist2; BI does not pick them) | cannot judge (orig fails the task) |
+  | conflict interaction | yes | no (any compression) | cannot judge |
+  | width compression (Wanda 50%) placement | yes (+0.142, dose 30/50/60) | weak (+0.019) | not run |
+  | recency-probe damage | all compressed models incl. AWQ | not run | not run |
+- hist2 also raises near errors (.105/.122): compare at matched general NLL (Qwen2.5 NLL queued).
+- Asking-back rate (orig .156 -> 0 for pruned/Wanda, AWQ .124): report as a secondary observation only.
