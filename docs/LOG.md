@@ -468,3 +468,24 @@ Share of sampled answers (correct = valid value; stale_value = the distractor nu
   (mid-layer logit lens is known to be unreliable).
 - Queued (x6, x7): Qwen3 map blocks (pre-registered above), attention/MLP knockout of blocks 18, 20, 10,
   distance sweep (data/dist96.jsonl: V moved to 8 positions, dist 76-3,388 tokens, D fixed early, length fixed).
+
+### Correction: relative margin drop (2026-12-07 ~00:30 KST)
+Relative drop (orig - model) / orig per cell, placement contrast of that (far minus near):
+  | model | abs margin Delta_place [CI] | rel near (o0/o1) | rel far (o0/o1) | rel Delta_place |
+  |---|---|---|---|---|
+  | sim1 | +1.67 [+1.45, +1.89] | +.26/+.35 | +.47/+.79 | +0.32 |
+  | sim4 | +4.13 [+3.87, +4.39] | +.41/+.44 | +.81/+1.24 | +0.60 |
+  | wanda50 | +4.13 [+3.91, +4.33] | +.12/+.21 | +.47/+.75 | +0.44 |
+  | wanda60 | +3.47 [+3.20, +3.76] | +.31/+.47 | +.68/+1.16 | +0.53 |
+  | wanda30 | +0.83 [+0.71, +0.94] | -.02/-.00 | +.05/+.05 | +0.06 |
+  | awq | +1.60 [+1.46, +1.74] | -.12/-.11 | -.08/-.02 | +0.07 |
+  | rand4_3 | +1.81 [+1.54, +2.06] | -.06/-.16 | +.05/-.11 | +0.08 |
+  | rr4 | -0.55 [-0.77, -0.31] | +.00/+.01 | -.06/-.01 | -0.04 |
+- The 2026-12-07 00:10 entry overstated AWQ and rand4_3: their positive absolute contrast comes from
+  near margins going UP (AWQ near +23.1 vs orig +20.6), not from far margins going down. On the relative
+  scale they are near zero. The far-specific margin loss holds for layer removal (sim1-4, task4) and
+  Wanda at 50-60%, not for AWQ, rand4_3, rr4 or Wanda 30%.
+- rr4 keeps orig's margins in every cell (relative change within +-0.06); its weakness shows only in the
+  recency probes, so the exception is consistent: it preserves the 2x2 margins and loses field binding.
+- Threshold tests side by side (hold): sim1 LR cond|margin 469 vs margin|cond 2,957 (mostly threshold);
+  sim4 1,264 vs 81 and wanda50 923 vs 1,617 (conditions add a lot beyond the original margin).
