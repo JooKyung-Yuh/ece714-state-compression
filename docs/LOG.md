@@ -435,3 +435,22 @@ Share of sampled answers (correct = valid value; stale_value = the distractor nu
   | recency-probe damage | all compressed models incl. AWQ | not run | not run |
 - hist2 also raises near errors (.105/.122): compare at matched general NLL (Qwen2.5 NLL queued).
 - Asking-back rate (orig .156 -> 0 for pruned/Wanda, AWQ .124): report as a secondary observation only.
+
+### Connecting the experiments (2026-12-06 ~23:40 KST)
+- Qwen3 map vs restoration: on the single-block map (pilot families, margin placement contrast) block 20
+  ranks 13/36 (+1.03) and 18 ranks 14/36 (+0.94); by mean drop they rank 5 and 8 (+6.81, +5.18). The top
+  placement blocks are 10 (+4.32), 13, 6, 5, 14, 17. So BI's blocks hurt mainly by a large overall margin
+  drop, not by a placement-specific drop. Threshold test for sim1 [20] on hold (results/thr_hold_sim1.json):
+  LR margin|cond 2,957 vs cond|margin 469; margin-only prediction .065/.101/.206/.325 vs observed
+  .039/.042/.225/.392. Much of block 20's error-scale placement effect is "lower margins push the far cells,
+  which start lower, under zero".
+- Threshold-free measure: margin Delta_placement (drop larger when far). Qwen3: sim1 +1.67, sim3 +3.57,
+  sim4 +4.13, wanda50 +4.13, awq +1.60. Qwen2.5: BI sim1 -1.39, hist1 +1.59 [+1.23, +1.96],
+  hist2 +2.92 [+2.42, +3.43], wanda50 +0.59, awq +0.46. The Qwen2.5 prediction holds on this scale too.
+- Lens split by conflict (results/mech.json): conflict gap at the output orig -3.2, sim4 -3.7, rr4 -3.9.
+  Compression adds little conflict-specific margin loss; the conflict effect is mostly a probability-scale
+  effect (margin conflict contrast sim4 +0.36) and has no localized mechanism here. Report as secondary.
+- Gap found: the Qwen3 map's own top blocks were never removed. Pre-registered now, before running:
+  map1 [10], map2 [10,13], map4 [5,6,10,13] on the held-out set (pilot families differ from hold families).
+  Prediction: margin Delta_placement above sim1 (+1.67) for map1 and above sim4 (+4.13) for map4, with
+  CI above 0. If not, the map predicts in Qwen2.5 only.
