@@ -454,3 +454,17 @@ Share of sampled answers (correct = valid value; stale_value = the distractor nu
   map1 [10], map2 [10,13], map4 [5,6,10,13] on the held-out set (pilot families differ from hold families).
   Prediction: margin Delta_placement above sim1 (+1.67) for map1 and above sim4 (+4.13) for map4, with
   CI above 0. If not, the map predicts in Qwen2.5 only.
+
+### Checks from looking at the figures (2026-12-07 ~00:10 KST)
+- Margin-scale scatter (figs/f2): AWQ +1.60 and rand4_3 +1.81 have positive margin Delta_placement like sim1
+  (+1.67) although their error contrasts are ~0 or negative; their margins stay far above zero. Only rr4 is
+  negative (-0.55). Error-scale visibility depends on remaining headroom.
+- orig far o1 (.097) < far o0 (.115): stale share equal (.052 both); difference is re-asks (.045 vs .059) and
+  family mix (ord_expedite 21 vs 185 errors). Conflict is not easier.
+- Non-additivity: blocks 7, 8, 9, 30 each raise the margin alone (sum of single drops -13.6) but task4 removes
+  them jointly with a large drop. Single-block maps do not compose linearly.
+- AWQ probes on the logit scale: near -1.42, far -0.51. AWQ = recency interference, not placement.
+- Lens: orig near cells dip to about -8 at blocks 22-28 then flip; unexplained, reported as an observation
+  (mid-layer logit lens is known to be unreliable).
+- Queued (x6, x7): Qwen3 map blocks (pre-registered above), attention/MLP knockout of blocks 18, 20, 10,
+  distance sweep (data/dist96.jsonl: V moved to 8 positions, dist 76-3,388 tokens, D fixed early, length fixed).

@@ -39,7 +39,7 @@ def fig_cells(hold):
     save(fig, "f1_cells")
 
 
-def nll_points():
+def nll_points(metric):
     """(label, wiki NLL increase over orig, Delta_placement, ci) for Qwen3 and, if present, Qwen2.5."""
     hold, gen = load("hold_all.json"), load("general.json")
     for f in ("general_wanda.json", "general_wanda30.json", "general_wanda60.json"):
@@ -49,20 +49,26 @@ def nll_points():
     pts = {"qwen3": [], "qwen25": []}
     for m in ["sim1", "sim2", "sim3", "sim4", "wanda30", "wanda50", "wanda60", "awq", "rr4", "rand4_3",
               "task4"]:
-        c = hold["contrasts"][f"{m}|err"]["placement"]
+        c = hold["contrasts"][f"{m}|{metric}"]["placement"]
         pts["qwen3"].append((m, gen[m]["wiki_nll"] - gen["orig"]["wiki_nll"], c["est"], c["ci"]))
     if os.path.exists(os.path.join(R, "general_q25.json")):
         g25, q = load("general_q25.json"), load("m2_q25_all.json")
         for m in ["sim1", "hist1", "hist2", "wanda50"]:
-            c = q["contrasts"][f"{m}|err"]["placement"]
+            c = q["contrasts"][f"{m}|{metric}"]["placement"]
             pts["qwen25"].append((m, g25[m]["wiki_nll"] - g25["orig"]["wiki_nll"], c["est"], c["ci"]))
     return pts
 
 
 def fig_scatter():
-    """General-ability loss (x) against history damage (y)."""
-    pts = nll_points()
-    fig, ax = plt.subplots(figsize=(6.4, 4.4))
+    """General-ability loss (x) against history damage (y), on the error and the margin scale."""
+    fig, axes = plt.subplots(1, 2, figsize=(11, 4.4))
+    for ax, metric, ylab in ((axes[0], "err", "error $\\Delta_{placement}$"),
+                             (axes[1], "neg_margin", "margin $\\Delta_{placement}$ (drop larger when far)")):
+        scatter_panel(ax, nll_points(metric), ylab)
+    save(fig, "f2_nll_vs_placement")
+
+
+def scatter_panel(ax, pts, ylab):
     for key, mk, lab in (("qwen3", "o", "Qwen3-8B"), ("qwen25", "s", "Qwen2.5-7B")):
         for m, x, y, ci in pts[key]:
             col = "C0" if m.startswith(("sim", "hist")) else "C1" if m.startswith("wanda") else "C2" if m == "awq" else "C7"
@@ -71,9 +77,8 @@ def fig_scatter():
         ax.plot([], [], mk, color="k", label=lab)
     ax.axhline(0, color="k", lw=0.6)
     ax.set_xlabel("general ability loss: WikiText NLL increase (nats/token)")
-    ax.set_ylabel("history damage: error $\\Delta_{placement}$")
+    ax.set_ylabel(ylab)
     ax.legend(frameon=False, loc="lower right")
-    save(fig, "f2_nll_vs_placement")
 
 
 def fig_probes():
@@ -95,12 +100,14 @@ def fig_probes():
 def fig_lens(mech):
     """Logit-lens margin by layer: near/no conflict vs far/conflict."""
     fig, ax = plt.subplots(figsize=(6.8, 3.6))
+    removed = {"orig": [], "sim4": [18, 20, 31, 32], "rr4": [2, 16, 30, 31]}
     for m, col in (("orig", "k"), ("sim4", "C3"), ("rr4", "C0")):
+        kept = [j for j in range(36) if j not in removed[m]]     # pruned index -> original block index
         for c, ls in (("d0o0", "--"), ("d1o1", "-")):
             y = mech["lens"][m][c]
-            ax.plot(range(len(y)), y, ls, color=col, label=f"{m} {'near, no conflict' if c == 'd0o0' else 'far, conflict'}")
+            ax.plot(kept[:len(y)], y, ls, color=col, label=f"{m} {'near, no conflict' if c == 'd0o0' else 'far, conflict'}")
     ax.axhline(0, color="k", lw=0.6)
-    ax.set_xlabel("block output (index in the pruned stack)")
+    ax.set_xlabel("block output (original block index)")
     ax.set_ylabel("log P(valid) - log P(earlier)")
     ax.legend(frameon=False, fontsize=8, ncol=2)
     save(fig, "f4_lens")
