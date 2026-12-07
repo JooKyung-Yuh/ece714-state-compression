@@ -955,3 +955,14 @@ scripts/overnight_summary.py in this commit).
 - So neither model emits calls in the format our scorer reads (its own chat template's tool-call tag);
   part of Granite's failure is a format mismatch. Paper wording: "not evaluable in our call format",
   not "cannot do the task".
+
+### R1 NLL (vLLM, same WikiText chunks as 8B; 2026-12-08 08:40)
+  | model | orig | 50% | 60% | 70% |
+  |---|---|---|---|---|
+  | Qwen3-14B | 2.246 | 2.442 (+0.196) | 2.725 (+0.479) | 3.756 (+1.51) |
+  | Qwen2.5-7B | 2.129 | 2.374 (+0.245) | 2.914 (+0.786) | 5.205 (+3.08) |
+- 8B Wanda 50% is +0.22, so the NLL-matched level is 50% in both models (60% already overshoots by 2-3x).
+- Pre-registered R1 rule: 14B +1.88 is between +1.0 and +2.0, 2.5 +0.59 is below +1.0 -> the models split ->
+  third sentence: report per-model values and write "weakly present". R1's prediction (>= +2.0) fails.
+- The first NLL chain never wrote outputs: general_check_vllm takes one model per process, and 14B needs a
+  larger vLLM memory fraction (now --gpu-util). Two runs failed again on a shared GPU and were rerun alone.
