@@ -835,3 +835,11 @@ R6 (pre-registered now): relmap1 = remove block 13 alone (top on far loss and on
 - So the "block map predicts sublayer sensitivity" claim holds more strongly once both sides use the
   relative scale; the absolute-scale 0.74 mixed near rises on both sides. Both sides use the same pilot
   scenarios (shared noise); R4 (held-out A1) tests this.
+
+### R1 partial: Qwen2.5-7B Wanda 60% (2026-12-08 01:30; wiki NLL still running)
+- Margin placement (256 scenarios, B=2,000): wanda60 -0.03 [-0.39, +0.32]; wanda50 +0.59 [+0.29, +0.91].
+- Near/far margin vs orig (near 11.52, far 8.48): wanda50 near -11% far -22%; wanda60 near -40% far -54%
+  (relative far-near +0.14; 8B wanda50 is +0.43).
+- Error scale unusable at 60%: 3,966 no_call and 1,049 format errors out of 5,120 (cells .97/.99/.99/.98).
+- Against the pre-registered rule (margin placement >= +2.0 at the NLL-matched sparsity) Qwen2.5 at 60% is
+  below +1.0. Whether 60% is the NLL-matched level waits for the NLL run; 70% will be more damaged still.
