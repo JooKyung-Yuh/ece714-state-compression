@@ -14,6 +14,7 @@ ap.add_argument("--models", required=True)          # comma list name=path
 ap.add_argument("--tokenizer", required=True)
 ap.add_argument("--wiki", required=True)
 ap.add_argument("--n", type=int, default=200)
+ap.add_argument("--gpu-util", type=float, default=0.6)    # 14B needs ~0.85 on a 48 GB card
 ap.add_argument("--out", required=True)
 a = ap.parse_args()
 
@@ -24,7 +25,7 @@ spec = a.models.split(",")
 if len(spec) != 1:
     raise SystemExit("one model per process (vLLM keeps the GPU)")
 name, path = spec[0].split("=")
-llm = LLM(model=path, tokenizer=a.tokenizer, seed=0, max_model_len=2048, gpu_memory_utilization=0.6)
+llm = LLM(model=path, tokenizer=a.tokenizer, seed=0, max_model_len=2048, gpu_memory_utilization=a.gpu_util)
 outs = llm.generate([TokensPrompt(prompt_token_ids=s) for s in wiki],
                     SamplingParams(max_tokens=1, prompt_logprobs=0))
 tot = sum(-o.prompt_logprobs[p][s[p]].logprob for o, s in zip(outs, wiki) for p in range(1, len(s)))
