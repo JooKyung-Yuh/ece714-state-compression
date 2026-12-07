@@ -26,6 +26,7 @@ ap.add_argument("--tokenizer", required=True)
 ap.add_argument("--data", required=True)
 ap.add_argument("--out", required=True)
 ap.add_argument("--dtype", default="bfloat16")
+ap.add_argument("--gpu-mem", type=float, default=0.6)          # 14B needs ~0.85 on 48 GB
 ap.add_argument("--call-format", default="hermes", choices=["hermes", "llama"])
 a = ap.parse_args()
 
@@ -52,7 +53,7 @@ for r in recs:
         items.append((r, which, ids, start))
 # prompt logprobs materialise [len x vocab] logits: leave headroom and keep few sequences in flight
 llm = LLM(model=a.model, tokenizer=a.tokenizer, dtype=a.dtype, seed=0, enable_prefix_caching=False,
-          max_model_len=8192, gpu_memory_utilization=0.6, max_num_seqs=4, max_num_batched_tokens=8192)
+          max_model_len=8192, gpu_memory_utilization=a.gpu_mem, max_num_seqs=4, max_num_batched_tokens=8192)
 sp = SamplingParams(max_tokens=1, temperature=0.0, prompt_logprobs=0)   # logprob of each prompt token
 outs = llm.generate([TokensPrompt(prompt_token_ids=ids) for _, _, ids, _ in items], sp)
 
