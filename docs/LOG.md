@@ -741,3 +741,31 @@ A4 Qwen3-14B sublayers of map blocks 17, 14 and controls 5, 30 (mech96).
   and its decomposition hold on Qwen3-8B only.
 - Wording: A1-A4 predictions were posted in the thread before the runs, not in this log; slides say "written
   in the thread before running", not "pre-registered".
+
+## 2026-12-08 00:40 KST: Reviewer-2 round (predictions written before the runs)
+
+Analyses of finished runs:
+- A2 pairs (runs/abl/pairs8.jsonl): placement contrast is below the sum of single-block contrasts in 13 of 15
+  pairs (sub-additive); the total margin drop is above the sum of single drops in most pairs. Pairs with
+  block 6 lose the most (shortfall mean 8.7 vs 2.6 without 6). Shortfall vs total drop: rank corr 0.54 (n=15).
+  Post hoc reading (estimate, not tested): when a pair also breaks the near cells, the far-near contrast shrinks.
+- Qwen3-14B map1 [17] margin placement +5.05 [4.41, 5.73] (pre-registered direction: positive) -> holds.
+- A4 partial (9 of 11 configs, runs/abl/sub14.jsonl; 30a/30m running): relative far-near 17a +0.36,
+  14m +0.22, 17m +0.14, 14a +0.02, 5a -0.01, 5m 0.00. Prediction "14 and 17 above 5 and 30" holds so far.
+- Correction to a thread claim: run_margin.py scores the whole value plus the closing quote (all tokens),
+  not only the first token.
+
+New runs (predictions before running):
+R1 Wanda dose matched on general loss. Qwen2.5-7B and Qwen3-14B at 60% and 70%; error + margin on their
+   held-out sets, wiki NLL with vLLM. Hypothesis "the larger/other model just has more slack".
+   Prediction: at the sparsity whose NLL increase is closest to 8B wanda50 (+0.22), margin placement >= +2.0
+   in both models. If it stays < +1.0, "Wanda placement damage is Qwen3-8B-specific" stands.
+R2 Wanda calibration swap (8B, 50%). (a) 128 task dialogues (data/calib.jsonl, d1o1 view; disjoint families),
+   (b) UltraChat rows 128-255. Prediction: (b) within +-1.0 of +4.13; (a) below +2.0 (calibrating on the task
+   keeps the weights that read old/new values).
+R3 Second data seed (generate.py --seed 1, 16 eval families x 16 = 256 scenarios). orig, sim1, map1, sim4,
+   wanda50, awq, nf4. Prediction: orig near error <= 0.03; sim1/map1/sim4/wanda50 margin placement same sign
+   and >= 50% of the seed-0 value; awq/nf4 error placement <= +0.02.
+R4 A1 on held-out families: sublayer knockout on 96 held-out scenarios (6 per family) for 13m,10m,16m,20m,
+   19a,5a,18a,17a and low-A1 controls 25m,30a,4m,7m. Prediction: rank corr with pilot A1 values >= 0.6 and
+   every map-top sublayer above every control.
