@@ -870,3 +870,10 @@ R6 (pre-registered now): relmap1 = remove block 13 alone (top on far loss and on
 - 14B Wanda 70%: collapse. All 5,120 outputs no_call; margin near -90%, far -101%, placement -1.18 [-1.67, -0.74].
   So on 14B the sparsity sweep goes 50% (+1.88, partly far-specific) -> 60% (-0.72, general) -> 70% (collapse);
   no level reaches +2.0. NLL runs still pending to state which level matches 8B Wanda 50% (+0.22).
+
+### R5: magnitude |W| pruning 50% (8B, held-out 1,024; 2026-12-08 02:40; NLL pending)
+- Margin near -91%, far -100%; placement -5.14 [-5.44, -4.86]; conflict -3.52. General collapse.
+- Prediction "placement >= +4.13" fails: magnitude 50% destroys near and far alike, so there is no position
+  contrast left to measure. Consistent with the Wanda paper's report that magnitude pruning breaks LLMs at 50%.
+- Reading: the far-specific pattern needs a compression that keeps the near cells working; Wanda's activation
+  term is what keeps them. It does not say Wanda's criterion itself targets far reading.
