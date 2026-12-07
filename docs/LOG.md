@@ -877,3 +877,9 @@ R6 (pre-registered now): relmap1 = remove block 13 alone (top on far loss and on
   contrast left to measure. Consistent with the Wanda paper's report that magnitude pruning breaks LLMs at 50%.
 - Reading: the far-specific pattern needs a compression that keeps the near cells working; Wanda's activation
   term is what keeps them. It does not say Wanda's criterion itself targets far reading.
+
+### Other-family gate: Granite-3.3-8B fails (2026-12-08 02:55)
+- orig error .602 / .647 / .667 / .656 (gate: near <= 0.10). Mostly no_call (712 of 1,280 in d0o0): it asks
+  for the order number even when it was given right before the request. No placement pattern in orig.
+- Per the pre-registered rule, Granite is not used for the compression comparison. Untested alternative cause:
+  our prompt (system text + tools via its chat template) may not suit Granite's tool-calling style.
