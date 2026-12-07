@@ -769,3 +769,6 @@ R3 Second data seed (generate.py --seed 1, 16 eval families x 16 = 256 scenarios
 R4 A1 on held-out families: sublayer knockout on 96 held-out scenarios (6 per family) for 13m,10m,16m,20m,
    19a,5a,18a,17a and low-A1 controls 25m,30a,4m,7m. Prediction: rank corr with pilot A1 values >= 0.6 and
    every map-top sublayer above every control.
+R5 Pruning criterion control (8B, 50%, same row-wise ranking): magnitude |W| instead of Wanda |W|*||x||.
+   Asks whether the placement damage comes from unstructured 50% sparsity or from Wanda's criterion.
+   Prediction: magnitude 50% has a larger NLL increase than Wanda 50% (+0.22) and margin placement >= +4.13.
