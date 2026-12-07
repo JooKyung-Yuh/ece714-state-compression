@@ -843,3 +843,11 @@ R6 (pre-registered now): relmap1 = remove block 13 alone (top on far loss and on
 - Error scale unusable at 60%: 3,966 no_call and 1,049 format errors out of 5,120 (cells .97/.99/.99/.98).
 - Against the pre-registered rule (margin placement >= +2.0 at the NLL-matched sparsity) Qwen2.5 at 60% is
   below +1.0. Whether 60% is the NLL-matched level waits for the NLL run; 70% will be more damaged still.
+
+### R3 partial: second data seed (generate.py --seed 1, 256 scenarios; 2026-12-08 02:00)
+- orig error .017 / .000 / .115 / .104 (near <= 0.03: prediction holds).
+- Error placement vs orig (paired, scenario bootstrap 2,000, not stratified): sim1 +0.150 [0.107, 0.193]
+  (seed 0: +0.168); wanda50 +0.166 [0.120, 0.209] (seed 0: +0.142). Conflict: sim1 +0.106, wanda50 +0.109.
+- wanda50 margin placement +4.28 [3.78, 4.77] (seed 0: +4.13); near 19.46 -> 16.43 (-16%), far 12.53 -> 5.21
+  (-58%) (seed 0: -16% / -59%).
+- Prediction (same sign, >= 50% of seed 0) holds for sim1 and wanda50 so far. map1, sim4, awq, nf4 pending.
