@@ -810,3 +810,18 @@ R5 Pruning criterion control (8B, 50%, same row-wise ranking): magnitude |W| ins
   14a +0.02; controls 5a -0.01, 5m 0.00, 30a -0.04, 30m +0.05. Near/far change: 17a -13%/-48%, 14m -7%/-28%,
   17m -10%/-25%; 30a rises in both (+8%/+11%). Prediction "14 and 17 above 5 and 30" holds for 3 of 4 map
   sublayers; 14a is at control level.
+
+### 8B map re-ranked on far loss (post hoc check of the pilot map, 2026-12-08 01:30)
+- The pilot map ranks blocks by absolute margin placement, which also rises when near margins go up.
+  Near/far relative loss on pilot: 10 near -1% far 30%, 5 near 0% far 25%, 6 near -4% far 20%, 14 near -14%
+  far 3%; 13 near 25% far 63%; 20 near 31% far 52%.
+- Rankings over blocks 1-34: absolute placement top-6 [10, 13, 6, 5, 14, 17] (20 is rank 13);
+  far relative loss [13, 23, 20, 22, 18, 21] (20 is rank 3); relative far-near [13, 10, 17, 5, 6, 19] (20 rank 7).
+  BI's block 20 is a high far-loss block, so on 8B BI and the map overlap; "map beats BI" holds only in 14B/2.5.
+- sim4 and wanda50 margin placement are 4.134 and 4.130 (coincidence at two decimals, checked from raw).
+- Probe chance: each late probe offers two competing values (V and the late distractor), so a coin flip
+  gives .5; orig far .367 is below it, i.e. the original itself prefers the recent distractor.
+
+R6 (pre-registered now): relmap1 = remove block 13 alone (top on far loss and on relative far-near).
+   Prediction on held-out: far relative margin loss >= 40% and relative far-near >= +0.20 (sim1: far 60%,
+   near 30% -> +0.30; map1: +0.24).
