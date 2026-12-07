@@ -825,3 +825,13 @@ R5 Pruning criterion control (8B, 50%, same row-wise ranking): magnitude |W| ins
 R6 (pre-registered now): relmap1 = remove block 13 alone (top on far loss and on relative far-near).
    Prediction on held-out: far relative margin loss >= 40% and relative far-near >= +0.20 (sim1: far 60%,
    near 30% -> +0.30; map1: +0.24).
+
+### A1 against the near-rise-free block map (post hoc, 2026-12-08 02:00)
+- Same 34 blocks (1-34), pilot, Spearman with scenario-free block bootstrap (2,000) and permutation (5,000).
+  A1 (attn+mlp) absolute placement vs block absolute placement: 0.743 [0.49, 0.89] (reproduces the reported value).
+  A1 relative far-near (attn+mlp) vs block relative far-near: 0.943 [0.86, 0.97], perm p < 0.001.
+  A1 relative far-near vs block far relative loss: 0.799 [0.59, 0.91].
+  A1 absolute placement vs block far relative loss: 0.378 [0.03, 0.66], p = 0.014.
+- So the "block map predicts sublayer sensitivity" claim holds more strongly once both sides use the
+  relative scale; the absolute-scale 0.74 mixed near rises on both sides. Both sides use the same pilot
+  scenarios (shared noise); R4 (held-out A1) tests this.
