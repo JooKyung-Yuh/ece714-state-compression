@@ -546,3 +546,29 @@ Relative drop (orig - model) / orig per cell, placement contrast of that (far mi
 - Models: orig, BI k=1,2; map k=1,2 chosen by rule (largest single-block margin placement contrast, end
   blocks excluded; logs/q14_select.py on the server); Wanda 50%.
 - Prediction: map1 and map2 margin Delta_placement > 0 with CI above 0 and larger than BI k=1,2.
+
+### Post hoc: does one linear map m' = c*m + b explain the compressed margins? (results/linear_map.json)
+Motivation: Wu et al. (arXiv 2608.06564) report m' ~ c*m + b for quantized models. If that held here, the
+placement effect would be a by-product of scaling. Fit per model on all 4,096 paired records (hold), then
+take the far-minus-near residual (negative = far cells fall below the map), scenario bootstrap B=2,000.
+  | model | c | b | R^2 | far-near residual [95% CI] |
+  |---|---|---|---|---|
+  | sim1 | 0.94 | -5.59 | 0.61 | -2.10 [-2.37, -1.83] |
+  | sim4 | 0.62 | -4.16 | 0.33 | -6.72 [-7.01, -6.43] |
+  | wanda30 | 0.96 | +0.46 | 0.87 | -1.12 [-1.24, -0.99] |
+  | wanda50 | 0.85 | -2.75 | 0.51 | -5.17 [-5.42, -4.93] |
+  | wanda60 | 0.62 | -3.17 | 0.32 | -6.05 [-6.35, -5.73] |
+  | awq | 0.94 | +2.33 | 0.81 | -1.99 [-2.15, -1.83] |
+  | rr4 | 0.61 | +6.28 | 0.44 | -2.08 [-2.32, -1.84] |
+  | map1 | 0.95 | +0.52 | 0.67 | -3.83 [-4.06, -3.59] |
+- With c < 1 a pure linear map predicts a larger drop for near cells (they have larger margins); the data
+  show the opposite, so the map does not absorb the placement effect for any model.
+- Caveat: OLS c is pulled toward 0 by within-cell noise, which by itself makes far residuals negative by
+  about (1-c)*7.0 (orig far-near gap). Bound with c = 1 (pure shift): residual = raw margin Delta_place
+  (sim4 -4.13, wanda50 -4.13, map1 -3.51, awq -1.60, rr4 +0.55). Layer removal and Wanda 50% stay clearly
+  negative under both bounds; AWQ is small and rr4 changes sign, as before.
+- Scope: quantization threshold result is prior work; what is new is that pruning adds a placement term on top.
+
+### Pre-registered: bitsandbytes NF4 control, started 2026-12-07 10:33 KST (bai-a6000 GPU 0)
+- Same hold set and scripts as AWQ. Prediction: like AWQ, |err Delta_placement| < 0.03 with CI covering 0,
+  and wiki NLL increase < 0.1.
