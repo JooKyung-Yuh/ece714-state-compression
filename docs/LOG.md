@@ -790,3 +790,15 @@ R5 Pruning criterion control (8B, 50%, same row-wise ranking): magnitude |W| ins
 - A3 per-cell check (hold margins, drop vs orig, near/far): wanda50 3.10/7.23, early -2.88/-1.43 (margins rise),
   mid 3.39/4.45, late 2.92/3.06, mlp -0.63/1.91, attn 5.05/6.78. The early-region "+1.46" is a larger rise at near,
   not damage. Region drops add up nearly (near 3.43 vs 3.10, far 6.08 vs 7.23).
+
+### Other model family, second try (pre-registered 2026-12-08 00:45 KST)
+- Why Llama-3.1-8B cannot be rescued with margins: its original margins are near zero in every cell
+  (d0o0 +1.05, d0o1 -0.79, d1o0 +2.02, d1o1 -0.37; runs/m2_llama) and far is not below near. There is no
+  placement gap in the original, so there is nothing for compression to remove; selecting orig-correct
+  scenarios would select on noise.
+- Candidates: NousResearch/Hermes-2-Pro-Mistral-7B (Mistral base, same Hermes <tool_call> format) and
+  ibm-granite/granite-3.3-8b-instruct (own tool format; adapter only if needed).
+- Gate (same as before): orig on hold256, d0o0 error <= 0.10 (greedy) and mean margin near > far.
+- If a model passes: single-block margin map on the pilot set, map1/map2 by the same rule as Qwen
+  (top blocks by placement among blocks with mean_drop below the median), BI k=1/2 as the standard baseline.
+  Prediction: map1/map2 margin placement > 0 with CI above 0 and larger than BI k=1/2.
