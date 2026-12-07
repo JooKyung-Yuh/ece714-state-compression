@@ -883,3 +883,12 @@ R6 (pre-registered now): relmap1 = remove block 13 alone (top on far loss and on
   for the order number even when it was given right before the request. No placement pattern in orig.
 - Per the pre-registered rule, Granite is not used for the compression comparison. Untested alternative cause:
   our prompt (system text + tools via its chat template) may not suit Granite's tool-calling style.
+
+### Other-family gate: Hermes-2-Pro-Mistral-7B fails (2026-12-08 03:00)
+- orig error .990 / .980 / .999 / 1.000. Mostly no_call (963 of 1,280 in d0o0), e.g. "I do not have the
+  authority to cancel orders", plus 199 format errors.
+- Prompt check: its tool_use chat template renders the tool list and the dialogue correctly (system block with
+  <tools>, then turns), so this is not a missing-tools rendering bug. Not tested: its 4,096-token sliding
+  window against our ~4,091-token dialogues.
+- Both second-attempt families (Granite, Hermes-2-Pro) fail the pre-registered gate. The paper keeps
+  "Qwen family only" as a limitation; the four non-Qwen models tried all fail the task before compression.
