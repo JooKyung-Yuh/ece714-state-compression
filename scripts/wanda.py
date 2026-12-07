@@ -23,6 +23,8 @@ ap.add_argument("--out", required=True)
 ap.add_argument("--sparsity", type=float, default=0.5)
 ap.add_argument("--n", type=int, default=128)
 ap.add_argument("--max-len", type=int, default=2048)
+ap.add_argument("--layers", default="")              # ablation: "a-b" prunes only blocks a..b (inclusive)
+ap.add_argument("--modules", default="all", choices=["all", "attn", "mlp"])   # ablation: one sublayer type
 a = ap.parse_args()
 
 tok = AutoTokenizer.from_pretrained(a.src)
@@ -30,7 +32,10 @@ model = AutoModelForCausalLM.from_pretrained(a.src, dtype=torch.bfloat16, device
 rows = pq.read_table(sorted(glob.glob(os.path.join(a.calib, "**", "test_sft*.parquet"), recursive=True))[0]).slice(0, a.n).to_pylist()
 seqs = [tok.apply_chat_template(r["messages"], tokenize=True, enable_thinking=False)[:a.max_len] for r in rows]
 
-linears = {n: m for n, m in model.model.layers.named_modules() if isinstance(m, torch.nn.Linear)}
+lo, hi = map(int, a.layers.split("-")) if a.layers else (0, len(model.model.layers) - 1)
+part = {"all": "", "attn": "self_attn.", "mlp": "mlp."}[a.modules]
+linears = {n: m for n, m in model.model.layers.named_modules()
+           if isinstance(m, torch.nn.Linear) and lo <= int(n.split(".")[0]) <= hi and part in n}
 sq = {n: torch.zeros(m.in_features, device="cuda:0") for n, m in linears.items()}
 
 
@@ -60,5 +65,5 @@ for f in os.listdir(a.src):
     if f.startswith("tokenizer") or f in ("vocab.json", "merges.txt", "generation_config.json"):
         shutil.copy(os.path.join(a.src, f), a.out)
 json.dump({"src": a.src, "method": "wanda_oneshot", "sparsity": a.sparsity, "n_calib": len(seqs),
-           "max_len": a.max_len}, open(os.path.join(a.out, "pruning_info.json"), "w"), indent=1)
+           "max_len": a.max_len, "layers": [lo, hi], "modules": a.modules, "n_linear": len(linears)}, open(os.path.join(a.out, "pruning_info.json"), "w"), indent=1)
 print("saved", a.out)
