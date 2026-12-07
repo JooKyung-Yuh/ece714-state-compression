@@ -622,3 +622,6 @@ Margin flips (orig margin > 0, compressed < 0) against greedy errors, per cell d
   wrong answers rather than old ones; here it adds re-asks).
 Map/eval separation (Qwen3-8B): single-block map from data/pilot.jsonl (4 pil_ families); hold set has 16
 other families; 0 shared families, 0 shared scenario ids. BI scores from data/calib.jsonl.
+- Slide wording for the heuristic result: "The 2x2 is solvable by a per-slot recency rule (1.000 in every
+  cell), so a placement gap there cannot come from that cue; to test whether models only copy the latest
+  value we needed probes that break the rule (late distractor, missing value)."
