@@ -772,3 +772,15 @@ R4 A1 on held-out families: sublayer knockout on 96 held-out scenarios (6 per fa
 R5 Pruning criterion control (8B, 50%, same row-wise ranking): magnitude |W| instead of Wanda |W|*||x||.
    Asks whether the placement damage comes from unstructured 50% sparsity or from Wanda's criterion.
    Prediction: magnitude 50% has a larger NLL increase than Wanda 50% (+0.22) and margin placement >= +4.13.
+
+### Post hoc re-analyses of finished runs (2026-12-08 01:10)
+- AWQ near error (d0o0, 272 of 5,120 samples) is all one family, trv_checkin, all no_call re-asks for the
+  booking reference. NF4 d0o0: 195, same family. orig d0o0: 53 trv_checkin + 5 ord_expedite.
+- Lens dip (orig near, blocks 22-28): zeroing any one attention or MLP of blocks 22-28 (A1 data) lowers near
+  and far by similar amounts (e.g. 22a -4.40/-3.42, 23a -5.85/-6.04, 25a -4.98/-3.65). No single sublayer
+  produces the old-value push; reading it as an untuned-lens artifact is an estimate.
+- A2 on the relative scale: 12 of 15 pairs below the sum of single-block relative contrasts; all 15 pairs
+  keep far > near (+0.07 to +0.63).
+- Total prompt length is the same for near and far records (eval_hold mean 4,091 tokens in both).
+- Figures: f5 split into two panels (x ticks overlapped); f3/f4 recoloured to the palette; added f11 (A1)
+  and f12 (A2). Reviewer-2 audit in docs/REVIEW2.md.
