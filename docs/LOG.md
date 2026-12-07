@@ -892,3 +892,57 @@ R6 (pre-registered now): relmap1 = remove block 13 alone (top on far loss and on
   window against our ~4,091-token dialogues.
 - Both second-attempt families (Granite, Hermes-2-Pro) fail the pre-registered gate. The paper keeps
   "Qwen family only" as a limitation; the four non-Qwen models tried all fail the task before compression.
+
+## 2026-12-08 morning: overnight results complete (analysis 08:00; session was stalled 03:55-07:50)
+
+All numbers: scenario bootstrap 2,000 (not stratified), margin placement unless stated; near/far = mean margin
+change vs orig; relFN = far relative loss - near relative loss. Script: scratchpad an.py (copied to
+scripts/overnight_summary.py in this commit).
+
+### R3 second data seed (256 scenarios) - prediction holds for all six compressed models
+  | model | margin place [CI] | near / far | relFN | error place [CI] | seed 0 margin / error |
+  |---|---|---|---|---|---|
+  | sim1 | +1.58 [1.09, 2.11] | -30% / -58% | +0.29 | +0.150 [0.110, 0.193] | +1.67 / +0.168 |
+  | map1 | +3.42 [2.91, 3.99] | +8% / -14% | +0.23 | +0.004 [-0.030, 0.037] | +3.51 / +0.014 |
+  | sim4 | +4.03 [3.44, 4.65] | -44% / -101% | +0.57 | +0.258 [0.205, 0.308] | +4.13 / +0.209 |
+  | wanda50 | +4.28 [3.81, 4.77] | -16% / -58% | +0.43 | +0.166 [0.118, 0.213] | +4.13 / +0.142 |
+  | awq | +1.44 [1.08, 1.78] | +11% / +5% | +0.06 | +0.006 [-0.019, 0.032] | +1.60 / -0.010 |
+  | nf4 | -0.26 [-0.56, 0.06] | +10% / +17% | -0.07 | -0.009 [-0.027, 0.010] | -0.24 / -0.019 |
+- orig near error .017/.000 (<= 0.03). Same sign and >= 50% of seed 0 for sim1, map1 (margin), sim4,
+  wanda50; awq/nf4 error placement <= +0.02. The near/far pattern (map1 near rise, awq near rise) also repeats.
+
+### R2 Wanda calibration (8B held-out 1,024)
+  | calibration | NLL (+ vs orig 2.358) | margin place | near / far | relFN | error place |
+  |---|---|---|---|---|---|
+  | UltraChat 0-127 (main) | +0.22 | +4.13 [3.87, 4.38] | -16% / -59% | +0.42 | +0.142 |
+  | UltraChat 128-255 (uc2) | +0.219 | +4.92 [4.66, 5.20] | -19% / -69% | +0.50 | +0.228 [0.203, 0.254] |
+  | 128 task dialogues | +0.265 | +2.74 [2.47, 3.02] | -28% / -66% | +0.38 | +0.149 [0.126, 0.173] |
+- (b) within +-1.0 of +4.13: holds (+0.79). (a) below +2.0: fails. Calibration data changes the size, not the
+  far-specific pattern; task calibration does not protect far reading.
+
+### R4 A1 on held-out families (96 scenarios, 12 sublayers; results/a1_hold.json) - prediction holds
+- Spearman pilot vs held-out over the 12 sublayers: placement 0.888, relFN 0.923 (>= 0.6).
+- Every map-top sublayer is above every control: placement min top 5a +0.87 vs max control 4m +0.77
+  (narrow); relFN min top 5a +0.06 vs max control 25m +0.00.
+- Held-out relFN: 13m +0.39 (far -65%, near -28%), 17a +0.28, 18a +0.26, 19a +0.24, 10m +0.22, 20m +0.19,
+  16m +0.15, 5a +0.06; controls 25m 0.00, 4m -0.02, 7m -0.01, 30a -0.07.
+- 10m, 16m, 20m, 19a have small far loss (8-13%) with near rising; their placement is mostly near rise.
+  Only 13m, 17a, 18a lose >50% of far margin.
+
+### R5 magnitude 50% - prediction fails (collapse)
+- NLL 4.155 (+1.80); all outputs wrong; margin near -91% / far -100%. No position contrast to measure.
+
+### R6 block 13 removal (8B held-out) - prediction holds
+- NLL 2.414 (+0.056). Margin place +2.64 [2.37, 2.92]; near -25%, far -60% (>= 40%); relFN +0.35 (>= +0.20).
+  Error place +0.157 [0.135, 0.180], conflict +0.060.
+- Compared with BI block 20 (sim1: NLL +0.019, near -30%, far -60%, relFN +0.30, error +0.168): similar.
+  On 8B the far-loss map's top block is not better than BI's pick.
+
+### R1 Wanda sparsity on 14B and 2.5 (NLL runs requeued 07:55; earlier chain never produced them)
+  | model | 50% | 60% | 70% |
+  |---|---|---|---|
+  | 14B margin place | +1.88 [1.44, 2.28] | -0.72 [-1.21, -0.25] | -1.18 [-1.63, -0.73] |
+  | 14B near / far | -23% / -37% | -61% / -68% | -90% / -101% (no calls) |
+  | 2.5 margin place | +0.59 [0.29, 0.92] | -0.03 [-0.37, 0.32] | -0.89 [-1.21, -0.54] |
+  | 2.5 near / far | -11% / -22% | -40% / -54% (97% no_call/format) | -85% / -105% (no calls) |
+- No sparsity reaches +2.0. Higher sparsity adds near loss faster than far loss in both models.
