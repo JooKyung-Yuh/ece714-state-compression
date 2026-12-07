@@ -867,3 +867,6 @@ R6 (pre-registered now): relmap1 = remove block 13 alone (top on far loss and on
   no CI yet). Near cells also degrade, so this is general damage, not far-specific.
 - Both 14B and 2.5 at 60% are below the +1.0 line on margin placement. Going from 50% to 60% raises near loss
   faster than far loss in both models, the opposite of 8B (50%: -16% / -59%).
+- 14B Wanda 70%: collapse. All 5,120 outputs no_call; margin near -90%, far -101%, placement -1.18 [-1.67, -0.74].
+  So on 14B the sparsity sweep goes 50% (+1.88, partly far-specific) -> 60% (-0.72, general) -> 70% (collapse);
+  no level reaches +2.0. NLL runs still pending to state which level matches 8B Wanda 50% (+0.22).
