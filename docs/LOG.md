@@ -806,3 +806,7 @@ R5 Pruning criterion control (8B, 50%, same row-wise ranking): magnitude |W| ins
   not count as damage: AWQ (near +2.23, far +0.63), rand4_3 (+2.05/+0.24), Wanda early region (+2.88/+1.43),
   A1 20m (+1.82/-0.53). map1 (8B) is mixed: near +1.54, far -1.97. Map removals in 14B and Qwen2.5 lose far
   for real (14B map1 far -35%, map2 -58%; 2.5 hist2 -59%).
+- A4 complete (runs/abl/sub14.jsonl; results/a4_sub14.json). Relative far-near: 17a +0.36, 14m +0.22, 17m +0.14,
+  14a +0.02; controls 5a -0.01, 5m 0.00, 30a -0.04, 30m +0.05. Near/far change: 17a -13%/-48%, 14m -7%/-28%,
+  17m -10%/-25%; 30a rises in both (+8%/+11%). Prediction "14 and 17 above 5 and 30" holds for 3 of 4 map
+  sublayers; 14a is at control level.
