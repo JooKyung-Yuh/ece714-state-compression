@@ -26,6 +26,7 @@ ap.add_argument("--max-len", type=int, default=2048)
 ap.add_argument("--layers", default="")              # ablation: "a-b" prunes only blocks a..b (inclusive)
 ap.add_argument("--modules", default="all", choices=["all", "attn", "mlp"])   # ablation: one sublayer type
 ap.add_argument("--offset", type=int, default=0)          # control: first calibration row to use
+ap.add_argument("--criterion", default="wanda", choices=["wanda", "magnitude"])   # control: |W| only
 ap.add_argument("--calib-jsonl", default="")              # control: task dialogues (messages+tools) instead of UltraChat
 a = ap.parse_args()
 
@@ -62,7 +63,9 @@ for h in handles:
 
 with torch.no_grad():
     for n, m in linears.items():
-        score = m.weight.abs().float() * sq[n].sqrt()[None, :]
+        score = m.weight.abs().float()
+        if a.criterion == "wanda":
+            score = score * sq[n].sqrt()[None, :]
         k = int(m.weight.shape[1] * a.sparsity)
         idx = torch.topk(score, k, dim=1, largest=False).indices    # lowest scores per output row
         m.weight.scatter_(1, idx, 0)
