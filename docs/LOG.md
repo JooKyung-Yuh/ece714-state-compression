@@ -852,3 +852,10 @@ R6 (pre-registered now): relmap1 = remove block 13 alone (top on far loss and on
   (-58%) (seed 0: -16% / -59%).
 - Prediction (same sign, >= 50% of seed 0) holds for sim1 and wanda50 so far. map1, sim4, awq, nf4 pending.
 - R3 sim1 margin placement +1.58 [1.09, 2.11] (seed 0: +1.67); near -30%, far -58% (seed 0: -30% / -60%).
+
+### R2 partial: Wanda 50% calibrated on 128 task dialogues (8B, held-out 1,024; 2026-12-08 02:15)
+- Margin placement +2.74 [2.46, 3.01] (UltraChat calibration: +4.13 [3.88, 4.39]). Conflict +1.77 (+1.12).
+- Near -28%, far -66% (UltraChat: -16% / -59%). Relative far-near +0.38 (UltraChat +0.43).
+- Prediction (a) "below +2.0" fails. The absolute placement is smaller only because near also falls more;
+  far loss is larger, not smaller. Task calibration does not protect the old/new value reading.
+  NLL and error-scale run pending; (b) UltraChat rows 128-255 pending.
