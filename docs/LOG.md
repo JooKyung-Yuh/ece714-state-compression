@@ -802,3 +802,7 @@ R5 Pruning criterion control (8B, 50%, same row-wise ranking): magnitude |W| ins
 - If a model passes: single-block margin map on the pilot set, map1/map2 by the same rule as Qwen
   (top blocks by placement among blocks with mean_drop below the median), BI k=1/2 as the standard baseline.
   Prediction: map1/map2 margin placement > 0 with CI above 0 and larger than BI k=1/2.
+- Near/far decomposition of every margin placement contrast (docs/RESULTS.md 4.3). Near-rise cases that do
+  not count as damage: AWQ (near +2.23, far +0.63), rand4_3 (+2.05/+0.24), Wanda early region (+2.88/+1.43),
+  A1 20m (+1.82/-0.53). map1 (8B) is mixed: near +1.54, far -1.97. Map removals in 14B and Qwen2.5 lose far
+  for real (14B map1 far -35%, map2 -58%; 2.5 hist2 -59%).
