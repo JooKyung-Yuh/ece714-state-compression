@@ -25,12 +25,19 @@ ap.add_argument("--n", type=int, default=128)
 ap.add_argument("--max-len", type=int, default=2048)
 ap.add_argument("--layers", default="")              # ablation: "a-b" prunes only blocks a..b (inclusive)
 ap.add_argument("--modules", default="all", choices=["all", "attn", "mlp"])   # ablation: one sublayer type
+ap.add_argument("--offset", type=int, default=0)          # control: first calibration row to use
+ap.add_argument("--calib-jsonl", default="")              # control: task dialogues (messages+tools) instead of UltraChat
 a = ap.parse_args()
 
 tok = AutoTokenizer.from_pretrained(a.src)
 model = AutoModelForCausalLM.from_pretrained(a.src, dtype=torch.bfloat16, device_map="cuda:0").eval()
-rows = pq.read_table(sorted(glob.glob(os.path.join(a.calib, "**", "test_sft*.parquet"), recursive=True))[0]).slice(0, a.n).to_pylist()
-seqs = [tok.apply_chat_template(r["messages"], tokenize=True, enable_thinking=False)[:a.max_len] for r in rows]
+if a.calib_jsonl:
+    rows = [r for r in map(json.loads, open(a.calib_jsonl)) if r.get("cond", "d1o1") == "d1o1"]   # one view per scenario
+    rows = rows[a.offset:a.offset + a.n]
+else:
+    rows = pq.read_table(sorted(glob.glob(os.path.join(a.calib, "**", "test_sft*.parquet"), recursive=True))[0]).slice(a.offset, a.n).to_pylist()
+seqs = [tok.apply_chat_template(r["messages"], tools=r.get("tools"), tokenize=True, enable_thinking=False)[:a.max_len]
+        for r in rows]
 
 lo, hi = map(int, a.layers.split("-")) if a.layers else (0, len(model.model.layers) - 1)
 part = {"all": "", "attn": "self_attn.", "mlp": "mlp."}[a.modules]
