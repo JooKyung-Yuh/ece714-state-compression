@@ -685,3 +685,9 @@ other families; 0 shared families, 0 shared scenario ids. BI scores from data/ca
   runs/m2_h3/orig.raw_scoring.jsonl).
 - orig d0o0 error .136 sampled / .148 greedy > gate 0.10 -> stop; report "cannot judge" as for Llama-3.1-8B.
   Cells .136/.249/.264/.522: the uncompressed model already shows placement and conflict errors.
+- Block-removal map rank (pilot, of 36 blocks + none) vs MLP knockout (relative far-near): 4 rank 11 (+1.38)
+  vs -0.02; 16 rank 13 (+1.34) vs +0.15; 19 rank 8 (+2.39) vs +0.01 (attention +0.24); 10 rank 1 vs +0.21.
+  The two measures disagree for 4 and 19: removing a block and zeroing one sublayer test different things.
+  Report as a limitation; the sublayer result supports only "middle-late blocks, both sublayers".
+- Stop new experiments here (2026-12-07 16:30 KST) except the Qwen3-14B margin rerun; move to figures, results
+  document and slides. Wanda placement holds on Qwen3-8B only (Qwen2.5 +0.019, Qwen3-14B +0.020).
