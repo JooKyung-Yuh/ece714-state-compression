@@ -625,3 +625,11 @@ other families; 0 shared families, 0 shared scenario ids. BI scores from data/ca
 - Slide wording for the heuristic result: "The 2x2 is solvable by a per-slot recency rule (1.000 in every
   cell), so a placement gap there cannot come from that cue; to test whether models only copy the latest
   value we needed probes that break the rule (late distractor, missing value)."
+
+### Citation notes for 12/8 (from the novelty check, artifact UVPmZMeRrWJitE3QgJDrWU section 0; not yet read by me)
+- Vulnerability Window 2611.27155 is dated 2026-11-23. DPQ is a method name; paper title "Target-Aware
+  Calibration Data Selection..." (2608.21019).
+- Do not attribute "top-1/top-2 gap" to 2407.09141, "slot overriding" to HammerBench, or "first-token
+  scoring" to CICM until checked in the body text (not in the abstracts).
+- Cite Sememe (COLM 2026, includes Qwen3) as layer-map prior work; GroundLM 2026 for "failure modes differ by
+  compression method", next to the AWQ re-ask result.
