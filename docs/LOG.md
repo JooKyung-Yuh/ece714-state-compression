@@ -596,3 +596,29 @@ Relative margin drop 1 - mean(m')/mean(m) per cell (runs/mech/sublayer.jsonl):
 - Other model family: Hermes-3-Llama-3.1-8B (Llama base tuned for the same Hermes tool-call format). Gate:
   continue to BI k=1,2 and Wanda 50% only if orig d0o0 error <= 0.10 on data/hold256.jsonl; otherwise report
   "cannot judge" as for Llama-3.1-8B.
+
+### Post hoc re-analyses on existing hold data (2026-12-07 ~11:20 KST; scripts/heuristics.py, scripts/flips.py)
+Surface heuristics (data/eval_hold.jsonl, 1,024 per cell):
+  | cell | last value for the slot = valid | last 4+ digit number = valid | D after V |
+  |---|---|---|---|
+  | all four cells | 1.000 | 0.312 | 0.000 |
+- D always comes before V, so "take the slot's last value" solves every cell; "take the last number" is right
+  31% of the time in every cell. Neither heuristic separates the cells, so the cell differences are not
+  produced by these surface cues. Placement d moves V's distance, not its order relative to D.
+Margin flips (orig margin > 0, compressed < 0) against greedy errors, per cell d0o0/d0o1/d1o0/d1o1:
+  | model | flips | errors | errors that are flips | errors with margin still > 0 | main error type |
+  |---|---|---|---|---|---|
+  | orig | 0/0/0/0 | 12/0/114/100 | - | 11/0/64/53 | far: no_call ~ stale |
+  | awq | 0/0/4/25 | 55/5/119/135 | 0/0/3/23 | 55/5/103/79 | no_call |
+  | sim1 | 37/35/151/311 | 39/38/227/401 | 33/32/147/302 | 5/5/28/44 | stale_value |
+  | sim4 | 28/25/303/614 | 258/307/484/714 | 28/24/294/601 | 228/283/159/64 | near: format_error; far: stale |
+  | wanda50 | 19/10/102/289 | 16/10/184/330 | 15/9/89/266 | 0/1/47/16 | stale_value |
+  | map1 | 1/2/46/106 | 1/2/79/147 | 1/2/41/94 | 0/0/7/13 | stale_value |
+  | rr4 | 1/0/4/16 | 2/0/17/18 | 0/0/3/7 | 2/0/8/6 | stale_value |
+- Layer removal and Wanda: far errors are mostly the earlier value, and most coincide with a margin flip
+  (sim1 d1o1 302/401, wanda50 266/330, map1 94/147). The margin explains these errors.
+- Not explained by the margin: sim4 near errors (format errors, 228/258) and AWQ errors (mostly re-asks,
+  79/135 in d1o1). AWQ's added errors are re-asks, not earlier values (cf. GroundLM 2026: quantization adds
+  wrong answers rather than old ones; here it adds re-asks).
+Map/eval separation (Qwen3-8B): single-block map from data/pilot.jsonl (4 pil_ families); hold set has 16
+other families; 0 shared families, 0 shared scenario ids. BI scores from data/calib.jsonl.
