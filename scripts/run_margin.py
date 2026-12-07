@@ -27,7 +27,7 @@ ap.add_argument("--data", required=True)
 ap.add_argument("--out", required=True)
 ap.add_argument("--dtype", default="bfloat16")
 ap.add_argument("--gpu-mem", type=float, default=0.6)          # 14B needs ~0.85 on 48 GB
-ap.add_argument("--call-format", default="hermes", choices=["hermes", "hermes_first", "llama"])
+ap.add_argument("--call-format", default="hermes", choices=["hermes", "hermes_first", "llama", "granite"])
 a = ap.parse_args()
 
 tok = AutoTokenizer.from_pretrained(a.tokenizer)

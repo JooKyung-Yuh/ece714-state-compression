@@ -30,7 +30,7 @@ ap.add_argument("--data", required=True)
 ap.add_argument("--out", required=True)
 ap.add_argument("--dtype", default="bfloat16")
 ap.add_argument("--limit", type=int, default=0)        # debug: first K records
-ap.add_argument("--call-format", default="hermes", choices=["hermes", "hermes_first", "llama"])
+ap.add_argument("--call-format", default="hermes", choices=["hermes", "hermes_first", "llama", "granite"])
 a = ap.parse_args()
 
 tok = AutoTokenizer.from_pretrained(a.tokenizer)
