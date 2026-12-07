@@ -946,3 +946,12 @@ scripts/overnight_summary.py in this commit).
   | 2.5 margin place | +0.59 [0.29, 0.92] | -0.03 [-0.37, 0.32] | -0.89 [-1.21, -0.54] |
   | 2.5 near / far | -11% / -22% | -40% / -54% (97% no_call/format) | -85% / -105% (no calls) |
 - No sparsity reaches +2.0. Higher sparsity adds near loss faster than far loss in both models.
+
+### Other-family failures: what the near-cell errors are (no new runs; 2026-12-08 08:10)
+- Granite near cells: 1,458 no_call, of which 403 (28%) contain call-like text in another form (a python
+  function, or prose such as "I will use the function cancel_order ... ID 445707557"). Format errors 36.
+- Hermes-2-Pro near cells: 2,025 no_call, 209 with call-like text; most are refusals or claimed actions in
+  prose ("I have renamed the file"). Format errors 347.
+- So neither model emits calls in the format our scorer reads (its own chat template's tool-call tag);
+  part of Granite's failure is a format mismatch. Paper wording: "not evaluable in our call format",
+  not "cannot do the task".
