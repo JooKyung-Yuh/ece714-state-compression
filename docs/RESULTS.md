@@ -88,6 +88,7 @@
 | f7_sublayer | sublayer 끄기의 상대 마진 감소 (near 대 far·conflict, 무작위 대조 포함) |
 | f8_linear_map | 선형 마진 사상으로 남는 far−near 잔차 |
 | f9_q14 | Qwen3-14B 칸별 오류율 (BI 대 지도 블록) |
+| f10_wanda_parts | Wanda 50%를 한 구간·한 부품에만 적용: 일반 손실 대 위치 손상 (8B) |
 
 ## 7. 사전 예측 중 틀린 것
 

@@ -234,6 +234,29 @@ def fig_q14():
     save(fig, "f9_q14")
 
 
+def fig_wanda_parts():
+    """Wanda 50% applied to one region or one sublayer type (Qwen3-8B): general loss vs margin placement."""
+    w = load("abl_wanda.json")
+    v0 = load("general_vllm_orig.json")["orig"]["wiki_nll"]
+    gen = load("general.json")
+    gen.update(load("general_wanda.json"))
+    nll = {"wanda50": gen["wanda50"]["wiki_nll"] - gen["orig"]["wiki_nll"]}
+    nll.update({k: v for k, v in ((m, load(f"general_vllm_{m}.json")[m]["wiki_nll"] - v0) for m in w if m != "wanda50")})
+    names = {"wanda50": "all blocks", "wanda50_early": "blocks 0-11", "wanda50_mid": "blocks 12-23",
+             "wanda50_late": "blocks 24-35", "wanda50_mlp": "MLP only", "wanda50_attn": "attention only"}
+    fig, ax = plt.subplots(figsize=(6.4, 3.9))
+    for m, lab in names.items():
+        c = w[m]["placement"]
+        ax.errorbar(nll[m], c["est"], yerr=[[c["est"] - c["ci"][0]], [c["ci"][1] - c["est"]]], fmt="o",
+                    color=ORANGE if m == "wanda50" else "#f7a072", ms=7, capsize=2)
+        ax.annotate(lab, (nll[m], c["est"]), textcoords="offset points", xytext=(6, 2), fontsize=9)
+    ax.axhline(0, color="#555555", lw=0.6)
+    ax.set_xlabel("general ability loss: WikiText NLL increase")
+    ax.set_ylabel("margin $\\Delta_{placement}$")
+    ax.set_title("Wanda 50% on one part of Qwen3-8B", fontsize=11)
+    save(fig, "f10_wanda_parts")
+
+
 if __name__ == "__main__":
     hold = load("hold_all.json")
     fig_cells(hold)
@@ -245,4 +268,5 @@ if __name__ == "__main__":
     fig_sublayer()
     fig_linear_map()
     fig_q14()
+    fig_wanda_parts()
     print("figures in", OUT)
