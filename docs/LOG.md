@@ -691,3 +691,47 @@ other families; 0 shared families, 0 shared scenario ids. BI scores from data/ca
   Report as a limitation; the sublayer result supports only "middle-late blocks, both sublayers".
 - Stop new experiments here (2026-12-07 16:30 KST) except the Qwen3-14B margin rerun; move to figures, results
   document and slides. Wanda placement holds on Qwen3-8B only (Qwen2.5 +0.019, Qwen3-14B +0.020).
+- (2026-12-07 16:40 KST) 주경 asked for ablations; the freeze above is lifted for the runs below.
+
+### Pre-registered ablations (written 2026-12-07 ~16:40 KST in the thread; copied here 21:20 because the
+### log edit failed at the time — predictions as posted to 주경 then)
+A1 Full sublayer sweep, Qwen3-8B, pilot (same records as the block map): zero attention or MLP of each block.
+   Prediction: rank correlation with the block-removal map > 0.5; MLP far-near peaks in blocks 10-20.
+A2 Pair grid, Qwen3-8B, pilot: remove each pair of the map top-6 {5, 6, 10, 13, 14, 17}.
+A3 Wanda 50% only on blocks 0-11 / 12-23 / 24-35, or only MLP / only attention (hold margins + wiki NLL).
+   Prediction: middle region largest; MLP-only larger than attention-only.
+A4 Qwen3-14B sublayers of map blocks 17, 14 and controls 5, 30 (mech96).
+
+### A1 result (results/ablation.json, runs/abl/sub8_*.jsonl)
+- Spearman over blocks 1-34 with the block-removal placement map: attention 0.68, MLP 0.59, sum 0.74.
+  Prediction holds: zeroing a sublayer and removing the block rank blocks alike.
+- Largest MLP placement contrasts: 13 (+4.31), 10 (+3.03), 16 (+2.98), 20 (+2.35); largest attention:
+  19 (+4.74), 5 (+2.51), 18 (+2.45), 17 (+2.30). MLP peaks lie in 10-20 (prediction holds).
+- Attention of 17-21 also lowers all margins (mean drop +6.7 to +7.8); MLP of 6 and 13 likewise (+6.7, +7.8).
+- Blocks 0 and 35 (ends) have negative placement with very large general drops (floor effects).
+- Reading: placement sensitivity sits in blocks ~5-20; MLPs at 10/13/16, attention at 17-20. This replaces the
+  earlier "18/20 MLP" claim and agrees with the block map, so the map is not an artefact of removing whole blocks.
+
+### A3 result (results/abl_wanda.json; wiki NLL vLLM, orig 2.358)
+  | Wanda 50% on | wiki NLL | margin Delta_place [95% CI] | Delta_conf |
+  |---|---|---|---|
+  | all blocks | 2.581 (HF) | +4.13 [+3.88, +4.39] | +1.12 |
+  | blocks 0-11 | 2.398 | +1.46 [+1.26, +1.67] | -0.74 |
+  | blocks 12-23 | 2.372 | +1.06 [+0.83, +1.28] | +1.69 |
+  | blocks 24-35 | 2.514 | +0.14 [+0.03, +0.25] | +0.12 |
+  | MLP only | 2.555 | +2.55 [+2.32, +2.77] | +2.74 |
+  | attention only | 2.374 | +1.73 [+1.52, +1.94] | -0.30 |
+- Region prediction fails: early (0-11) > middle (12-23); late gives almost none. MLP > attention holds.
+- The three regions sum to +2.66 < +4.13 for all blocks: regional damage compounds (super-additive).
+- Dissociation: pruning late blocks costs the most general NLL (+0.16) but almost no placement; pruning
+  attention only costs +0.016 NLL yet +1.73 placement. General loss does not predict history damage.
+
+### Qwen3-14B margins (pre-registered prediction: map margin Delta_place > 0, CI above 0, larger than BI)
+  | model | margin cells | margin Delta_place [95% CI] |
+  |---|---|---|
+  | BI k=1 [35] | +22.34/+21.74/+19.92/+17.15 | -0.23 [-0.42, -0.04] |
+  | BI k=2 [33,35] | +21.43/+21.03/+18.73/+15.93 | +0.17 [-0.06, +0.40] |
+  | map k=2 [14,17] | +21.91/+19.37/+11.20/+5.07 | +8.77 [+7.76, +9.81] |
+  | Wanda 50% | +18.63/+17.19/+13.76/+10.84 | +1.88 [+1.45, +2.30] |
+- map2 prediction holds. map1 margin run crashed (vLLM engine died at the first batch, 16:11, likely GPU
+  shared with another job); rerun started 21:15 KST.
