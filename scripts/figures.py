@@ -109,8 +109,8 @@ def fig_probes():
     late_far = [.344, .240, .101, .163, .052]
     fig, ax = plt.subplots(figsize=(6.8, 3.4))
     x = range(len(models))
-    ax.bar([i - 0.2 for i in x], late_near, 0.4, label="valid value near")
-    ax.bar([i + 0.2 for i in x], late_far, 0.4, label="valid value far")
+    ax.bar([i - 0.2 for i in x], late_near, 0.4, color="#84b9f3", label="valid value near")
+    ax.bar([i + 0.2 for i in x], late_far, 0.4, color=BLUE, label="valid value far")
     ax.set_xticks(list(x), models)
     ax.set_ylabel("correct when the latest\nnumber is a distractor")
     ax.set_ylim(0, 1)
@@ -122,7 +122,8 @@ def fig_lens(mech):
     """Logit-lens margin by layer: near/no conflict vs far/conflict."""
     fig, ax = plt.subplots(figsize=(6.8, 3.6))
     removed = {"orig": [], "sim4": [18, 20, 31, 32], "rr4": [2, 16, 30, 31]}
-    for m, col in (("orig", "k"), ("sim4", "C3"), ("rr4", "C0")):
+    ax.axvspan(22.5, 28.5, color="#f2f2f2", zorder=0)            # orig near-cell dip (unexplained)
+    for m, col in (("orig", "#333333"), ("sim4", BLUE), ("rr4", MAGENTA)):
         kept = [j for j in range(36) if j not in removed[m]]     # pruned index -> original block index
         for c, ls in (("d0o0", "--"), ("d1o1", "-")):
             y = mech["lens"][m][c]
@@ -135,21 +136,19 @@ def fig_lens(mech):
 
 
 def fig_dose(hold):
-    """Delta_placement against compression strength."""
-    fig, ax = plt.subplots(figsize=(5.6, 3.4))
-    for ms, lab, xs in ((["sim1", "sim2", "sim3", "sim4"], "BI blocks removed (1-4 of 36)", [1, 2, 3, 4]),
-                        (["wanda30", "wanda50", "wanda60"], "Wanda sparsity (30/50/60%)", [30, 50, 60])):
+    """Delta_placement against compression strength, one panel per method (own x-axis)."""
+    fig, axes = plt.subplots(1, 2, figsize=(7.6, 3.2), sharey=True)
+    for ax, ms, xs, col, xl in ((axes[0], ["sim1", "sim2", "sim3", "sim4"], [1, 2, 3, 4], BLUE, "BI blocks removed (of 36)"),
+                                (axes[1], ["wanda30", "wanda50", "wanda60"], [30, 50, 60], ORANGE, "Wanda sparsity (%)")):
         est = [hold["contrasts"][f"{m}|err"]["placement"] for m in ms]
-        xx = [i + 1 for i in range(len(ms))]
-        ax.errorbar(xx, [e["est"] for e in est], yerr=[[e["est"] - e["ci"][0] for e in est], [e["ci"][1] - e["est"] for e in est]],
-                    marker="o", capsize=2, label=lab)
-        for x, v in zip(xx, xs):
-            ax.annotate(str(v), (x, 0), textcoords="offset points", xytext=(0, -14), ha="center", fontsize=8)
-    ax.axhline(0, color="k", lw=0.6)
-    ax.set_xticks([])
-    ax.set_xlabel("compression strength")
-    ax.set_ylabel("error $\\Delta_{placement}$")
-    ax.legend(frameon=False, fontsize=9)
+        ax.errorbar(xs, [e["est"] for e in est], yerr=[[e["est"] - e["ci"][0] for e in est], [e["ci"][1] - e["est"] for e in est]],
+                    marker="o", capsize=2, color=col, lw=2)
+        ax.set_xticks(xs)
+        ax.set_xlabel(xl)
+        ax.axhline(0, color="#555555", lw=0.6)
+    axes[0].set_ylabel("error $\\Delta_{placement}$")
+    axes[0].annotate("near cells also fail\n(near error .27/.31)", (4, 0.209), textcoords="offset points", xytext=(-8, -38),
+                     ha="right", fontsize=8, color="#555555")
     save(fig, "f5_dose")
 
 
@@ -257,6 +256,45 @@ def fig_wanda_parts():
     save(fig, "f10_wanda_parts")
 
 
+def fig_a1():
+    """A1: per-block sublayer knockout (pilot, Qwen3-8B) against the block-removal map."""
+    a1 = load("ablation.json")
+    ks = list(range(36))
+    att = [a1["a1"][str(k)]["attn"]["placement"] for k in ks]
+    mlp = [a1["a1"][str(k)]["mlp"]["placement"] for k in ks]
+    blk = [a1["a1"][str(k)]["block"] for k in ks]
+    fig, ax = plt.subplots(figsize=(9, 3.4))
+    ax.bar([k - 0.2 for k in ks], att, 0.4, color=BLUE, label="attention zeroed")
+    ax.bar([k + 0.2 for k in ks], mlp, 0.4, color=AQUA, label="MLP zeroed")
+    ax.plot(ks, blk, "-", color="#333333", lw=1.2, label="whole block removed (map)")
+    ax.axhline(0, color="#555555", lw=0.6)
+    ax.set_xlabel("block")
+    ax.set_ylabel("margin $\\Delta_{placement}$")
+    ax.text(0.99, 0.95, "rank corr. with map (blocks 1-34): %.2f" % a1["spearman_sum_vs_block"], transform=ax.transAxes,
+            ha="right", va="top", fontsize=9, color="#555555")
+    ax.legend(frameon=False, fontsize=8, loc="upper left")
+    save(fig, "f11_a1_blocks")
+
+
+def fig_a2():
+    """A2: placement of removing a pair vs the sum of the two single-block effects (pilot, Qwen3-8B)."""
+    a2 = load("ablation.json")["a2"]
+    fig, ax = plt.subplots(figsize=(4.4, 4))
+    for cfg, v in a2.items():
+        six = "6" in cfg.split("+")
+        ax.scatter(v["sum_singles"], v["placement"], color=MAGENTA if six else BLUE, s=30, zorder=2)
+        ax.annotate(cfg, (v["sum_singles"], v["placement"]), textcoords="offset points", xytext=(4, 2), fontsize=7)
+    lim = [-5, 9]
+    ax.plot(lim, lim, ":", color="#555555", lw=1)
+    ax.text(8.6, 8.2, "additive", fontsize=8, color="#555555", ha="right")
+    ax.axhline(0, color="#555555", lw=0.6)
+    ax.set_xlim(5.5, 9)
+    ax.set_xlabel("sum of single-block $\\Delta_{placement}$")
+    ax.set_ylabel("pair removed: $\\Delta_{placement}$")
+    ax.text(0.02, 0.02, "pink = pairs with block 6", transform=ax.transAxes, fontsize=8, color="#555555")
+    save(fig, "f12_a2_pairs")
+
+
 if __name__ == "__main__":
     hold = load("hold_all.json")
     fig_cells(hold)
@@ -269,4 +307,6 @@ if __name__ == "__main__":
     fig_linear_map()
     fig_q14()
     fig_wanda_parts()
+    fig_a1()
+    fig_a2()
     print("figures in", OUT)
