@@ -633,3 +633,55 @@ other families; 0 shared families, 0 shared scenario ids. BI scores from data/ca
   scoring" to CICM until checked in the body text (not in the abstracts).
 - Cite Sememe (COLM 2026, includes Qwen3) as layer-map prior work; GroundLM 2026 for "failure modes differ by
   compression method", next to the AWQ re-ask result.
+
+## 2026-12-07 afternoon results
+
+### NF4 (pre-registered 10:33; results/hold_nf4.json, general_vllm_nf4.json, linear_map_nf4.json)
+- wiki NLL (vLLM) 2.394 vs orig 2.358 (+0.035): prediction (< 0.1) holds.
+- cells .038/.004/.097/.107; err Delta_place -0.019 [-0.029, -0.009], Delta_conf +0.003 [-0.005, +0.011].
+  Size prediction (|Delta| < 0.03) holds; "CI covers 0" fails: the far cells are slightly better, not worse.
+- margin Delta_place -0.24 [-0.39, -0.10] (no far-specific loss); linear map c=0.87, R^2=0.83, far-near
+  residual -0.62. Two quantizers (AWQ, NF4): no placement damage on the error scale.
+
+### Random control sublayers [4, 7, 16, 19] (pre-registered; runs/mech/sublayer_ctrl.jsonl)
+  | knocked out | d0o0 | d0o1 | d1o0 | d1o1 | far-near abs | far-near relative |
+  |---|---|---|---|---|---|---|
+  | none | +20.64 | +18.00 | +14.17 | +10.45 | -7.01 | 0 |
+  | 4 MLP | +23.73 | +20.56 | +16.63 | +12.07 | -7.79 | -0.02 |
+  | 7 MLP | +22.50 | +20.15 | +15.37 | +12.03 | -7.63 | -0.01 |
+  | 16 MLP | +22.12 | +18.55 | +14.36 | +8.16 | -9.07 | +0.15 |
+  | 19 MLP | +21.39 | +17.95 | +16.44 | +8.94 | -6.98 | +0.01 |
+  | 4 attn | +20.39 | +17.36 | +13.69 | +9.24 | -7.41 | +0.05 |
+  | 7 attn | +21.42 | +18.18 | +14.18 | +8.37 | -8.52 | +0.12 |
+  | 16 attn | +21.92 | +19.33 | +16.08 | +12.25 | -6.46 | -0.09 |
+  | 19 attn | +23.39 | +21.42 | +12.95 | +9.77 | -11.04 | +0.24 |
+  | 4+7 MLP | +22.31 | +18.60 | +14.68 | +9.88 | -8.17 | +0.07 |
+  | 16+19 MLP | +21.97 | +16.57 | +12.72 | +1.27 | -12.27 | +0.48 |
+- Prediction (control MLP relative far-near < 0.10): 3 of 4 single blocks hold (4, 7, 19); 16 MLP fails
+  (+0.15), and 16+19 MLP (+0.48) exceeds 18+20 MLP (+0.25).
+- So 18/20/10 are not special. Far+conflict sensitivity is spread over the middle-late blocks (16-20);
+  early blocks (4, 7) show none. Claim now: "MLPs of blocks 16-20 carry far+conflict margin; early ones do not."
+  Block 16 also appeared in the restoration swap (2026-12-06).
+
+### Qwen3-14B (pre-registered 10:40; results/m2_q14.json, sweep_q14.json; hold256, 256 scenarios)
+- BI removes [35] (k=1) and [33, 35] (k=2); map rule picks [17] and [14, 17].
+  | model | d0o0 | d0o1 | d1o0 | d1o1 | err Delta_place [95% CI] | Delta_conf |
+  |---|---|---|---|---|---|---|
+  | orig | .000 | .000 | .000 | .012 | - | - |
+  | BI k=1 [35] | .004 | .003 | .004 | .016 | +0.001 [-0.007, +0.008] | -0.001 |
+  | BI k=2 [33,35] | .006 | .000 | .000 | .016 | -0.001 [-0.011, +0.008] | -0.001 |
+  | map1 [17] | .000 | .021 | .042 | .151 | +0.081 [+0.059, +0.103] | +0.059 |
+  | map2 [14,17] | .000 | .004 | .169 | .325 | +0.239 [+0.205, +0.271] | +0.074 |
+  | Wanda 50% | .000 | .000 | .015 | .036 | +0.020 [+0.006, +0.034] | +0.005 |
+  (sampled mode; greedy agrees.) Errors are mostly the earlier value.
+- Pre-registered prediction was on the margin scale; margins failed on the first run (vLLM memory share 0.6
+  too small for 14B, KV cache -0.17 GiB). Rerun with --gpu-mem 0.85 started 16:15 KST. On the error scale the
+  map blocks already damage far cells while near cells stay intact, and BI blocks do nothing.
+- Wanda 50% effect is much smaller than at 8B (+0.020 vs +0.142).
+
+### Hermes-3-Llama-3.1-8B gate (pre-registered 10:50)
+- Raw scoring gave 57% format errors: the model writes a correct call and keeps going (same issue as Llama).
+  Rescored with the first-call rule (`hermes_first` in sc/formats.py; raw scoring kept in
+  runs/m2_h3/orig.raw_scoring.jsonl).
+- orig d0o0 error .136 sampled / .148 greedy > gate 0.10 -> stop; report "cannot judge" as for Llama-3.1-8B.
+  Cells .136/.249/.264/.522: the uncompressed model already shows placement and conflict errors.
