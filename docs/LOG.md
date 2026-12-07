@@ -851,3 +851,4 @@ R6 (pre-registered now): relmap1 = remove block 13 alone (top on far loss and on
 - wanda50 margin placement +4.28 [3.78, 4.77] (seed 0: +4.13); near 19.46 -> 16.43 (-16%), far 12.53 -> 5.21
   (-58%) (seed 0: -16% / -59%).
 - Prediction (same sign, >= 50% of seed 0) holds for sim1 and wanda50 so far. map1, sim4, awq, nf4 pending.
+- R3 sim1 margin placement +1.58 [1.09, 2.11] (seed 0: +1.67); near -30%, far -58% (seed 0: -30% / -60%).
