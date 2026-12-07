@@ -735,3 +735,9 @@ A4 Qwen3-14B sublayers of map blocks 17, 14 and controls 5, 30 (mech96).
   | Wanda 50% | +18.63/+17.19/+13.76/+10.84 | +1.88 [+1.45, +2.30] |
 - map2 prediction holds. map1 margin run crashed (vLLM engine died at the first batch, 16:11, likely GPU
   shared with another job); rerun started 21:15 KST.
+- A1 rank correlation 0.74: bootstrap over blocks 95% CI [0.49, 0.89], permutation p = 0.0001 (10,000).
+- A3 vs block map: map placement summed by region = 12.13 (0-11; 18.32 without block 0) / 13.22 (12-23) /
+  -2.32 (24-35). Late region ~0 in both; Wanda early > middle is within what the map allows. Wanda result
+  and its decomposition hold on Qwen3-8B only.
+- Wording: A1-A4 predictions were posted in the thread before the runs, not in this log; slides say "written
+  in the thread before running", not "pre-registered".
