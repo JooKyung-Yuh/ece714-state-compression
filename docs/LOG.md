@@ -859,3 +859,11 @@ R6 (pre-registered now): relmap1 = remove block 13 alone (top on far loss and on
 - Prediction (a) "below +2.0" fails. The absolute placement is smaller only because near also falls more;
   far loss is larger, not smaller. Task calibration does not protect the old/new value reading.
   NLL and error-scale run pending; (b) UltraChat rows 128-255 pending.
+
+### R1 partial: Qwen3-14B Wanda 60% (2026-12-08 02:20; NLL pending)
+- Margin placement -0.72 [-1.18, -0.26] (50%: +1.88 [1.47, 2.32]). Near -61%, far -68% (relative far-near
+  +0.07; 50%: -23% / -37%, +0.14).
+- Error by cell .020/.064/.071/.160 (orig .000/.000/.000/.012); error placement vs orig +0.067 (point value,
+  no CI yet). Near cells also degrade, so this is general damage, not far-specific.
+- Both 14B and 2.5 at 60% are below the +1.0 line on margin placement. Going from 50% to 60% raises near loss
+  faster than far loss in both models, the opposite of 8B (50%: -16% / -59%).
