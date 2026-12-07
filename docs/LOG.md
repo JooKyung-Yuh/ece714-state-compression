@@ -784,3 +784,9 @@ R5 Pruning criterion control (8B, 50%, same row-wise ranking): magnitude |W| ins
 - Total prompt length is the same for near and far records (eval_hold mean 4,091 tokens in both).
 - Figures: f5 split into two panels (x ticks overlapped); f3/f4 recoloured to the palette; added f11 (A1)
   and f12 (A2). Reviewer-2 audit in docs/REVIEW2.md.
+- AWQ/NF4 without trv_checkin: error placement AWQ +0.008 [-0.003, +0.019], NF4 -0.015 [-0.025, -0.005]
+  (B=1,000, unstratified). Recency probe without trv_checkin, late distractor, near/far correct: orig
+  .911/.367, awq .726/.257, wanda50 .729/.106, rr4 .734/.173, sim4 .521/.055.
+- A3 per-cell check (hold margins, drop vs orig, near/far): wanda50 3.10/7.23, early -2.88/-1.43 (margins rise),
+  mid 3.39/4.45, late 2.92/3.06, mlp -0.63/1.91, attn 5.05/6.78. The early-region "+1.46" is a larger rise at near,
+  not damage. Region drops add up nearly (near 3.43 vs 3.10, far 6.08 vs 7.23).
