@@ -572,3 +572,27 @@ take the far-minus-near residual (negative = far cells fall below the map), scen
 ### Pre-registered: bitsandbytes NF4 control, started 2026-12-07 10:33 KST (bai-a6000 GPU 0)
 - Same hold set and scripts as AWQ. Prediction: like AWQ, |err Delta_placement| < 0.03 with CI covering 0,
   and wiki NLL increase < 0.1.
+
+### Correction (2026-12-07 ~10:50 KST): attention vs MLP on the relative scale
+Relative margin drop 1 - mean(m')/mean(m) per cell (runs/mech/sublayer.jsonl):
+  | knocked out | d0o0 | d0o1 | d1o0 | d1o1 | far-near (relative) |
+  |---|---|---|---|---|---|
+  | 20 attention | +.35 | +.31 | +.53 | +.52 | +0.20 |
+  | 20 MLP | -.05 | -.01 | -.00 | +.31 | +0.19 |
+  | 18 attention | +.27 | +.31 | +.47 | +.62 | +0.26 |
+  | 18 MLP | +.09 | +.17 | +.18 | +.55 | +0.24 |
+  | 18+20 attention | +.45 | +.38 | +.91 | +1.10 | +0.59 |
+  | 18+20 MLP | -.04 | +.05 | +.03 | +.47 | +0.25 |
+  | 10 attention | -.04 | -.02 | -.02 | -.00 | +0.02 |
+  | 10 MLP | -.10 | -.08 | +.06 | +.18 | +0.21 |
+- The earlier line "the placement-specific part sits in MLP outputs" is too strong. On the relative scale
+  attention knockout of 18/20 also hits far cells harder (+0.20 to +0.59). What differs: MLP knockout leaves
+  near cells intact and concentrates on far+conflict (d1o1); attention knockout lowers everything and far more.
+- Claim now: both sublayers of 18/20 carry the placement effect; MLP knockout is selective for far+conflict.
+
+### Pre-registered controls (started 2026-12-07 ~10:50 KST, bai-a6000)
+- Control sublayers: 4 blocks drawn at random (seed 714) from 2-33 minus the map top-6 and 18/20 -> [4, 7, 16, 19].
+  Prediction: their MLP knockouts give relative far-near < 0.10 (smaller than 18m/20m/10m).
+- Other model family: Hermes-3-Llama-3.1-8B (Llama base tuned for the same Hermes tool-call format). Gate:
+  continue to BI k=1,2 and Wanda 50% only if orig d0o0 error <= 0.10 on data/hold256.jsonl; otherwise report
+  "cannot judge" as for Llama-3.1-8B.
