@@ -827,7 +827,7 @@ R6 (pre-registered now): relmap1 = remove block 13 alone (top on far loss and on
    near 30% -> +0.30; map1: +0.24).
 
 ### A1 against the near-rise-free block map (post hoc, 2026-12-08 02:00)
-- Same 34 blocks (1-34), pilot, Spearman with scenario-free block bootstrap (2,000) and permutation (5,000).
+- Same 34 blocks (1-34), pilot, Spearman with a bootstrap over blocks (2,000) and permutation (5,000).
   A1 (attn+mlp) absolute placement vs block absolute placement: 0.743 [0.49, 0.89] (reproduces the reported value).
   A1 relative far-near (attn+mlp) vs block relative far-near: 0.943 [0.86, 0.97], perm p < 0.001.
   A1 relative far-near vs block far relative loss: 0.799 [0.59, 0.91].
