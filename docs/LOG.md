@@ -489,3 +489,60 @@ Relative drop (orig - model) / orig per cell, placement contrast of that (far mi
   recency probes, so the exception is consistent: it preserves the 2x2 margins and loses field binding.
 - Threshold tests side by side (hold): sim1 LR cond|margin 469 vs margin|cond 2,957 (mostly threshold);
   sim4 1,264 vs 81 and wanda50 923 vs 1,617 (conditions add a lot beyond the original margin).
+
+## 2026-12-07
+
+### Pre-registered Qwen3 map blocks: result (hold, B=2,000; results/hold_all.json, general_map*.json)
+  | model (removed) | wiki NLL (+ vs orig) | d0o0 | d0o1 | d1o0 | d1o1 | err Delta_place | margin Delta_place |
+  |---|---|---|---|---|---|---|---|
+  | sim1 [20] (BI) | +0.019 | .039 | .042 | .225 | .392 | +0.168 | +1.67 [+1.45, +1.89] |
+  | map1 [10] | +0.066 | .000 | .002 | .079 | .150 | +0.014 [-0.001, +0.028] | +3.51 [+3.31, +3.72] |
+  | map2 [10,13] | +0.117 | .062 | .069 | .205 | .282 | +0.079 [+0.058, +0.098] | +2.50 [+2.20, +2.79] |
+  | map4 [5,6,10,13] | +2.934 | 1 | 1 | 1 | 1 | floor | -3.92 |
+- Prediction (margin Delta_place above sim1 for map1, above sim4 for map4, CI above 0): confirmed for map1
+  (+3.51 > +1.67), positive for map2, failed for map4 (the model collapses; map blocks do not compose).
+- On the error scale map1 is small (+0.014) because its near margins rise (+22.8): the far-specific margin
+  loss is there but the far cells keep headroom. map1 stale-value Delta_place +0.060 [+0.047, +0.073].
+
+### Attention vs MLP knockout (orig, 384 records, results to come in mech json)
+  | knocked out | d0o0 | d0o1 | d1o0 | d1o1 | far-near |
+  |---|---|---|---|---|---|
+  | none | +20.67 | +18.11 | +14.10 | +10.52 | -7.08 |
+  | 20 attention | +13.49 | +12.43 | +6.66 | +5.01 | -7.13 |
+  | 20 MLP | +21.80 | +18.27 | +14.11 | +7.23 | -9.37 |
+  | 18 attention | +15.00 | +12.59 | +7.49 | +3.98 | -8.06 |
+  | 18 MLP | +18.90 | +15.10 | +11.53 | +4.78 | -8.85 |
+  | 18+20 attention | +11.34 | +11.20 | +1.30 | -1.01 | -11.12 |
+  | 18+20 MLP | +21.56 | +17.15 | +13.62 | +5.54 | -9.78 |
+  | 10 attention | +21.57 | +18.56 | +14.42 | +10.55 | -7.58 |
+  | 10 MLP | +22.81 | +19.55 | +13.21 | +8.62 | -10.27 |
+- Attention of 18 and 20 carries a large general margin (near and far drop alike); knocking out both
+  reproduces sim4's far-near gap (-11.12 vs -11.19).
+- MLPs of 18, 20 and 10 leave near cells intact and cut the far (mostly far-conflict) cells: the
+  placement-specific part sits in MLP outputs. Block 10 (map top) acts only through its MLP.
+- Claim stops at "which sublayer"; what the MLP computes is not tested.
+
+### Distance sweep (96 scenarios x 2 o x 8 positions; mean margin by distance bin, tokens)
+  | model | o | <500 | 500- | 1000- | 1500- | 2000- | 2500- | 3000+ |
+  |---|---|---|---|---|---|---|---|---|
+  | orig | 0 | +21.3 | +15.6 | +12.7 | +13.2 | +14.1 | +13.8 | +13.8 |
+  | orig | 1 | +18.9 | +12.6 | +9.0 | +10.1 | +10.6 | +10.3 | +5.0 |
+  | sim1 | 0 | +15.8 | +8.6 | +4.9 | +6.9 | +8.1 | +9.8 | +13.0 |
+  | sim1 | 1 | +12.9 | +3.0 | -0.1 | +1.5 | +2.6 | +5.1 | +3.6 |
+  | sim4 | 0 | +12.9 | +4.4 | +1.6 | +2.6 | +2.7 | +2.7 | +4.1 |
+  | sim4 | 1 | +10.8 | -0.6 | -3.8 | -3.0 | -2.8 | -2.1 | -5.8 |
+  | wanda50 | 0 | +19.5 | +10.5 | +7.2 | +6.5 | +8.2 | +8.0 | +9.4 |
+  | wanda50 | 1 | +15.8 | +4.8 | +1.7 | +2.5 | +3.4 | +3.3 | -0.4 |
+  | awq | 0 | +23.9 | +17.2 | +14.0 | +14.5 | +15.3 | +14.9 | +15.0 |
+  | awq | 1 | +21.1 | +13.5 | +9.9 | +10.9 | +11.1 | +10.8 | +5.0 |
+- Not a smooth decay: margins fall within the first ~1,000 tokens and then level off. Compressed models fall
+  further and sim1 recovers when V is near the start (U shape, primacy); orig is flat after 1,000.
+- The 3,000+ bin for o=1 drops in every model: there V sits right after D (D is fixed early), so it also
+  shrinks the D-V gap. That bin is confounded; read 500-3,000.
+
+### Pre-registered: third model Qwen3-14B (40 blocks), started 2026-12-07 ~10:40 KST
+- Pipeline: BI scores on calib (d0o0); single-block sweep on pilot (pil_ families); held-out evaluation on
+  data/hold256.jsonl (eval idx 64-79, 16 eval families, 1,024 records).
+- Models: orig, BI k=1,2; map k=1,2 chosen by rule (largest single-block margin placement contrast, end
+  blocks excluded; logs/q14_select.py on the server); Wanda 50%.
+- Prediction: map1 and map2 margin Delta_placement > 0 with CI above 0 and larger than BI k=1,2.
