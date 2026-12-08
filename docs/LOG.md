@@ -1142,3 +1142,17 @@ Re-measurements queued now (all post hoc with respect to the original analyses; 
    plain text"; otherwise the far-value damage is not visible as position-dependent LM loss. No direction predicted.
 3. **S–V gap control (gap96)** for sim1, map2, wanda50 (8B), margin, value-only: as for sim4 on 12/3, prediction
    compression × placement > 0 with CI above 0 and compression × old-new gap CI covering 0.
+
+### Audit result 3: S–V gap control, value-only margin (gap96, 22:33 KST; runs/gap/vmargin_*.jsonl, scripts/audit_vonly.py)
+- drop = orig − compressed margin, scenario bootstrap B=2,000. gap0 ≈ 257 tokens, gap1 ≈ 1,025 tokens between S and V.
+
+  | model | compression × placement | compression × old-new gap |
+  |---|---|---|
+  | sim1 | +4.59 [+3.69, +5.47] | +2.03 [+1.68, +2.40] |
+  | map2 | +5.02 [+3.72, +6.32] | −0.26 [−1.27, +0.65] |
+  | wanda50 | +3.39 [+2.27, +4.46] | +0.12 [−0.48, +0.76] |
+
+- Prediction "placement > 0, CI above 0": holds for all three. Prediction "gap CI covers 0": holds for map2 and
+  wanda50, **fails for sim1**: removing block 20 also loses more margin when S sits ~1,000 rather than ~250 tokens
+  before V. The placement contrast is still about twice the gap contrast. So for sim1 the S–V distance is a second
+  factor, not the whole story; for map2 and wanda50 the effect follows V's distance only.
