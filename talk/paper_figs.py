@@ -408,11 +408,12 @@ def fig_lens():
     save(fig, "p12_lens.png")
 
 
-def shade_worse(ax, label="worse"):
+def shade_worse(ax, label="worse", xpos=0.01):
     lo = ax.get_ylim()[0]
     ax.axhspan(lo, 0, color="#d62728", alpha=0.06, zorder=0)
     ax.set_ylim(lo, ax.get_ylim()[1])
-    ax.text(-0.5, -2.5, f"↓ {label}", ha="left", va="top", color="#a02020", fontsize=15)
+    ax.text(xpos, -2.5, f"↓ {label}", transform=ax.get_yaxis_transform(), ha="left", va="top", color="#a02020",
+            fontsize=15)
 
 
 def fig_teaser_wide():
@@ -474,7 +475,66 @@ def fig_error_wide():
     save(fig, "p02w_error_cells.png")
 
 
+def fig_nll_wide():
+    """NLL vs margin change; only BI-1 and Wanda 30% (same NLL, different far loss) in colour."""
+    nll = nll_delta_8b()
+    pts = [("BI-2", "sim2"), ("BI-3", "sim3"), ("BI-4", "sim4"), ("Map-1", "map1"), ("Map-2", "map2"),
+           ("Wanda 50%", "wanda50"), ("Wanda 60%", "wanda60"), ("AWQ", "awq"), ("NF4", "nf4"),
+           ("BI-1", "sim1"), ("Wanda 30%", "wanda30")]
+    fig, ax = plt.subplots(figsize=(12.0, 5.0))
+    for lab, m in pts:
+        r = near_far_change("hold", m)
+        key = lab in ("BI-1", "Wanda 30%")
+        col = color_of(lab) if key else "#b0b0b0"
+        ms, mew, lw = (12, 2.4, 2.6) if key else (7, 1.4, 1.4)
+        ax.plot([nll[m]] * 2, [r["near"][0], r["far"][0]], color=col, lw=lw, alpha=0.7, zorder=3 if key else 1)
+        for k2, face in (("near", "white"), ("far", col)):
+            e, lo, hi = r[k2]
+            ax.errorbar(nll[m], e, yerr=[[e - lo], [hi - e]], fmt="o", ms=ms, mfc=face, mec=col, mew=mew,
+                        color=col, elinewidth=lw, capsize=0, zorder=4 if key else 2)
+        if key:
+            f = r["far"][0]
+            ax.annotate(f"{lab}: far " + f"{f:+.0f}%".replace("-", "−") + f"  (ΔNLL {nll[m]:+.2f})", (nll[m], f), xytext=(16, 0),
+                        textcoords="offset points", va="center", fontsize=16, color=col, fontweight="bold")
+    ax.axhline(0, color="#222222", lw=1.2)
+    ax.set_xlabel("WikiText NLL increase over original (nats / token)", fontsize=15)
+    ax.set_ylabel("margin change vs. original (%)", fontsize=15)
+    ax.tick_params(labelsize=14)
+    shade_worse(ax, xpos=0.62)
+    near_far_legend(ax, loc="upper right", fontsize=14)
+    save(fig, "p03w_nll.png")
+
+
+def fig_map_wide():
+    """BI (grey) vs Map (purple) in the models where BI does not hit the sensitive blocks."""
+    groups = [("Qwen3-14B\n2 blocks", "m2_q14", "bi2", "map2"), ("Qwen2.5-7B\n1 block", "m2_q25", "sim1", "hist1"),
+              ("Qwen2.5-7B\n2 blocks", "m2_q25", "sim2", "hist2")]
+    fig, ax = plt.subplots(figsize=(12.0, 5.0))
+    for j, (g, d, bi, mp) in enumerate(groups):
+        for x, m, col, lab in ((j - 0.18, bi, "#9a9a9a", "BI"), (j + 0.18, mp, C_MAP, "Map")):
+            r = near_far_change(d, m)
+            n, f = r["near"][0], r["far"][0]
+            ax.plot([x - 0.07, x + 0.07], [n, f], color=col, lw=2.6, alpha=0.6)
+            for key, dx, face in (("near", -0.07, "white"), ("far", 0.07, col)):
+                e, lo, hi = r[key]
+                ax.errorbar(x + dx, e, yerr=[[e - lo], [hi - e]], fmt="o", ms=11, mfc=face, mec=col, mew=2.4,
+                            color=col, elinewidth=2.4, capsize=0)
+            ax.annotate(f"{lab}\nfar {f:+.0f}%".replace("-", "−"), (x + 0.07, f),
+                        xytext=(10, 0) if lab == "Map" else (0, -30), textcoords="offset points", va="center", fontsize=14, color=col,
+                        ha="left" if lab == "Map" else "center",
+                        fontweight="bold" if lab == "Map" else "normal")
+    ax.axhline(0, color="#222222", lw=1.2)
+    ax.set_xticks(range(len(groups)), [g[0] for g in groups], fontsize=15)
+    ax.set_xlim(-0.6, len(groups) - 0.25)
+    ax.tick_params(axis="y", labelsize=14)
+    ax.grid(axis="x", visible=False)
+    ax.set_ylabel("margin change vs. original (%)", fontsize=15)
+    shade_worse(ax)
+    near_far_legend(ax, loc="upper center", bbox_to_anchor=(0.5, -0.2), fontsize=14)
+    save(fig, "p09w_map.png")
+
+
 if __name__ == "__main__":
     for f in (fig_teaser, fig_error_cells, fig_nll, fig_resid, fig_models, fig_probe, fig_distance, fig_sublayer,
-              fig_map_vs_bi, fig_granite, fig_wanda_split, fig_lens, fig_teaser_wide, fig_error_wide):
+              fig_map_vs_bi, fig_granite, fig_wanda_split, fig_lens, fig_teaser_wide, fig_error_wide, fig_nll_wide, fig_map_wide):
         f()

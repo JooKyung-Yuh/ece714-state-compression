@@ -61,6 +61,70 @@ QA = [
     ("왜 이런 손상이 생기나?", "모릅니다. 관찰된 것은 8B에서 Wanda를 attention에만 걸어도 far가 55% 줄고 MLP만으로는 그렇지 않다는 것까지이고, 이것도 사후 분석입니다. 어떤 head가 관련되는지는 다음 실험으로 남겨 두었습니다."),
 ]
 
+OV = {}
+EXTRA = {
+ "gap": " 예를 들어 LLM-KICK은 perplexity가 pruning 손상을 놓친다고 보고했고, ACBench는 압축 모델의 에이전트 능력을 쟀습니다. 세 질문을 풀어 말하면, RQ1 압축은 far의 valid value를 near보다 더 많이 잊게 하는가, RQ2 그 손상은 WikiText NLL로 설명되는가, RQ3 압축 방법과 모델 안의 위치 중 무엇이 손상을 정하는가입니다.",
+ "design": " 정확히는 near가 호출 93–158 토큰 앞, far가 2,015–2,080 토큰 앞입니다. 따옴표 포함 margin 기준으로, S–V 간격만 바꾼 대조에서 BI-4의 압축×간격 효과는 −0.003 [−0.040, +0.036]으로 0 근처였습니다.",
+ "margin": " prefix는 호출의 앞부분, 예를 들어 cancel_order(order_id=\" 까지입니다. stale value가 없는 cell에서는 S 자리에 distractor 숫자를 씁니다. error rate는 생성한 호출의 인자가 틀린 비율입니다.",
+ "dplace": " 변화율은 압축 후 near 평균 margin에서 원본 near 평균을 뺀 뒤 원본으로 나눈 값이고, far도 같습니다. 신뢰구간은 scenario bootstrap 2,000회, 대화 유형별 층화이고, 유형 자체를 다시 뽑는 cluster CI는 견고성 장에서 보여 드립니다.",
+ "map": " 참고로 8B Map-1은 near가 오히려 8% 올라 위치 대비가 커 보입니다. 그래서 near를 바꾸지 않는 블록 13 제거를 따로 사전 등록했고 far −60%였습니다.",
+ "limit": " 다음 실험은 네 가지입니다. Granite에서 호출 형식을 맞춘 생성 평가, 8B attention 가중치에서 Wanda가 지우는 head 직접 비교, 자연 대화 데이터와 문자열 slot으로 과제 확장, 그리고 Map으로 고른 블록을 피하는 layer pruning이 far 손실을 줄이는지 검증입니다.",
+}
+CELL = 'const cell = (t, o = {}) => ({ text: t, options: Object.assign({ border: [{ type: "none" }, { type: "none" }, { pt: 0.5, color: RULE }, { type: "none" }] }, o) });\n  const thick = [{ type: "none" }, { type: "none" }, { pt: 1.5, color: INK }, { type: "none" }];\n'
+OV["Perplexity와 기존"] = "  " + CELL + '''  const head = ["", "무엇을 재나", "valid value의 위치"].map((t) => cell(t, { bold: true, color: MUTE, fontSize: 16, border: thick }));
+  const rows = [["압축 논문의 평가", "WikiText perplexity, 짧은 문제", "다루지 않음"], ["긴 대화 벤치마크", "긴 대화 전체의 정확도", "위치·충돌·길이가 함께 바뀜"]].map((r) => [cell(r[0], { bold: true }), cell(r[1]), cell(r[2])]);
+  const ours = ["이 연구", "같은 길이, 위치와 충돌만 바꿈", "위치 효과만 분리"].map((t) => cell(t, { bold: true, color: BLUE, fill: { color: "EEF4FA" }, border: thick }));
+  s.addTable([head, ...rows, ours], { x: 0.6, y: 1.7, w: 12.1, colW: [3.2, 5.0, 3.9], rowH: [0.55, 0.85, 0.85, 0.85], fontFace: FONT, fontSize: 20, color: INK, margin: [0, 0.12, 0, 0.12], valign: "middle" });
+  [["RQ1", "먼 값을 더 잊는가?"], ["RQ2", "NLL로 설명되는가?"], ["RQ3", "무엇이 손상을 정하는가?"]].forEach(([k, q], i) => {
+    text(s, [{ text: k + "  ", options: { bold: true, color: BLUE } }, { text: q, options: {} }], { x: 0.6 + i * 4.1, y: 5.3, w: 4.0, h: 0.5, fontSize: 21 });
+  });
+'''
+OV["설계:"] = '''  fig(s, P("k1_design.png"), "2x2 design: near/far x with/without stale value", { y: 1.45, h: 4.9 });
+  caption(s, "near: V가 호출 약 130 토큰 앞 · far: 약 2,050 토큰 앞. S는 첫 교환에 고정.", 6.45);
+'''
+OV["지표:"] = '''  fig(s, P("k2_margin.png"), "illustration of the margin", { x: 0.4, y: 1.5, w: 7.2, h: 4.8 });
+  eq(s, "eq_margin", 7.8, 2.4, "m = log P(V | prefix) - log P(S | prefix)", 0.95);
+  text(s, "m > 0이면 valid value 쪽으로 기운다", { x: 7.8, y: 3.5, w: 4.5, h: 1.0, fontSize: 21, bold: true });
+  caption(s, "왼쪽 그림의 숫자는 예시이며 측정값이 아니다.", 6.45);
+'''
+OV["Δplacement > 0"] = '''  eq(s, "eq_dplace", 0.9, 1.75, "Delta placement = 1/2 [(drop far - drop near) + (drop far+stale - drop near+stale)]");
+  const box = (x, w, t, fill, col) => s.addText(t, { shape: pres.shapes.ROUNDED_RECTANGLE, rectRadius: 0.1, x, y: 3.2, w, h: 1.3, fill: { color: fill }, line: { color: fill }, fontFace: FONT, fontSize: 20, bold: true, color: col, align: "center", valign: "middle" });
+  box(0.9, 3.4, "far에서 잃은 margin", "FBE9E9", "A02020");
+  text(s, "−", { x: 4.4, y: 3.45, w: 0.6, h: 0.8, fontSize: 34, align: "center" });
+  box(5.0, 3.4, "near에서 잃은 margin", "EEEEEE", INK);
+  text(s, "=", { x: 8.5, y: 3.45, w: 0.6, h: 0.8, fontSize: 34, align: "center" });
+  box(9.1, 3.5, "Δplacement\\n> 0: 먼 값을 더 잊음", "EEF4FA", BLUE);
+  text(s, "주의: near가 오르기만 해도 양수가 된다. 그래서 near·far 변화율을 항상 같이 보여 준다.", { x: 0.9, y: 5.1, w: 11.7, h: 0.5, fontSize: 18, color: MUTE });
+'''
+OV["비교한 압축:"] = '''  fig(s, P("k3_methods.png"), "three compression families", { y: 1.4, h: 4.3 });
+  text(s, [{ text: "BI-k", options: { bold: true } }, { text: ": 입력·출력이 가장 비슷한 블록 k개 (기존)      ", options: {} }, { text: "Map-k", options: { bold: true, color: "7B3FA0" } }, { text: ": pilot에서 Δplacement가 큰 블록 k개 (이 연구)", options: {} }], { x: 0.6, y: 5.95, w: 12.1, h: 0.5, fontSize: 18, align: "center" });
+'''
+OV["같은 NLL"] = '''  fig(s, P("p03w_nll.png"), "NLL increase vs margin change", { y: 1.45, h: 4.9 });
+  caption(s, "Qwen3-8B, held-out 1,024 scenarios. 회색: 나머지 압축 (BI-2–4, Map, Wanda 50·60%, AWQ, NF4).", 6.45);
+'''
+OV["다른 모델에서는"] = '''  fig(s, P("p09w_map.png"), "BI vs Map in Qwen3-14B and Qwen2.5-7B", { y: 1.45, h: 4.9 });
+  caption(s, "다른 계열 Granite에서도 Map 블록 하나로 far −89% (백업). 8B는 BI가 민감한 블록을 골라 둘 다 깨진다.", 6.45);
+'''
+OV["관찰:"] = '''  fig(s, P("p11_wanda_split.png"), "Wanda all / attention-only / MLP-only", { y: 1.45, h: 4.9 });
+  caption(s, "사후 분석, 한 가지 설정. 8B attention only: ΔNLL +0.01, far −55%.", 6.45);
+'''
+OV["결론:"] = '''  [["RQ1", "Qwen3-8B에서 pruning은 먼 값을 먼저 잊는다. 다른 모델은 민감한 블록 제거 시"], ["RQ2", "이 손상은 WikiText NLL로 예측되지 않는다"], ["RQ3", "4-bit quantization에는 없고, 관련 블록은 pilot 지도로 예측된다"]].forEach((r, i) => {
+    const y = 1.75 + i * 1.4;
+    text(s, r[0], { x: 0.7, y, w: 0.9, h: 0.5, fontSize: 21, bold: true, color: BLUE });
+    text(s, r[1], { x: 1.6, y, w: 11.0, h: 1.2, fontSize: 22, bold: true });
+  });
+  caption(s, "에이전트용 압축 모델은 perplexity와 따로, 먼 위치의 값을 다시 쓰는 평가를 해야 한다.", 6.0);
+'''
+OV["한계:"] = '''  ["생성 오답률로 판정한 것은 Qwen 계열뿐, 다른 계열은 margin만", "Granite의 민감한 블록(1–4)은 Qwen(5–20)보다 훨씬 앞: 같은 기제인지 모른다", "과제는 합성 고객지원 대화, 숫자 slot 한 형식"].forEach((t, i) => {
+    text(s, String(i + 1), { x: 0.8, y: 1.9 + i * 1.3, w: 0.6, h: 0.8, fontSize: 30, bold: true, color: BLUE });
+    text(s, t, { x: 1.5, y: 2.0 + i * 1.3, w: 11.0, h: 0.9, fontSize: 22 });
+  });
+'''
+
+for _k, _v in EXTRA.items():
+    N[_k] += _v
+
+
 def mk(prefix, key, title=None):
     return retitle(find(prefix), title, N[key])
 
@@ -81,6 +145,12 @@ main = [
     ("Conclusion", mk("결론:", "concl", "결론: perplexity와 별도로 먼 값을 다시 쓰는 평가가 필요하다")),
     ("Conclusion", mk("한계와 다음 실험", "limit", "한계: 판정은 Qwen 계열 중심, 기제는 sublayer 수준까지")),
 ]
+for _i, (_sec, _b) in enumerate(main):
+    for _k, _body in OV.items():
+        if f'slide("{_k}' in _b:
+            _m = re.search(r'slide\(.*?\);\n', _b, re.S)
+            main[_i] = (_sec, _b[:_m.end()] + _body + "}\n")
+backup_extra = [find("Δplacement:"), find("비교한 압축:")]
 end = '''{
   const s = pres.addSlide({ masterName: "TITLE", sectionTitle: section });
   s.addText("압축 모델은 perplexity로 안 보이게, 대화 앞쪽 값부터 잊는다", { placeholder: "title" });
@@ -91,7 +161,7 @@ end = '''{
 main.append(("Conclusion", end))
 
 backup_titles = ["실험 구성:", "Layer pruning의 위치 손상은", "압축 모델은 '가장 최근", "손상은 처음 1,000", "Pilot에서 만든", "다른 계열 Granite에서도"]
-backup = [find(t) for t in backup_titles]
+backup = backup_extra + [find(t) for t in backup_titles]
 for k in blocks:
     if re.match(r"A\d\.", k):
         backup.append(blocks[k])
@@ -136,4 +206,4 @@ for i, (sec, blk) in enumerate(main, 1):
     n = re.search(r'addNotes\((".*?")\);', blk, re.S) or re.search(r'slide\("[^"]*",\s*("(?:[^"\\]|\\.)*")\)', blk, re.S)
     md += [f"## {i}. {t.group(1)}", "", json.loads(n.group(1)).split("\n\n[예상 질문]")[0], ""]
 md += ["## 예상 질문과 답", ""] + [f"**Q. {q}**\n\nA. {a}\n" for q, a in QA]
-open("talk/SCRIPT_v4.md", "w").write("\n".join(md))
+open("talk/SCRIPT_v5.md", "w").write("\n".join(md))
