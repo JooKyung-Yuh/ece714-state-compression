@@ -14,3 +14,4 @@ data/generated/
 # Local secrets
 .env
 talk/render/
+talk/figs/bar_*

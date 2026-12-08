@@ -1,6 +1,8 @@
 // Build the ECE714 final talk deck (assertion-evidence style, one message per slide).
 // usage: NODE_PATH=<dir with pptxgenjs> node talk/build_deck.js <skill apply_theme.js> <out.pptx>
 const path = require("path");
+const fs = require("fs");
+const { execFileSync } = require("child_process");
 const pptxgen = require("pptxgenjs");
 const { applyTheme } = require(process.argv[2]);
 const OUT = process.argv[3] || "talk/ece714_talk.pptx";
@@ -72,16 +74,19 @@ function takeaway(s, t, y = 5.95) {
   text(s, t, { x: 0.8, y, w: 11.8, h: 0.55, fontSize: 15, bold: true, color: HEX.navy, valign: "middle" });
 }
 function image(s, file, x, y, w, h, alt) { s.addImage({ path: file, x, y, w, h, altText: alt }); }
-function bars(s, labels, series, o) {
-  const opt = Object.assign({
-    x: 0.8, y: 1.55, w: 11.7, h: 4.3, barDir: "col", barGrouping: "clustered", barGapWidthPct: 60,
-    chartColors: series.map((x) => x.color), showLegend: series.length > 1, legendPos: "t", legendFontSize: 13, legendFontFace: "+mn-lt",
-    catAxisLabelFontSize: 13, catAxisLabelFontFace: "+mn-lt", catAxisLabelColor: "333333",
-    valAxisLabelFontSize: 11, valAxisLabelFontFace: "+mn-lt", valAxisLabelColor: "666666",
-    valGridLine: { color: HEX.grid, size: 0.75 }, catGridLine: { style: "none" },
-    showValue: true, dataLabelFontSize: 11, dataLabelFontFace: "+mn-lt", dataLabelColor: "333333", dataLabelPosition: "outEnd",
-  }, o);
-  s.addChart(pres.charts.BAR, series.map((x) => ({ name: x.name, labels, values: x.values })), opt);
+let barN = 0;
+function bars(s, labels, series, o = {}) {
+  // Rendered to PNG with matplotlib so the chart shows in every viewer (native charts do not).
+  const g = Object.assign({ x: 0.8, y: 1.55, w: 11.7, h: 4.3 }, o);
+  const opt = { w: g.w, h: g.h, min: o.valAxisMinVal, max: o.valAxisMaxVal, ytitle: o.valAxisTitle,
+    stacked: o.barGrouping === "stacked" || undefined, nolabel: o.showValue === false || undefined, catfs: o.catAxisLabelFontSize,
+    fmt: o.dataLabelFormatCode === "0.00" ? "{:.2f}" : o.dataLabelFormatCode === "0.000" ? "{:.3f}" : o.dataLabelFormatCode === "0.0" ? "{:.1f}" : o.dataLabelFormatCode === "0" ? "{:.0f}" : "{:+.0f}" };
+  for (const k of Object.keys(opt)) if (opt[k] === undefined) delete opt[k];
+  fs.mkdirSync(TFIG, { recursive: true });
+  const spec = path.join(TFIG, `bar_${++barN}.json`), png = path.join(TFIG, `bar_${barN}.png`);
+  fs.writeFileSync(spec, JSON.stringify({ labels, series, opt }));
+  execFileSync(process.env.DECK_PY || "python3", [path.join(__dirname, "render_bar.py"), spec, png]);
+  s.addImage({ path: png, x: g.x, y: g.y, w: g.w, h: g.h, altText: series.map((x) => `${x.name}: ${x.values.join(", ")}`).join("; ") });
 }
 function table(s, rows, o) {
   const head = rows[0].map((h) => ({ text: h, options: { bold: true, color: "FFFFFF", fill: { color: HEX.navy } } }));
