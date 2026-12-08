@@ -1030,3 +1030,24 @@ So the dip is not specific to Qwen3-8B; it appears at a similar relative depth i
 In 2.5 the far-conflict (d1o1) margin is also negative over most early-middle blocks (4–17, 20–22), unlike 8B.
 Untuned lens readings of middle layers are known to be unreliable; this says "shared across Qwen models",
 not what the dip is. 14B pending.
+
+## 2026-12-08 ~13:35 KST — Cause analyses, 14B results (post hoc)
+
+### Wanda by component on Qwen3-14B (eval256; runs/m2_q14/margin_wanda50{,_attn,_mlp}.jsonl)
+| model | margin Δplacement [CI] | near / far | rel far-near | wiki NLL (orig 2.246) |
+|---|---|---|---|---|
+| wanda50 (all) | +1.88 [1.47, 2.32] | −23% / −37% | +0.14 | 2.442 (+0.196) |
+| wanda50 attn only | −0.44 [−0.78, −0.09] | −13% / −13% | +0.00 | 2.268 (+0.022) |
+| wanda50 MLP only | +2.47 [2.10, 2.86] | −8% / −22% | +0.14 | 2.428 (+0.182) |
+Same pattern as 2.5: attention-only Wanda is placement-neutral (slightly negative Δplacement), and the
+far-specific loss comes from the MLP component. 8B is the exception: there attn-only gives far −55% at NLL +0.01.
+Reading: "Wanda strong only on 8B" = "8B's attention is sensitive to Wanda in a far-specific way, the other two
+Qwen models' attention is not". Why 8B's attention differs is still open (one model; no weight-level analysis).
+
+### Logit lens on Qwen3-14B orig (mech96, 384 records)
+d0o0 mean lens margin is negative over most of the depth (35 of 38 middle blocks), deepest at blocks 18–26
+(relative depth 0.46–0.67, min −14.6 at block 19), and turns clearly positive only at the last 2–3 blocks.
+8B: negative at 0.61–0.80, positive from 0.86. 2.5: negative at 0.54–0.81, positive from 0.85.
+So the shared part is weaker than the 13:10 entry said: in all three Qwen models the forced-prefix answer is
+not readable through the untuned lens until the last ~15% of blocks, but the position and width of the
+negative region differ (14B: wide and earlier). The "22–28 dip" is not a fixed relative-depth feature.
