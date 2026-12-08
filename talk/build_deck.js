@@ -88,16 +88,16 @@ function table(s, rows, o) {
 sec("Introduction");
 {
   const s = pres.addSlide({ masterName: "TITLE", sectionTitle: section });
-  s.addText("모델을 압축하면, 대화 앞쪽의 값부터 잊는다", { placeholder: "title" });
-  s.addText("Layer pruning and unstructured pruning damage recall of values that are far back in a conversation\n여주경 · ECE714 차세대컴퓨팅특론 기말 발표 · 2026-12-09", { placeholder: "body" });
-  s.addNotes("안녕하세요. 오늘 발표를 한 문장으로 요약하면, 모델을 압축하면 perplexity 같은 일반 지표로는 거의 안 보이는데 대화 앞쪽에서 나온 값을 다시 써야 할 때만 골라서 틀리는 손상이 생긴다는 것입니다. 어떤 압축에서 생기고 어떤 압축에서는 안 생기는지, 그리고 모델 안 어디와 관련되는지를 보여 드리겠습니다.");
+  s.addText("일부 압축은 대화 앞쪽의 값부터 잊게 만든다", { placeholder: "title" });
+  s.addText("In Qwen3-8B, layer pruning and Wanda damage recall of values far back in a conversation; in other models, removing map-selected blocks does\n여주경 · ECE714 차세대컴퓨팅특론 기말 발표 · 2026-12-09", { placeholder: "body" });
+  s.addNotes("안녕하세요. 오늘 발표를 한 문장으로 요약하면, 일부 압축은 perplexity 같은 일반 지표로는 거의 안 보이는데 대화 앞쪽에서 나온 값을 다시 써야 할 때만 골라서 틀리는 손상을 만든다는 것입니다. 가장 강한 결과는 Qwen3-8B이고, 다른 모델에서는 민감한 블록을 골라 뺄 때 나타납니다. 어떤 압축에서 생기고 어떤 압축에서는 안 생기는지, 그리고 모델 안 어디와 관련되는지를 보여 드리겠습니다.");
 }
 {
   const s = slide("에이전트는 대화 앞쪽에서 들은 값을 나중에 그대로 다시 써야 한다",
     "고객지원 에이전트를 생각해 보겠습니다. 손님이 처음에 주문 번호를 말하고, 곧 번호를 정정합니다. 그 뒤로 2천 토큰쯤 다른 요청과 잡담이 이어지고, 마지막에 '그 주문 취소해 주세요'라고 합니다. 모델은 도구 호출 인자에 정정된 번호 489340을 넣어야 합니다. 정정된 번호를 valid value, 예전 번호를 stale value라고 부르겠습니다. 이 '앞쪽에서 들은 값을 다시 쓰는 능력'이 오늘의 대상입니다.");
   const line = (t, o = {}) => ({ text: t, options: Object.assign({ breakLine: true }, o) });
   text(s, [
-    line("user:  Hi, I have a question about order 482771.", { color: RED }),
+    line("user:  Hi, I have a question about order 439840.", { color: RED }),
     line("user:  Sorry, the order number is 489340.", { color: BLUE }),
     line("   … other requests and small talk (≈2,000 tokens) …", { color: MUTE, italic: true }),
     line("user:  Please cancel that order."),
@@ -105,7 +105,7 @@ sec("Introduction");
   ], { x: 0.8, y: 1.75, w: 7.8, h: 3.4, fontFace: "Courier New", fontSize: 14.5, paraSpaceAfter: 14 });
   text(s, [
     { text: "valid value  ", options: { bold: true, color: BLUE } }, { text: "489340: 지금 써야 하는 값", options: { breakLine: true } },
-    { text: "stale value  ", options: { bold: true, color: RED } }, { text: "482771: 같은 slot의 예전 값", options: { breakLine: true } },
+    { text: "stale value  ", options: { bold: true, color: RED } }, { text: "439840: 같은 slot의 예전 값", options: { breakLine: true } },
     { text: " ", options: { breakLine: true } },
     { text: "질문: 압축 모델은 valid value가 멀리 있을 때 더 많이 틀리는가?", options: { bold: true } },
   ], { x: 8.9, y: 1.9, w: 3.8, h: 3.6, fontSize: 16, paraSpaceAfter: 6 });
@@ -116,8 +116,8 @@ sec("Introduction");
     "압축 논문은 보통 perplexity와 짧은 문제 정확도로 평가합니다. 긴 대화 벤치마크도 있지만, 거기서는 값의 위치, stale value와의 충돌, 대화 길이가 함께 바뀝니다. 그래서 '멀리 있어서 틀렸다'를 따로 떼어 낼 수 없습니다. 이 연구는 길이를 고정하고 위치와 충돌만 바꾸는 과제를 만들어 이 효과만 잽니다. 연구 질문은 세 가지입니다.");
   table(s, [
     ["", "무엇을 재나", "valid value의 위치"],
-    ["압축 논문의 평가", "WikiText perplexity, 짧은 문제 정확도", "없음"],
-    ["긴 대화 벤치마크", "긴 대화 전체의 정확도", "위치·충돌·길이가 함께 바뀜"],
+    ["압축 논문의 평가", "WikiText perplexity, 짧은 문제 정확도. LLM-KICK: perplexity가 pruning 손상을 놓친다", "없음"],
+    ["긴 대화·에이전트 벤치마크", "긴 대화 전체의 정확도. ACBench: 압축 모델의 에이전트 능력", "위치·충돌·길이가 함께 바뀜"],
     ["이 연구", "같은 길이의 대화에서 위치와 충돌만 바꿈", "위치 효과만 분리"],
   ], { y: 1.6, colW: [2.8, 5.2, 4.1], fontSize: 15 });
   bullets(s, [
@@ -127,7 +127,7 @@ sec("Introduction");
   ], { x: 0.8, y: 4.0, w: 11.5, h: 2.0 });
 }
 {
-  const s = slide("Layer pruning과 Wanda는 먼 값을 먼저 잊고, 4-bit quantization은 그렇지 않다",
+  const s = slide("Qwen3-8B에서 layer pruning과 Wanda는 먼 값을 먼저 잊고, 4-bit quantization은 그렇지 않다",
     "결과부터 보여 드리겠습니다. Qwen3-8B에서 압축 방법별로, valid value가 가까울 때(near, 빈 원)와 멀 때(far, 채운 원) 모델의 확신, margin이 원본 대비 얼마나 변했는지입니다. 세로줄은 95% 신뢰구간입니다. 블록 하나를 빼면 near는 30% 줄지만 far는 60% 줄어듭니다. Wanda 50%도 16% 대 59%입니다. 반면 AWQ와 NF4는 둘 다 오히려 조금 올라갑니다. 아래 숫자는 일반 능력 손실인 WikiText NLL 증가입니다. 블록 하나 제거는 NLL이 0.02밖에 안 오르는데 far margin은 60% 줄어듭니다. 나머지 발표는 이 그림을 하나씩 뜯어보는 과정입니다.");
   fig(s, P("p01_teaser.png"), "Qwen3-8B near/far margin change by compression method", { y: 1.45, h: 4.8 });
   caption(s, "Qwen3-8B, held-out 1,024 scenarios. BI-1: BI로 고른 블록 1개 제거, Map-2: sensitivity map으로 고른 블록 2개 제거. 구간은 scenario bootstrap 95% CI.");
@@ -136,9 +136,9 @@ sec("Introduction");
 sec("Task and metrics");
 {
   const s = slide("과제: 길이는 고정하고, valid value의 위치와 stale value의 유무만 바꾼다",
-    "실험 설계입니다. 대화 길이는 약 4,090 토큰으로 고정합니다. 바꾸는 것은 두 가지입니다. 첫째, valid value V가 호출 직전 약 130 토큰 앞(near)에 있느냐, 약 2,050 토큰 앞(far)에 있느냐. 둘째, 같은 slot에 stale value S가 있느냐, 아니면 다른 slot의 비슷한 숫자만 있느냐. 그래서 한 시나리오가 네 cell로 만들어지고, 네 cell은 문장이 같고 값의 자리만 다릅니다. 평가 데이터는 16개 대화 유형의 1,024 시나리오, cell로는 4,096개입니다.");
+    "실험 설계입니다. 대화 길이는 약 4,090 토큰으로 고정합니다. 바꾸는 것은 두 가지입니다. 첫째, valid value V가 호출 직전 약 130 토큰 앞(near)에 있느냐, 약 2,050 토큰 앞(far)에 있느냐. 둘째, 같은 slot에 stale value S가 있느냐, 아니면 다른 slot의 비슷한 숫자만 있느냐. stale value는 항상 대화 첫 교환에 있고, 움직이는 것은 V뿐입니다. 그래서 far에서는 S와 V가 가까워지는데, 이 간격 자체가 원인이 아닌지는 따로 확인했습니다. 그래서 한 시나리오가 네 cell로 만들어지고, 네 cell은 문장이 같고 값의 자리만 다릅니다. 평가 데이터는 16개 대화 유형의 1,024 시나리오, cell로는 4,096개입니다.");
   fig(s, P("k1_design.png"), "2x2 design: near/far x with/without stale value", { y: 1.5, h: 4.1 });
-  caption(s, "near: V는 호출 93–158 토큰 앞 · far: 2,015–2,080 토큰 앞. stale이 없는 cell에서 비교 대상은 다른 slot의 비슷한 숫자(distractor).", 5.85);
+  caption(s, "near: V는 호출 93–158 토큰 앞 · far: 2,015–2,080 토큰 앞. S는 첫 교환에 고정. S–V 간격만 바꾼 대조(gap 데이터)에서 압축×간격 효과는 0 근처 (BI-4: −0.003 [−0.040, +0.036]).", 5.85);
 }
 {
   const s = slide("지표: margin은 맞고 틀림 아래의 확신까지 잰다",
@@ -164,17 +164,17 @@ sec("Task and metrics");
     "Δplacement > 0: far에서 margin을 더 많이 잃었다.",
     "near margin이 오르기만 해도 양수가 된다. 예: AWQ는 near +12%, far +5%인데 Δplacement +1.60. 그래서 near·far 변화율을 항상 함께 적는다.",
     "near 변화율은 위 식, far 변화율도 같은 방식이다.",
-    "95% CI: scenario bootstrap (2,000 resamples, 대화 유형별 층화).",
+    "95% CI: scenario bootstrap (2,000 resamples, 대화 유형별 층화). 대화 유형 자체를 다시 뽑는 cluster CI는 더 넓다 (견고성 슬라이드).",
   ], { x: 0.9, y: 3.75, w: 11.6, h: 2.4 });
 }
 {
   const s = slide("비교한 압축: 블록을 빼거나, 가중치를 0으로 만들거나, 정밀도를 낮춘다",
-    "압축 방법입니다. Layer pruning은 transformer 블록 하나를 통째로 뺍니다. 어느 블록을 뺄지는 두 가지로 골랐습니다. 기존 방법 BI(Block Influence)는 입력과 출력이 가장 비슷한, 하는 일이 적어 보이는 블록을 고릅니다. Sensitivity map, 줄여서 Map은 pilot 데이터에서 블록을 하나씩 빼 보고 far margin이 가장 많이 준 블록을 고릅니다. Wanda는 가중치 크기와 입력 크기를 곱한 점수가 작은 절반을 0으로 만드는 unstructured pruning입니다. 4-bit quantization인 AWQ와 NF4는 아무것도 지우지 않고 정밀도만 줄입니다. 결과를 미리 말씀드리면, 무언가를 지우는 앞의 두 방법에서만 위치 손상이 나왔습니다.");
+    "압축 방법입니다. Layer pruning은 transformer 블록 하나를 통째로 뺍니다. 어느 블록을 뺄지는 두 가지로 골랐습니다. 기존 방법 BI(Block Influence)는 입력과 출력이 가장 비슷한, 하는 일이 적어 보이는 블록을 고릅니다. Sensitivity map, 줄여서 Map은 pilot 데이터에서 블록을 하나씩 빼 보고 Δplacement, 즉 far에서 잃은 margin에서 near에서 잃은 margin을 뺀 값이 가장 큰 블록을 고릅니다. Granite에서는 상대 변화율의 far − near로 골랐습니다. Wanda는 가중치 크기와 입력 크기를 곱한 점수가 작은 절반을 0으로 만드는 unstructured pruning입니다. 4-bit quantization인 AWQ와 NF4는 아무것도 지우지 않고 정밀도만 줄입니다. 결과를 미리 말씀드리면, 무언가를 지우는 앞의 두 방법에서만 위치 손상이 나왔습니다.");
   fig(s, P("k3_methods.png"), "three compression families", { y: 1.4, h: 3.0 });
   table(s, [
     ["이름", "방법", "고르는 기준"],
     ["BI-k", "layer pruning, 블록 k개", "블록 입력·출력 cosine 유사도가 가장 큰 블록 (Men et al., 2024)"],
-    ["Map-k", "layer pruning, 블록 k개", "pilot 4개 유형에서 블록 하나씩 빼 보고 far margin 손실이 큰 블록 (이 연구)"],
+    ["Map-k", "layer pruning, 블록 k개", "pilot 4개 유형에서 블록 하나씩 빼 보고 Δplacement가 큰 블록 (Granite: 상대 far − near) (이 연구)"],
     ["Wanda p%", "unstructured pruning", "|W| × ‖X‖ 점수 하위 p%를 0으로 (Sun et al., 2024)"],
     ["AWQ, NF4", "4-bit weight quantization", "모든 가중치를 유지하고 정밀도만 낮춤"],
   ], { y: 4.6, colW: [1.6, 3.2, 7.3], fontSize: 12.5 });
@@ -207,13 +207,6 @@ sec("Results");
   caption(s, "Qwen3-8B. BI-1과 Wanda 30%: ΔNLL 모두 +0.02, far margin −60% 대 −5%.");
 }
 {
-  const s = slide("문턱 효과만으로는 설명되지 않는다: margin의 선형 사상을 빼도 far 쪽 손실이 남는다",
-    "Reviewer라면 이렇게 물을 겁니다. 원래 far margin이 작으니, 똑같이 깎여도 far가 먼저 0 아래로 내려가는 것 아니냐. 그래서 압축 전후 margin 관계를 직선 m' = c·m + b로 맞추고, 그 직선으로 설명되지 않는 잔차를 far와 near로 나눠 뺐습니다. 모든 압축에서 far 쪽에 음의 잔차가 남지만 크기가 다릅니다. BI-4, Wanda 50%, 무작위 4블록은 −5에서 −7, AWQ는 −2입니다. error rate의 일부는 문턱으로 설명되지만, margin 손실은 문턱만으로 설명되지 않습니다.");
-  fig(s, P("p04_resid.png"), "far minus near residual after linear map", { y: 1.4, h: 4.25 });
-  eq(s, "eq_linmap", 3.7, 5.65, "m_comp = c m_orig + b + r; report mean r far - mean r near", 0.9);
-  caption(s, "Qwen3-8B. 압축 모델마다 위 식을 맞춘 뒤 잔차 r의 far − near 평균과 95% CI. 0이면 선형 사상으로 전부 설명된다.");
-}
-{
   const s = slide("Layer pruning의 위치 손상은 다른 모델과 두 번째 seed에서도 나타난다",
     "규모, 세대, 계열, 데이터 seed를 바꿔도 남는지 봤습니다. Δplacement와 95% 신뢰구간입니다. 위 줄 왼쪽 두 칸이 Qwen3-8B의 원래 데이터와 새로 생성한 두 번째 seed입니다. seed를 바꿔도 크기가 거의 같고, 이건 실행 전에 적은 예측대로입니다. Qwen3-14B에서 Map-2는 +8.8로 가장 큽니다. Granite에서도 Map으로 고른 블록 하나가 +2.3입니다. 한편 BI는 14B, 2.5, Granite, Hermes에서 위치 손상이 거의 없습니다. 이건 뒤의 Map 대 BI 비교에서 다룹니다. NF4는 0 근처입니다.");
   fig(s, P("p05_models.png"), "Delta placement across models and seeds", { x: 0.6, y: 1.4, w: 8.4, h: 5.0 });
@@ -243,12 +236,12 @@ sec("Results");
 sec("Where in the model");
 {
   const s = slide("Pilot에서 만든 블록 지도가 held-out 유형의 sublayer 민감도를 예측한다",
-    "어느 층이 관련되는지입니다. pilot 4개 유형에서 블록을 하나씩 빼 보며 sensitivity map을 만들었습니다. 그 지도의 상위 블록에서 attention과 MLP를 하나씩 끄는 실험을, 지도를 만들 때 쓰지 않은 held-out 유형에서 했습니다. 가로축이 pilot, 세로축이 held-out에서 잰 상대 far − near 손실입니다. 점들이 대각선 근처에 있고, 순위 상관은 0.89입니다. 지도 상위 sublayer 8개가 대조 4개보다 모두 큽니다. 다만 손상은 한 곳에 모여 있지 않고 블록 5에서 20 사이에 퍼져 있습니다. 그래서 주장은 '국소화됐다'가 아니라 '지도로 예측할 수 있다'입니다.");
+    "어느 층이 관련되는지입니다. pilot 4개 유형에서 블록을 하나씩 빼 보며 sensitivity map을 만들었습니다. 그 지도의 상위 블록에서 attention과 MLP를 하나씩 끄는 실험을, 지도를 만들 때 쓰지 않은 held-out 유형에서 했습니다. 가로축이 pilot, 세로축이 held-out에서 잰 상대 far − near 손실입니다. 점들이 대각선 근처에 있고, 그림의 축 기준 순위 상관은 0.92, 실행 전에 정한 지표인 Δplacement 기준으로는 0.89입니다. 지도 상위 sublayer 8개가 대조 4개보다 모두 큽니다. 다만 손상은 한 곳에 모여 있지 않고 블록 5에서 20 사이에 퍼져 있습니다. 그래서 주장은 '국소화됐다'가 아니라 '지도로 예측할 수 있다'입니다.");
   fig(s, P("p08_sublayer.png"), "pilot vs held-out sublayer sensitivity", { x: 0.6, y: 1.45, w: 6.6, h: 4.9 });
   text(s, [
     { text: "사전 등록 (R4)", options: { bold: true, breakLine: true } },
     { text: "예측: 순위 상관 ≥ 0.6, 지도 상위 > 대조", options: { breakLine: true } },
-    { text: "결과: Spearman 0.89, 상위 8개 모두 대조 4개보다 큼", options: {} },
+    { text: "결과: 그림의 축 기준 Spearman 0.92 (사전 등록 지표 Δplacement 기준 0.89), 상위 8개 모두 대조 4개보다 큼", options: {} },
   ], { x: 7.6, y: 1.9, w: 5.1, h: 1.1, fontSize: 14.5 });
   text(s, "축의 값:", { x: 7.6, y: 3.25, w: 5.1, h: 0.35, fontSize: 14.5 });
   eq(s, "eq_rel", 7.6, 3.65, "relative far - near loss = far relative drop - near relative drop", 0.85);
@@ -264,7 +257,7 @@ sec("Where in the model");
   const s = slide("다른 계열 Granite에서도 앞쪽 블록 하나를 빼면 far margin만 잃는다",
     "Qwen이 아닌 계열에서도 되는지 봤습니다. Granite-3.3-8B는 호출 형식이 달라 error rate로는 평가할 수 없지만 margin으로는 원본이 과제를 풉니다. pilot에서 지도를 새로 만들었고, 규칙대로 블록 1을 골라 held-out 평가 전에 LOG에 적었습니다. 블록 1을 빼면 near는 그대로이고 far margin이 89% 줄어 사전 기준을 모두 충족했습니다. BI가 고른 블록 26은 거의 영향이 없습니다. 블록 1만 특별한지 보려고 주변 블록도 미리 예측을 적고 하나씩 뺐습니다. 블록 2와 4도 far만 크게 잃었고, 블록 0은 전부 무너졌습니다. 블록 4는 far 손실이 40% 미만일 거라고 예측했는데 48%여서 틀렸고, 그대로 보고합니다. Granite에서는 특정 블록 하나가 아니라 앞쪽 몇 블록이 이 역할을 하고, Qwen의 5–20번보다 훨씬 앞쪽입니다.");
   fig(s, P("p10_granite.png"), "Granite block removal", { y: 1.45, h: 4.7 });
-  caption(s, "Granite-3.3-8B, held-out 256 scenarios, 원본 NLL 1.96. 블록 1 (G1)과 블록 0·2·3·4 대조는 사전 등록. 틀린 예측: 블록 4 (far 손실 < 40% 예측, 실제 48%).");
+  caption(s, "Granite-3.3-8B, held-out 256 scenarios. 블록 1 제거는 WikiText NLL +0.42 (1.96→2.38)로 일반 언어 손실도 크다 (Qwen3-8B map1은 +0.066). 다만 near margin은 그대로다. 블록 1과 0·2·3·4 대조는 사전 등록, 블록 4 예측(far 손실 < 40%)은 틀림 (실제 48%).");
 }
 {
   const s = slide("Wanda의 위치 손상은 Qwen3-8B에서만 강하고, 차이는 attention에서 난다",
@@ -275,12 +268,12 @@ sec("Where in the model");
 
 sec("Conclusion");
 {
-  const s = slide("결론: 압축은 '최근 구간 밖의 값'을 쓰는 능력을 따로 망가뜨린다",
-    "정리하겠습니다. 첫째, layer pruning과 Wanda는 먼 값을 먼저 잊습니다. layer pruning은 Qwen 세 모델과 두 seed, 다른 계열인 Granite에서 margin으로 나타났습니다. 둘째, 이 손상은 일반 능력 손실로 예측되지 않습니다. NLL이 같아도 열 배 넘게 다릅니다. 셋째, 4-bit quantization에는 이 손상이 없고, 어느 블록이 관련되는지는 pilot에서 만든 지도로 예측할 수 있습니다. 실무적으로는, 에이전트에 쓸 압축 모델은 perplexity만 보지 말고 먼 위치의 값을 쓰는 평가를 따로 해야 한다는 뜻입니다.");
+  const s = slide("결론: 일부 압축은 '최근 구간 밖의 값'을 쓰는 능력을 따로 망가뜨린다",
+    "정리하겠습니다. 첫째, Qwen3-8B에서 layer pruning과 Wanda는 먼 값을 먼저 잊습니다. 다른 모델에서는 BI가 고른 블록으로는 거의 안 나타나고, 지도로 고른 민감한 블록을 뺄 때 Qwen3-14B, Qwen2.5-7B, Granite에서 margin으로 나타났습니다. 둘째, 이 손상은 일반 능력 손실로 예측되지 않습니다. NLL이 같아도 열 배 넘게 다릅니다. 셋째, 4-bit quantization에는 이 손상이 없고, 어느 블록이 관련되는지는 pilot에서 만든 지도로 예측할 수 있습니다. 실무적으로는, 에이전트에 쓸 압축 모델은 perplexity만 보지 말고 먼 위치의 값을 쓰는 평가를 따로 해야 한다는 뜻입니다.");
   const rows = [
-    ["RQ1", "Layer pruning과 Wanda는 far의 valid value를 먼저 잊는다.", "8B BI-1: near −30%, far −60%. far + stale error rate 9.7% → 39%"],
+    ["RQ1", "Qwen3-8B에서 layer pruning과 Wanda는 far의 valid value를 먼저 잊는다.", "8B BI-1: near −30%, far −60%. 다른 모델에서는 Map으로 고른 블록을 뺄 때 나타난다"],
     ["RQ2", "그 손상은 WikiText NLL로 예측되지 않는다.", "ΔNLL +0.02로 같은 BI-1과 Wanda 30%: far −60% 대 −5%"],
-    ["RQ3", "4-bit quantization에는 없고, 관련 블록은 pilot 지도로 예측된다.", "held-out 순위 상관 0.89. Granite 블록 1: far −89%"],
+    ["RQ3", "4-bit quantization에는 없고, 관련 블록은 pilot 지도로 예측된다.", "held-out 순위 상관 0.89 (Δplacement 기준). Granite 블록 1: far −89%, 단 NLL도 +0.42"],
   ];
   rows.forEach((r, i) => {
     const y = 1.75 + i * 1.35;
@@ -326,9 +319,9 @@ sec("Appendix");
     ["cell", "near, near + stale, far, far + stale (코드 이름 d0o0, d0o1, d1o0, d1o1)"],
     ["margin m", "forced prefix에서 log P(V) − log P(S). 값의 모든 토큰과 닫는 따옴표 포함"],
     ["Δplacement", "½[(drop_far − drop_near) + (drop_far+stale − drop_near+stale)], drop = 원본 m − 압축 m"],
-    ["BI-k / Map-k", "layer pruning k블록. BI: 입력·출력 유사도, Map: pilot에서 잰 far margin 손실로 고름"],
+    ["BI-k / Map-k", "layer pruning k블록. BI: 입력·출력 유사도, Map: pilot에서 블록 하나씩 뺀 Δplacement로 고름 (Granite는 상대 far − near)"],
     ["pilot / held-out", "지도 작성용 4개 대화 유형 / 평가용 16개 유형 (겹치지 않음)"],
-    ["CI", "scenario bootstrap 2,000회, 대화 유형별 층화, 95% percentile"],
+    ["CI", "scenario bootstrap 2,000회, 대화 유형별 층화, 95% percentile. 유형 단위 cluster bootstrap은 3–5배 넓다 (견고성 슬라이드)"],
   ], { colW: [2.4, 9.7], fontSize: 12.5 });
 }
 {
@@ -406,10 +399,19 @@ sec("Appendix");
     ["AWQ도 위치 손상 (+1.60)", "손상 아님", "near 상승(+12%)이 대부분. 그래서 near·far를 항상 나눠 적음"],
     ["'18·20번 attention이 담당'", "블록 5–20에 퍼져 있음, 지도로 예측 가능", "무작위 대조 16 MLP가 예측을 넘음"],
     ["Granite 블록 1이 핵심", "앞쪽 블록 1·2·4가 각각 far를 지움", "블록 대조 (G1c)"],
+    ["선형 사상 잔차로 문턱 효과 배제", "배제하지 못함 (부록 A7)", "near가 오르는 rand4_3도 음수 (12/8 외부 감사)"],
+    ["Map = far margin 손실 큰 블록", "Δplacement가 큰 블록 (Granite: 상대 far − near)", "코드의 실제 선택 기준 (12/8 외부 감사)"],
   ], { colW: [3.6, 3.9, 4.6], fontSize: 13 });
 }
 {
-  const s = slide("A7. 참고문헌", "");
+  const s = slide("A7. (참고) 선형 사상 잔차 검정은 손상과 near 상승을 가르지 못한다",
+    "Reviewer라면 이렇게 물을 겁니다. 원래 far margin이 작으니, 똑같이 깎여도 far가 먼저 0 아래로 내려가는 것 아니냐. 그래서 압축 전후 margin 관계를 직선 m' = c·m + b로 맞추고, 그 직선으로 설명되지 않는 잔차를 far와 near로 나눠 뺐습니다. 처음에는 이 잔차를 문턱 효과 반론의 답으로 썼지만 본문에서 뺐습니다. 이유는 두 가지입니다. 무작위 4블록(rand4_3)은 near가 오르는 경우인데도 −4.7로 음수가 나와, 이 검정이 손상과 near 상승을 가르지 못합니다. 또 기울기 c를 1로 고정하면 잔차의 far − near는 −Δplacement와 같아져 새 정보가 없습니다. 문턱 효과 반론에는 near·far 변화율과 부호 기준 Δplacement(견고성 슬라이드)로 답합니다.");
+  fig(s, P("p04_resid.png"), "far minus near residual after linear map", { y: 1.4, h: 4.25 });
+  eq(s, "eq_linmap", 3.7, 5.65, "m_comp = c m_orig + b + r; report mean r far - mean r near", 0.9);
+  caption(s, "Qwen3-8B. 결론에 쓰지 않는 참고 그림. c = 1로 고정하면 잔차 far − near = −Δplacement. near가 오르는 rand4_3도 −4.7로 음수다.");
+}
+{
+  const s = slide("A8. 참고문헌", "");
   const refs = [
     "Dutta, Krishnan, Kwatra et al. Accuracy is Not All You Need. arXiv 2407.09141 (2024).",
     "Wu, Dhiman, Koshiyama et al. Which Decisions Low-Bit Quantization Breaks, and How to Predict Them. arXiv 2608.06564 (2026).",
@@ -422,8 +424,11 @@ sec("Appendix");
     "Men, Xu, Zhang et al. ShortGPT: Layers in LLMs are More Redundant Than You Expect (Block Influence). arXiv 2403.03853 (2024).",
     "Sun et al. A Simple and Effective Pruning Approach for LLMs (Wanda). ICLR 2024.",
     "Lin et al. AWQ: Activation-aware Weight Quantization. MLSys 2024.   Dettmers et al. QLoRA (NF4). NeurIPS 2023.",
+    "Jaiswal et al. Compressing LLMs: The Truth is Rarely Pure and Never Simple (LLM-KICK). ICLR 2024, arXiv 2310.01382.",
+    "Dong et al. Can Compressed LLMs Truly Act? (ACBench). ICML 2025, arXiv 2505.19433.   Wu et al. Retrieval Head Mechanistically Explains Long-Context Factuality. arXiv 2404.15574.",
+    "Wang, Lyu, Su et al. When Fewer Layers Break More Chains. arXiv 2510.22228 (2025).   Shrestha et al. On the Limits of Layer Pruning for Generative Reasoning. arXiv 2602.01997 (2026).",
   ];
-  text(s, refs.map((r, i) => ({ text: r, options: i < refs.length - 1 ? { breakLine: true } : {} })), { x: 0.6, y: 1.5, w: 12.1, h: 4.9, fontSize: 12.5, color: "333333", paraSpaceAfter: 5 });
+  text(s, refs.map((r, i) => ({ text: r, options: i < refs.length - 1 ? { breakLine: true } : {} })), { x: 0.6, y: 1.4, w: 12.1, h: 5.3, fontSize: 11, color: "333333", paraSpaceAfter: 3 });
 }
 
 (async () => {

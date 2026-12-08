@@ -21,7 +21,7 @@ LLM을 압축하면(층을 빼거나, 가중치를 0으로 만들거나, 4-bit�
 ## 2. 무엇을 재는가: 예시 대화 하나로
 
 ```
-user: Hi, I have a question about order 482771.        ← stale value S (예전 값)
+user: Hi, I have a question about order 439840.        ← stale value S (예전 값)
 user: Sorry, the order number is 489340.               ← valid value V (지금 써야 하는 값)
   … 다른 요청과 잡담 약 2,000 토큰 …
 user: Please cancel that order.
@@ -80,9 +80,9 @@ pilot, calibration, held-out은 유형이 겹치지 않는다. 지도를 만든 
 |---|---|
 | orig | 압축 안 한 원본 |
 | sim1, sim2, sim4, sim8 (= BI-1, BI-2, BI-4, BI-8) | **layer pruning**. Block Influence(BI, 입력과 출력의 cosine 유사도가 큰 블록 = 일을 적게 하는 것처럼 보이는 블록)로 고른 블록 k개 제거. 8B: sim1 = 블록 20, sim4 = 18·20·31·32 |
-| map1, map2, map4 (= Map-1, Map-2) | **layer pruning**. pilot에서 블록을 하나씩 빼 보고 far margin 손실이 큰 블록을 고른 "sensitivity map"으로 고른 블록. 8B: map1 = 10, map2 = 10·13. 14B: map1 = 17, map2 = 14·17 |
+| map1, map2, map4 (= Map-1, Map-2) | **layer pruning**. pilot에서 블록을 하나씩 빼 보고 margin Δplacement(far 손실 − near 손실)가 큰 블록을 고른 "sensitivity map"으로 고른 블록. 8B: map1 = 10, map2 = 10·13. 14B: map1 = 17, map2 = 14·17 |
 | hist1, hist2 | Qwen2.5-7B에서 같은 방식(지도)으로 고른 블록. hist1 = 4, hist2 = 4·12 |
-| relmap1 | Granite에서 같은 방식으로 고른 블록(= 블록 1) |
+| relmap1 | Granite에서 고른 블록(= 블록 1). 기준만 다름: 상대 변화율의 far − near |
 | rr4, task4 | 초기의 "층 보호" 시도. rr4 = BI 하위 10개 중 pilot margin 손실이 작은 4개 제거(2·16·30·31). task4 = margin 손실이 가장 작은 4개 제거(7·8·9·30) |
 | rand4_k | 무작위로 고른 4개 블록 제거(대조군) |
 | lorp8 | 다른 논문(LoRP) 방식으로 고른 8개 블록 제거 |
@@ -116,9 +116,9 @@ pilot, calibration, held-out은 유형이 겹치지 않는다. 지도를 만든 
 ### 3단계 (12/6–12/7): 지도의 예측력과 다른 압축
 - **사전 등록 지도 블록**: 8B map1·map2, Qwen2.5 hist1·hist2, Qwen3-14B map1·map2. 1–2개 블록까지는 예측대로 far만 크게 무너짐. 4개(map4)는 모델 붕괴(예측 실패).
 - **NF4 (사전 등록)**: 위치 손상 없음. far가 오히려 조금 좋아져 CI가 0 아래(예측 "0 포함"은 틀림).
-- **선형 사상 검사**: 압축 margin을 원본 margin의 직선으로 맞춰도 far 쪽 잔차가 남음 → 단순 문턱(threshold) 효과가 아님.
+- **선형 사상 검사**: 압축 margin을 원본 margin의 직선으로 맞춰도 far 쪽 잔차가 남음. **(2026-12-08 감사로 철회)** near가 오르는 rand4_3도 −4.7이 나와 손상과 near 상승을 가르지 못하고, c = 1이면 −Δplacement와 같다. 발표에서는 부록 A7 참고 그림으로만 둠.
 - **거리 sweep**: V 위치를 8곳으로 옮겨 봄. 손실은 처음 약 1,000 토큰 안에서 생기고 그 뒤는 평평.
-- **sublayer 실험 A1–A4**: 블록 안 attention과 MLP를 하나씩 끔. 8B에서 민감한 부품은 블록 5–20에 퍼져 있음(MLP 10·13·16, attention 17–20). pilot 지도와 held-out 결과의 순위 상관 0.89(R4).
+- **sublayer 실험 A1–A4**: 블록 안 attention과 MLP를 하나씩 끔. 8B에서 민감한 부품은 블록 5–20에 퍼져 있음(MLP 10·13·16, attention 17–20). pilot 지도와 held-out 결과의 순위 상관 0.89(R4, 사전 등록 지표 Δplacement 기준; 그림 축인 상대 far − near 기준은 0.92).
 - **Wanda 분해 (A3, 8B)**: attention만 깎아도 far −55% (NLL +0.01).
 - **Qwen3-14B (사전 등록)**: 지도 블록 손상이 오히려 큼(map2 far −58%). Wanda 손상은 작음.
 
@@ -126,7 +126,7 @@ pilot, calibration, held-out은 유형이 겹치지 않는다. 지도를 만든 
 | 번호 | 반론 | 예측 | 결과 | 판정 |
 |---|---|---|---|---|
 | R1 | 8B에서만 Wanda가 강한 건 압축 강도 차이 아닌가 | NLL을 맞추면 14B·2.5도 Δplacement ≥ +2.0 | 14B +1.88, 2.5 +0.59 | 틀림 → "14B·2.5에선 약하다"로 씀 |
-| R2 | calibration 데이터 탓 아닌가 | (a) 과제 대화로 보정 < +2.0 (b) 다른 UltraChat 표본 +4.13 ± 1.0 | (a) +2.74 (b) +4.92 | (a) 틀림 (b) 맞음 |
+| R2 | calibration 데이터 탓 아닌가 | (a) 과제 대화로 보정 < +2.0 (b) 다른 UltraChat 표본 +4.13 ± 1.0 | (a) +2.74 (b) +4.92 | (a) 틀림 (b) 맞음. 단 Wanda는 one-shot 구현이고 보정 입력이 2,048토큰으로 잘려 (a)는 과제 대화 앞 절반만 씀 |
 | R3 | 시나리오 우연 아닌가 | 새 seed 256 시나리오에서 부호 유지, 크기 50% 이상, 양자화 ≤ +0.02 | 6개 압축 모델 모두 충족 | 맞음 |
 | R4 | pilot에서만 잰 것 아닌가 | held-out 순위 상관 ≥ 0.6, 지도 상위 > 대조 | 0.89, 모두 큼 | 맞음 |
 | R5 | 왜 Wanda인가, 그냥 magnitude면? | magnitude 50%가 위치 손상 더 큼 | 모델 붕괴(NLL +1.80, near −91%) | 틀림(비교 불가) |
@@ -146,9 +146,9 @@ pilot, calibration, held-out은 유형이 겹치지 않는다. 지도를 만든 
 
 ## 6. 지금 주장하는 것 (발표 결론)
 
-- **RQ1. 압축은 먼 값을 먼저 잊게 하는가?** layer pruning과 Wanda는 그렇다. 8B BI-1: near −30%, far −60%. far+stale error rate 9.7% → 39%.
+- **RQ1. 압축은 먼 값을 먼저 잊게 하는가?** Qwen3-8B에서 layer pruning과 Wanda는 그렇다. 다른 모델에서는 Map으로 고른 블록을 뺄 때 나타나고 BI 블록으로는 거의 없다. 8B BI-1: near −30%, far −60%. far+stale error rate 9.7% → 39%.
 - **RQ2. 일반 능력 손실로 설명되는가?** 아니다. NLL이 둘 다 +0.02인 BI-1과 Wanda 30%가 far −60% 대 −5%.
-- **RQ3. 무엇이 손상을 정하나?** 4-bit quantization에는 없다. layer pruning에서는 pilot 지도로 관련 블록을 예측할 수 있다(held-out 순위 상관 0.89, Granite 블록 1 far −89%).
+- **RQ3. 무엇이 손상을 정하나?** 4-bit quantization에는 없다. layer pruning에서는 pilot 지도로 관련 블록을 예측할 수 있다(held-out 순위 상관 0.89, Granite 블록 1 far −89%; 단 Granite 블록 1 제거는 NLL +0.42로 일반 손실도 크다).
 - 실무 함의: 에이전트용 압축 모델은 perplexity와 함께 "먼 위치의 값을 다시 쓰는" 평가를 따로 해야 한다.
 
 ## 7. 정정하거나 철회한 주장 (발표 준비 중)
