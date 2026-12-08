@@ -27,6 +27,7 @@ ap.add_argument("--data", required=True)
 ap.add_argument("--out", required=True)
 ap.add_argument("--dtype", default="bfloat16")
 ap.add_argument("--gpu-mem", type=float, default=0.6)          # 14B needs ~0.85 on 48 GB
+ap.add_argument("--no-quote", action="store_true")      # score the value tokens only (audit 2026-12-08)
 ap.add_argument("--call-format", default="hermes", choices=["hermes", "hermes_first", "llama", "granite"])
 a = ap.parse_args()
 
@@ -39,7 +40,9 @@ def scored(rec, value):
     base = render_ids(tok, rec["messages"], rec["tools"])
     forced = FORCED[a.call_format] % (rec["expected"]["name"], rec["target_arg"])
     pre = tok.encode(forced, add_special_tokens=False)
-    full = tok.encode(forced + value + '"', add_special_tokens=False)
+    # The bare closing quote is not what the model emits (it merges into '"}}\n'), so it costs ~25-32 nats
+    # on both values; --no-quote drops it.
+    full = tok.encode(forced + value + ("" if a.no_quote else '"'), add_special_tokens=False)
     p = 0
     while p < min(len(pre), len(full)) and pre[p] == full[p]:
         p += 1                                               # longest common prefix

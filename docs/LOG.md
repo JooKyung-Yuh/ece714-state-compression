@@ -1118,3 +1118,27 @@ with near intact or rising (block 3 weaker, −21%). Granite's position-sensitiv
 earlier than Qwen's map region (5-20). This weakens "the map picks out a special block" for Granite and supports
 "far-only loss from removing an early block is general in Granite". Note blocks 3/4 raise near, so part of their
 rel far-near is near gain (the Δplacement pitfall); their far losses (−21%, −48%) are real losses.
+
+## 2026-12-08 ~22:30 KST — External audit: checks and re-measurements (predictions written before the runs)
+
+An outside model audited the bundle. Its points were checked against code and raw data before any new run.
+Token-level check (Qwen3-8B orig, hold256 first 2 scenarios, HF bf16; server logs/tokcheck.log): the scored span
+ends with a bare closing quote token `"` that the model does not emit (it emits the merged token `"}}\n`, logprob 0.0),
+so that token costs −25.5 to −32.4 nats on both values, and differs between V and S by up to ~3.4 nats (S side is
+less negative). The value digits after the first differing digit cost ~0. So the closing quote adds a large,
+compression-sensitive term to both lp_new and lp_old. Raw-data decomposition (scripts/audit_ci.py, no new runs):
+most of Δplacement for map1, wanda50, AWQ, rand4_3 and 14B map1/map2 comes from the lp_old side.
+
+Re-measurements queued now (all post hoc with respect to the original analyses; predictions fixed here):
+1. **Value-only margin** (`run_margin.py --no-quote`, same data): 8B hold (orig, sim1, sim4, map1, map2, wanda30,
+   wanda50, awq, nf4, rand4_3), 14B hold256 (orig, bi2, map1, map2, wanda50), Granite hold256 (orig, sim1, relmap1, blk2, blk4).
+   Prediction: for sim1, sim4, map2, wanda50 (8B), map1, map2 (14B), relmap1, blk2 (Granite) the value-only margin
+   Δplacement stays > 0 with the scenario CI above 0, and far loses more (in %) than near. For awq, nf4, rand4_3 the
+   value-only far change is not more negative than −10%. Magnitudes are not predicted.
+2. **WikiText NLL by position** (4,096-token chunks, 40 chunks, bins of 1,024 positions; scripts/pos_nll.py):
+   8B orig, sim1, map1, map2, wanda30, wanda50; 14B orig, map1, map2 (also gives the missing 14B map NLL); Granite orig, relmap1.
+   Reading fixed now: if a damage model's NLL increase in the last bin (3k–4k) is more than 1.5x its increase in the
+   first bin (0–1k) while wanda30's ratio is below 1.5, write "the compressed model also loses long-range use in
+   plain text"; otherwise the far-value damage is not visible as position-dependent LM loss. No direction predicted.
+3. **S–V gap control (gap96)** for sim1, map2, wanda50 (8B), margin, value-only: as for sim4 on 12/3, prediction
+   compression × placement > 0 with CI above 0 and compression × old-new gap CI covering 0.
