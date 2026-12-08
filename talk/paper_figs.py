@@ -240,7 +240,7 @@ def fig_resid():
     ax.set_yticks(range(len(keys)), [k[0] for k in keys][::-1])
     ax.grid(axis="y", visible=False)
     ax.axvline(0, color="#222222", lw=0.8)
-    ax.set_xlabel("far − near residual after fitting $m\\prime = c\\,m + b$ (nats)")
+    ax.set_xlabel("far − near residual $\\bar r(\\mathrm{far}) - \\bar r(\\mathrm{near})$ (nats)")
     ax.tick_params(axis="y", length=0); ax.spines["left"].set_visible(False)
     save(fig, "p04_resid.png")
 
