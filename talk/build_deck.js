@@ -189,8 +189,8 @@ sec("방법");
     "기존 연구와의 관계입니다. 압축 후 정확도는 비슷해도 출력이 뒤집히는 현상은 양자화 쪽에서 이미 보고됐습니다. 옛 값과 현재 값의 경쟁은 압축 없이 연구된 적이 있습니다. 층의 역할을 지도로 그리는 연구도 있습니다. 저희가 더한 것은 세 가지입니다. 같은 길이에서 위치만 바꿔서 압축 손상을 위치별로 분리했고, 일반 능력 손실로는 이게 예측되지 않는다는 것을 보였고, 압축 방법에 따라 이 손상이 있고 없음이 갈린다는 것을 보였습니다.");
   table(s, [
     ["", "무엇을 보였나", "이 연구가 더한 것"],
-    ["양자화의 문턱 효과\nAccuracy is Not All You Need (2024) 외", "정확도는 같아도 출력이 뒤집힌다", "층 제거·Wanda에서, 선형 margin 사상으로도 남는 위치별 손상"],
-    ["옛 값 대 현재 값 경쟁\nCICM", "압축 없이 옛 값 간섭을 잼", "같은 지표를 압축 전후 비교에 사용"],
+    ["양자화의 결정 뒤집힘\nDutta et al. 2024; Wu et al. 2026", "정확도는 같아도 출력이 뒤집힌다; m′ ≈ c·m + b", "층 제거·Wanda에서, 그 선형 사상으로도 남는 위치별 손상"],
+    ["옛 값 대 현재 값\nCICM 2026; Compress and Forget 2026", "옛 값 선택 실패; NF4가 단어형 간섭을 키움(숫자형은 반대)", "숫자 슬롯에서 위치를 분리: NF4는 손상 없음, 층 제거는 있음"],
     ["층 역할 지도\nDemystifying the Roles of LLM Layers 외", "층마다 하는 일이 다르다", "위치 손상 지도가 held-out 유형과 부품 수준을 예측"],
     ["긴 대화 벤치마크", "긴 입력에서 성능 하락", "길이 고정, 위치와 충돌만 조작"],
   ], { colW: [3.6, 3.6, 5.0], fontSize: 13, rowH: 0.75 });
@@ -238,7 +238,7 @@ sec("결과");
   const s = slide("문턱 착시가 아니다: 선형 margin 사상을 빼도 먼 쪽 손실이 남는다",
     "Reviewer라면 이렇게 물을 겁니다. 원래 먼 값의 margin이 작으니, 똑같이 깎여도 먼 쪽이 먼저 0 아래로 내려가는 것 아니냐. 문턱 효과 아니냐. 그래서 압축 전후 margin 관계를 모델마다 직선 m' ≈ c·m + b로 맞추고, 그 직선으로 설명되지 않는 잔차를 near와 far로 나눠 봤습니다. 층 제거와 Wanda는 기울기를 추정해도, 1로 고정해도 far 쪽에 음의 잔차가 남습니다. 양자화는 남지 않습니다. 오류율의 일부, 특히 1층 제거의 오류 증가는 문턱으로 설명되지만, margin 손실은 문턱만으로 설명되지 않습니다.");
   image(s, path.join(FIG, "f8_linear_map.png"), 1.6, 1.45, 10.1, 4.45, "선형 margin 사상 후 far−near 잔차");
-  takeaway(s, "m′ ≈ c·m + b 로 맞춘 뒤에도 층 제거·Wanda는 far 잔차가 남고, 양자화는 남지 않는다", 6.0);
+  takeaway(s, "Wu et al.(2026)의 m′ ≈ c·m + b 로 맞춘 뒤에도 층 제거·Wanda는 far 잔차가 남고, 양자화는 남지 않는다", 6.0);
 }
 {
   const s = slide("층 제거의 위치 손상은 세 모델 모두에서 나타난다",
@@ -447,21 +447,21 @@ sec("부록");
 }
 {
   const s = slide("A7. 참고문헌", "");
-  text(s, [
-    { text: "Accuracy is Not All You Need. arXiv 2407.09141 (2024).", options: { breakLine: true } },
-    { text: "Wu et al. arXiv 2608.06564 (2026) — 압축 후 출력 뒤집힘(문턱 효과).", options: { breakLine: true } },
-    { text: "CICM. arXiv 2609.38866 (2026) — 옛 값과 현재 값의 경쟁.", options: { breakLine: true } },
-    { text: "Demystifying the Roles of LLM Layers. arXiv 2510.02091 (2025).", options: { breakLine: true } },
-    { text: "Sememe. COLM 2026 — 층 역할 지도.", options: { breakLine: true } },
-    { text: "SliMOO. arXiv 2610.27812 (2026).", options: { breakLine: true } },
-    { text: "GroundLM (2026) — 압축 방법마다 다른 실패 양상.", options: { breakLine: true } },
-    { text: "Compress and Forget. arXiv 2608.18578 (2026) — 갱신 횟수 축.", options: { breakLine: true } },
-    { text: "Pruning as a Cooperative Game — 층 제거의 비가산성.", options: { breakLine: true } },
-    { text: "Men et al. ShortGPT: Block Influence(BI) 층 제거. arXiv 2403.03853 (2024).", options: { breakLine: true } },
-    { text: "Sun et al. Wanda: A Simple and Effective Pruning Approach for LLMs. ICLR 2024.", options: { breakLine: true } },
-    { text: "Lin et al. AWQ. MLSys 2024.   Dettmers et al. QLoRA (NF4). NeurIPS 2023.", options: {} },
-  ], { x: 0.8, y: 1.6, w: 11.8, h: 4.8, fontSize: 14, color: "333333", paraSpaceAfter: 6, valign: "top" });
-  caption(s, "제목과 번호는 원문 대조 중(2026-12-08). 확인 결과는 docs/PAPER_DRAFT.md 9절에 반영.", 6.4);
+  const refs = [
+    "Dutta, Krishnan, Kwatra et al. Accuracy is Not All You Need. arXiv 2407.09141 (2024).",
+    "Wu, Dhiman, Koshiyama et al. Which Decisions Low-Bit Quantization Breaks, and How to Predict Them. arXiv 2608.06564 (2026). — m′ ≈ c·m + b",
+    "Guo, Fang, Gu et al. When Context Changes: Understanding Update Failures in LLMs (CICM). arXiv 2609.38866 (2026).",
+    "Shahrabi-Farahani, Rahmati. Compress and Forget: bitsandbytes Quantization Amplifies Proactive Interference in LLMs. arXiv 2608.18578 (2026).",
+    "Movva, Loke et al. Does Quantization Erode Grounding? A Faithfulness Audit of On-Device LLM Compression. GroundLM Workshop 2026.",
+    "Song, Wang, Li et al. Demystifying the Roles of LLM Layers in Retrieval, Knowledge, and Reasoning. arXiv 2510.02091 (2025).",
+    "Li, Xu, Yin et al. SliMOO: Interpretable Multi-Objective Evolutionary Search for LLM Depth Pruning. arXiv 2610.27812 (2026).",
+    "Ding, Tong, Duan et al. Pruning as a Cooperative Game: Surrogate-Assisted Layer Contribution Estimation for LLMs. ICLR 2026 (arXiv 2602.07804).",
+    "Men, Xu, Zhang et al. ShortGPT: Layers in LLMs are More Redundant Than You Expect (Block Influence). arXiv 2403.03853 (2024).",
+    "Sun et al. A Simple and Effective Pruning Approach for LLMs (Wanda). ICLR 2024.",
+    "Lin et al. AWQ: Activation-aware Weight Quantization. MLSys 2024.   Dettmers et al. QLoRA (NF4). NeurIPS 2023.",
+  ];
+  text(s, refs.map((r, i) => ({ text: r, options: i < refs.length - 1 ? { breakLine: true } : {} })), { x: 0.6, y: 1.5, w: 12.1, h: 4.9, fontSize: 12.5, color: "333333", paraSpaceAfter: 5, valign: "top" });
+  caption(s, "arXiv API와 ACL Anthology에서 제목·저자 확인(2026-12-08). 초안에 있던 'Sememe (COLM 2026)'는 찾지 못해 뺐다.", 6.45);
 }
 
 (async () => {
