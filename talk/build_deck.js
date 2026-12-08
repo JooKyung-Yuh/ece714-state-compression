@@ -186,7 +186,7 @@ sec("Task and metrics");
   table(s, [
     ["", "구성"],
     ["모델", "Qwen3-8B (36 blocks) · Qwen3-14B (40) · Qwen2.5-7B (28) · Granite-3.3-8B (40) · Hermes-2-Pro-Mistral-7B"],
-    ["데이터", "pilot 4 유형 (지도 작성) / held-out 12 유형: 8B 1,024 시나리오, 다른 모델 256, 두 번째 seed 256"],
+    ["데이터", "pilot 4 유형 (지도 작성) / held-out 16 유형: 8B 1,024 시나리오, 다른 모델 256, 두 번째 seed 256"],
     ["지표", "error rate (생성, Qwen만), margin (forced prefix, 모든 모델), WikiText NLL"],
     ["사전 등록", "예측과 성공 조건을 실행 전에 docs/LOG.md에 기록: R1–R6, G1, Granite 블록 대조 (부록 A3)"],
   ], { y: 3.5, colW: [1.8, 10.3], fontSize: 13.5 });
@@ -327,7 +327,7 @@ sec("Appendix");
     ["margin m", "forced prefix에서 log P(V) − log P(S). 값의 모든 토큰과 닫는 따옴표 포함"],
     ["Δplacement", "½[(drop_far − drop_near) + (drop_far+stale − drop_near+stale)], drop = 원본 m − 압축 m"],
     ["BI-k / Map-k", "layer pruning k블록. BI: 입력·출력 유사도, Map: pilot에서 잰 far margin 손실로 고름"],
-    ["pilot / held-out", "지도 작성용 4개 대화 유형 / 평가용 12개 유형 (겹치지 않음)"],
+    ["pilot / held-out", "지도 작성용 4개 대화 유형 / 평가용 16개 유형 (겹치지 않음)"],
     ["CI", "scenario bootstrap 2,000회, 대화 유형별 층화, 95% percentile"],
   ], { colW: [2.4, 9.7], fontSize: 12.5 });
 }
