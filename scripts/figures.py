@@ -118,6 +118,19 @@ def fig_probes():
     save(fig, "f3_probes")
 
 
+def fig_lens_models(lens):
+    """Orig logit-lens margin (near, no conflict) against relative depth, three Qwen models."""
+    fig, ax = plt.subplots(figsize=(6.8, 3.6))
+    for (m, v), col in zip(lens.items(), (BLUE, ORANGE, AQUA)):
+        y = v["d0o0"]
+        ax.plot([i / (len(y) - 1) for i in range(len(y))], y, color=col, label=f"{m} ({len(y)} layers read)")
+    ax.axhline(0, color="k", lw=0.6)
+    ax.set_xlabel("relative depth (layer read / last layer)")
+    ax.set_ylabel("log P(valid) - log P(earlier)")
+    ax.legend(frameon=False, fontsize=9)
+    save(fig, "f13_lens_models")
+
+
 def fig_lens(mech):
     """Logit-lens margin by layer: near/no conflict vs far/conflict."""
     fig, ax = plt.subplots(figsize=(6.8, 3.6))
@@ -301,6 +314,7 @@ if __name__ == "__main__":
     fig_scatter()
     fig_probes()
     fig_lens(load("mech.json"))
+    fig_lens_models(load("lens_models.json"))
     fig_dose(hold)
     fig_distance()
     fig_sublayer()
