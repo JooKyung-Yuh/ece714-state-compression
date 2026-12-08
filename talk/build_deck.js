@@ -154,31 +154,22 @@ sec("방법");
 {
   const s = slide("길이는 고정하고, 정답 위치와 옛 값의 유무만 바꾼다 (2×2)",
     "실험 설계입니다. 대화 길이는 약 4천 토큰으로 고정합니다. 바꾸는 것은 두 가지입니다. 첫째, 정답 값 V가 대화 끝 가까이 있느냐 멀리 있느냐. 둘째, 같은 슬롯에 옛 값 D가 있느냐, 아니면 다른 슬롯에 비슷한 숫자만 있느냐. 그래서 한 시나리오가 네 칸으로 만들어지고, 네 칸은 문장이 거의 같고 값의 자리만 다릅니다. 이렇게 하면 '멀리 있어서 틀린 것'을 길이나 내용 차이 없이 잴 수 있습니다. 평가 데이터는 16개 대화 유형의 1,024개 시나리오, 칸으로 치면 4,096개입니다.");
-  const gx = 3.3, gy = 1.95, cw = 3.6, ch = 1.45;
-  text(s, "옛 값 D 없음\n(다른 슬롯에 비슷한 숫자)", { x: gx, y: 1.45, w: cw, h: 0.5, fontSize: 13, align: "center", color: "555555" });
-  text(s, "옛 값 D 있음\n(같은 슬롯, 충돌)", { x: gx + cw + 0.15, y: 1.45, w: cw, h: 0.5, fontSize: 13, align: "center", color: "555555" });
-  text(s, "near\nV가 끝 가까이", { x: 0.6, y: gy, w: 2.5, h: ch, fontSize: 15, bold: true, align: "right", valign: "middle", color: HEX.near });
-  text(s, "far\nV가 멀리", { x: 0.6, y: gy + ch + 0.15, w: 2.5, h: ch, fontSize: 15, bold: true, align: "right", valign: "middle", color: HEX.far });
-  const cells = [["d0o0", "… V … [끝]"], ["d0o1", "… D … V … [끝]"], ["d1o0", "V … … … [끝]"], ["d1o1", "D … V … … [끝]"]];
-  cells.forEach((c, i) => {
-    const x = gx + (i % 2) * (cw + 0.15), y = gy + Math.floor(i / 2) * (ch + 0.15);
-    box(s, x, y, cw, ch, i < 2 ? "EAF2FD" : "DCE7F7", c[0] + "\n" + c[1], { text: { fontSize: 15, fontFace: FONT } });
-  });
+  image(s, path.join(TFIG, "c1_timeline.png"), 0.5, 1.4, 9.9, 4.12, "네 칸의 대화 타임라인: V와 D의 위치");
   text(s, "대화 길이 ≈ 4,000 토큰\n네 칸은 값의 자리만 다르다\n\n평가: 16개 유형\n1,024 시나리오 × 4칸\n\n층 지도용 pilot: 다른 4개 유형", { x: 10.85, y: 1.95, w: 2.2, h: 3.0, fontSize: 13, color: "333333" });
-  takeaway(s, "far 칸에서만 더 틀리면, 그것은 길이나 내용이 아니라 위치 때문이다", 5.4);
+  takeaway(s, "far 칸에서만 더 틀리면, 그것은 길이나 내용이 아니라 위치 때문이다", 5.7);
 }
 {
   const s = slide("오류율 대신 margin으로, 맞고 틀림 아래의 확신까지 잰다",
     "지표는 두 가지입니다. 하나는 실제로 생성한 호출이 틀린 비율, 오류율입니다. 다른 하나가 margin입니다. 호출의 앞부분을 강제로 넣어 두고, 인자 자리에 정답 값 V가 나올 로그 확률과 옛 값 D가 나올 로그 확률의 차이를 잽니다. 값이 여러 토큰이면 토큰 로그 확률을 다 더하고, 닫는 따옴표까지 포함합니다. margin이 양수면 정답 쪽, 음수면 옛 값 쪽으로 기운 겁니다. 오류율은 0과 1로만 바뀌어서 문턱 근처의 변화만 보이는데, margin은 아직 맞히고 있지만 확신이 줄어든 것까지 보입니다. 그리고 생성 형식과 무관해서, 호출 형식이 다른 모델도 잴 수 있습니다.");
   box(s, 1.2, 1.75, 10.9, 1.25, "F3F5F9", "m  =  log P( V | 대화, 강제 접두 )  −  log P( D | 대화, 강제 접두 )", { color: HEX.navy, text: { fontSize: 26, bold: true } });
   text(s, '강제 접두:  <tool_call>{"name": "cancel_order", "arguments": {"order_id": "', { x: 1.2, y: 3.15, w: 10.9, h: 0.45, fontSize: 14, fontFace: "Courier New", color: "555555", align: "center" });
+  image(s, path.join(TFIG, "c2_margin.png"), 0.9, 3.65, 5.9, 2.75, "margin 개념도: 원본과 압축 후의 V, D 로그 확률");
   const pts = [["m > 0", "정답 값 쪽으로 기움", HEX.far], ["m 감소", "아직 맞혀도 확신이 줄어듦", HEX.hi], ["형식 무관", "호출 형식이 달라도 잴 수 있음", HEX.green]];
   pts.forEach((p, i) => {
-    const x = 1.2 + i * 3.7;
-    text(s, p[0], { x, y: 3.85, w: 3.4, h: 0.55, fontSize: 22, bold: true, color: p[2], align: "center" });
-    text(s, p[1], { x, y: 4.4, w: 3.4, h: 0.6, fontSize: 15, color: "333333", align: "center" });
+    text(s, p[0], { x: 7.3, y: 3.8 + i * 0.85, w: 1.9, h: 0.6, fontSize: 20, bold: true, color: p[2], valign: "middle" });
+    text(s, p[1], { x: 9.25, y: 3.8 + i * 0.85, w: 3.5, h: 0.6, fontSize: 15, color: "333333", valign: "middle" });
   });
-  caption(s, "V·D가 여러 토큰이면 토큰 로그 확률의 합(닫는 따옴표 포함). 오류율: 샘플 4개 + greedy로 생성한 호출의 값이 틀린 비율.", 5.5);
+  caption(s, "V·D가 여러 토큰이면 토큰 로그 확률의 합(닫는 따옴표 포함). 오류율: 샘플 4개 + greedy로 생성한 호출의 값이 틀린 비율. 왼쪽 그림은 개념도.", 6.5);
 }
 {
   const s = slide("Δplacement = far 손상 − near 손상, 그리고 near·far를 따로 본다",
@@ -219,6 +210,12 @@ sec("실험");
     text(s, g[1], { x: x + 0.2, y: 2.45, w: 3.4, h: 2.4, fontSize: 15, color: "1C2333", valign: "middle" });
   });
   takeaway(s, "사전 예측 6개(R1–R6): 맞음 R2b·R3·R4·R6 / 틀림 R1·R2a·R5 — 틀린 것도 그대로 보고한다", 5.3);
+}
+{
+  const s = slide("세 압축은 모델의 다른 곳을 줄인다: 블록 전체, 개별 가중치, 정밀도",
+    "압축 방법을 그림으로 보겠습니다. 층 제거는 transformer 블록 하나를 통째로 뺍니다. 어느 블록을 뺄지는 두 가지로 골랐습니다. 기존 방법 BI는 블록의 입력과 출력이 가장 비슷한, 즉 하는 일이 적어 보이는 블록을 고릅니다. 위치 손상 지도는 pilot에서 블록을 하나씩 빼 보고 먼 값 margin이 가장 많이 준 블록을 고릅니다. Wanda는 블록은 그대로 두고, 가중치 크기와 그 가중치로 들어오는 입력 크기를 곱한 점수가 작은 절반을 0으로 만듭니다. 양자화는 아무것도 지우지 않고 모든 가중치를 16단계로 반올림합니다. 결과를 미리 말씀드리면, 무언가를 지우는 앞의 두 방법에서만 위치 손상이 나왔습니다.");
+  image(s, path.join(TFIG, "c3_methods.png"), 0.6, 1.5, 12.1, 3.85, "층 제거, Wanda, 양자화 개념도");
+  takeaway(s, "지우는 압축(층 제거, Wanda)에서만 위치 손상이 나오고, 정밀도만 줄이는 양자화에서는 나오지 않았다", 5.7);
 }
 
 // =====================================================================
