@@ -1156,3 +1156,30 @@ Re-measurements queued now (all post hoc with respect to the original analyses; 
   wanda50, **fails for sim1**: removing block 20 also loses more margin when S sits ~1,000 rather than ~250 tokens
   before V. The placement contrast is still about twice the gap contrast. So for sim1 the S–V distance is a second
   factor, not the whole story; for map2 and wanda50 the effect follows V's distance only.
+
+### Audit result 2: position-binned WikiText NLL (runs/analysis/pos_nll_{8b,14b,granite}.json, 23:53 KST)
+- 40 chunks of 4,096 tokens, mean NLL per 1,024-token bin; increase = compressed − orig; ratio = last bin / first bin
+  increase (chunk bootstrap 95% CI).
+
+  | model | increase per bin (0-1k, 1-2k, 2-3k, 3-4k) | last/first | mean |
+  |---|---|---|---|
+  | 8B sim1 | .019 .019 .020 .025 | 1.31 [0.85, 2.13] | +0.021 |
+  | 8B map1 | .059 .052 .036 .039 | 0.67 | +0.046 |
+  | 8B map2 | .109 .094 .082 .084 | 0.77 | +0.092 |
+  | 8B wanda30 | .020 .023 .022 .018 | 0.87 [0.53, 1.42] | +0.021 |
+  | 8B wanda50 | .251 .230 .204 .203 | 0.81 | +0.222 |
+  | 14B map1 | .039 .019 .016 .017 | 0.42 | +0.023 |
+  | 14B map2 | .093 .073 .063 .065 | 0.70 | +0.073 |
+  | Granite relmap1 | .400 .416 .453 .466 | 1.16 [1.03, 1.30] | +0.434 |
+
+- Prediction rule: no model has last/first > 1.5, so the result is "the damage does not show as position-dependent
+  LM loss on plain text". This also gives the missing 14B map NLL (+0.023, +0.073 on this 4,096-token protocol;
+  not the same protocol as the earlier wiki NLL numbers).
+
+### Audit result 1 (partial): value-only margin on hold (01:20 KST 12/9; scripts/audit_vonly.py)
+- Qwen3-8B orig value-only mean near 21.97, far 14.33. sim1 near −34% far −66%, Δplace +2.04 [cluster +0.87, +3.17];
+  sim4 −48% / −101%, +3.78 [+2.05, +5.47]; map1 +4% / −20%, +3.75 [+2.80, +4.71].
+- Granite orig near 4.20, far 3.02. sim1 −1% / −2%, +0.02; relmap1 −5% / −89%, +2.48 [+1.95, +3.02];
+  blk2 −21% / −107%, +2.34; blk4 +17% / −50%, +2.22.
+- So far the prediction (CI above 0, far loses more in % than near) holds for every damage model run. 14B map1/map2
+  failed with CUDA OOM at --gpu-mem 0.85 on bai-a6000; rerun at 0.75 with expandable segments (with 14B orig).
