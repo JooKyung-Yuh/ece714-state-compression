@@ -15,6 +15,7 @@ import torch
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 from transformers import AutoModelForCausalLM, AutoTokenizer  # noqa: E402
 
+from sc.formats import FORCED  # noqa: E402
 from sc.generator import render_ids  # noqa: E402
 
 ap = argparse.ArgumentParser()
@@ -22,6 +23,7 @@ ap.add_argument("--model", required=True)
 ap.add_argument("--data", required=True)
 ap.add_argument("--configs", required=True)   # e.g. "none,0,1,2" or "18+20+31+32"
 ap.add_argument("--out", required=True)
+ap.add_argument("--call-format", default="hermes", choices=sorted(FORCED))
 a = ap.parse_args()
 
 tok = AutoTokenizer.from_pretrained(a.model)
@@ -34,7 +36,7 @@ n_full = len(all_layers)
 def seq(rec, value):
     """Token ids and scored range, same construction as run_margin.py."""
     base = render_ids(tok, rec["messages"], rec["tools"])
-    forced = '<tool_call>\n{"name": "%s", "arguments": {"%s": "' % (rec["expected"]["name"], rec["target_arg"])
+    forced = FORCED[a.call_format] % (rec["expected"]["name"], rec["target_arg"])
     pre = tok.encode(forced, add_special_tokens=False)
     full = tok.encode(forced + value + '"', add_special_tokens=False)
     p = 0
@@ -48,7 +50,8 @@ def logprob(ids, start):
     """Sum of log P(ids[t] | ids[:t]) for t >= start."""
     x = torch.tensor([ids], device="cuda:0")
     h = model.model(input_ids=x, use_cache=False).last_hidden_state[0, start - 1:-1]   # positions predicting t
-    lp = torch.log_softmax(model.lm_head(h).float(), dim=-1)
+    logits = model.lm_head(h).float() / getattr(model.config, "logits_scaling", 1.0)   # Granite divides logits
+    lp = torch.log_softmax(logits, dim=-1)
     tgt = x[0, start:]
     return lp.gather(1, tgt[:, None]).sum().item()
 

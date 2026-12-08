@@ -986,3 +986,26 @@ All three are post hoc. Expectations written before any result came back.
    Llama .551/.391/.648/.441 (near chance). So Granite and Hermes-2-Pro can be scored by margin even though their
    generated calls fail our format. Queued: BI 1-block removal (score_layers + prune --method sim --k 1) and Wanda 50%
    on both, margin + NLL. Prediction (from the Qwen results): far margin falls more than near for both methods.
+
+## 2026-12-08 ~12:55 KST — Granite layer map and pre-registration (G1), other-family gate
+
+Code: `scripts/layer_sweep.py` gains `--call-format` (forced prefix from `sc.formats.FORCED`) and divides logits by
+`config.logits_scaling` (Granite scales logits in its own forward; Qwen has no such field, so Qwen results are unchanged).
+Queued: single-block removal sweep on Granite-3.3-8B (40 blocks + none), pilot.jsonl (64 scenarios x 4 cells,
+disjoint from hold256), `--call-format granite`.
+
+**Margin-only gate for other families (written now; orig numbers were already seen, see entry above).**
+A model is evaluable by margin if, on orig hold256, both near cells have P(m>0) >= .85 and the mean near margin is
+>= 2 nats and larger than the mean far margin. Granite: .953/.934, near 3.61 > far 2.59 -> passes.
+Hermes-2-Pro: .867/.891, near 5.20 > far 2.03 -> passes, but only just (far cells .699/.586), so its results
+are reported as weaker evidence. Llama-3.1-8B: .551/.391 -> fails. Generated-call error rates stay "not evaluable"
+for Granite and Hermes-2-Pro; only margin results are claimed.
+
+**G1 (pre-registered, before the sweep returns).**
+- Map rule: relmap1 = the block among 1-38 (first and last excluded, as 1-34 of 36 on 8B) with the largest relative
+  far-near loss on pilot ((1 - far'/far) - (1 - near'/near), near/far = mean of the two cells each).
+- Prediction on hold256: relmap1 removal gives far relative margin loss >= 40%, relative far-near >= +0.20, and
+  margin Δplacement 95% CI above 0.
+- Against BI (granite_sim1, already queued): relmap1 relative far-near > sim1's. If BI picks the same block,
+  report overlap (as on 8B) and no comparison.
+- If the relmap1 removal drops near by more than 50% too, the prediction counts as failed (not position-specific).
