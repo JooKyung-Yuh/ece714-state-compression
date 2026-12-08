@@ -415,13 +415,15 @@ Hermes-2-Pro의 채팅 템플릿은 도구 목록과 대화를 올바르게 넣�
 
 ## 9. 관련 연구에서의 위치
 
-- 압축 후 정확도는 비슷해도 출력이 뒤집히는 문턱 효과는 양자화에서 이미 보고됐다(Accuracy is Not All You Need, 2407.09141; Wu et al., 2608.06564). 우리의 추가는 층 제거와 Wanda에서 선형 마진 사상으로도 남는 **위치별** 잔차다.
-- 옛 값과 현재 값의 경쟁은 압축 없이 CICM(2609.38866)이 다뤘다. 마진 지표의 선행 연구로 인용한다.
-- 층 역할 지도: Demystifying the Roles of LLM Layers(2510.02091), Sememe(COLM 2026).
-- 압축 방법마다 실패 양상이 다르다는 보고: GroundLM(2026).
-- Compress and Forget(2608.18578)은 갱신 횟수 축을 다룬다. 우리는 갱신 1회와 위치 축이다. 갱신 횟수 축은 하지 못했다.
+(2026-12-08 낮에 arXiv API와 ACL Anthology에서 제목·저자를 확인했다. 본문 내용은 초록 기준이다.)
 
-(참고문헌 제목과 인용 문장은 12/8 낮에 원문으로 다시 확인한다.)
+- 압축 후 정확도는 비슷해도 결정이 뒤집힌다: Dutta et al., Accuracy is Not All You Need (arXiv 2407.09141); Wu et al., Which Decisions Low-Bit Quantization Breaks, and How to Predict Them (arXiv 2608.06564). 우리의 선형 margin 사상 m′ ≈ c·m + b는 Wu et al.이 양자화에서 쓴 관계를 가져온 것이다. 우리의 추가는 층 제거와 Wanda에서 이 사상으로도 남는 **위치별** 잔차다.
+- 옛 값과 현재 값의 경쟁: Guo et al., When Context Changes: Understanding Update Failures in LLMs (CICM, arXiv 2609.38866)이 압축 없이 다뤘고, 옛 값 오류의 원인으로 attention drift를 든다. 마진 지표의 선행 연구로 인용한다.
+- 양자화와 간섭: Shahrabi-Farahani & Rahmati, Compress and Forget (arXiv 2608.18578)은 bitsandbytes INT4/NF4가 여러 번 덮어쓴 값의 간섭(proactive interference)을 키운다고 보고한다. 단, 효과는 단어형 방해 값에서만 나타나고 숫자형 대조에서는 부호가 뒤집힌다. 우리 과제는 숫자 슬롯이고 NF4에서 위치 손상이 없었으므로 이와 어긋나지 않는다. 갱신 횟수 축은 우리가 하지 못했다.
+- 양자화가 늘리는 오류의 종류: Movva et al., Does Quantization Erode Grounding? (GroundLM Workshop 2026)은 양자화가 원래 답(맥락과 어긋나는 답)을 늘리지 않고 엉뚱한 답을 늘린다고 보고한다. 우리 AWQ의 추가 오류가 옛 값이 아니라 되묻기였던 것과 같은 방향이다.
+- 층 역할 지도: Song et al., Demystifying the Roles of LLM Layers in Retrieval, Knowledge, and Reasoning (arXiv 2510.02091); 깊이 가지치기 탐색 SliMOO (arXiv 2610.27812).
+- 층 제거의 비가산성: Ding et al., Pruning as a Cooperative Game (ICLR 2026, arXiv 2602.07804).
+- 초안에 있던 "Sememe (COLM 2026)"는 검색으로 찾지 못해 인용에서 뺐다(출처였던 novelty check 문서도 이 세션에서 열지 못했다).
 
 ---
 

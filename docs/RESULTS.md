@@ -175,12 +175,13 @@ Reviewer 2 관점의 그림별·방법별 점검은 `docs/REVIEW2.md`.
 5. 거리 곡선: 3,000 토큰 이상 구간은 V와 D가 붙어 간격이 섞인다.
 6. Wanda 위치 손상은 Qwen3-8B에서만 강하다.
 7. 원본 lens에서 near 마진이 22–28번 층에서 음수로 갔다가 뒤집히는 현상은 설명하지 못했다.
-8. 새 베이스라인(SparseGPT, GPTQ, Sememe)은 일정상 못 했다.
+8. 새 베이스라인(SparseGPT, GPTQ)은 일정상 못 했다.
 9. 일부 채점 규칙(Llama·Hermes 첫 호출만 인정)은 결과를 본 뒤 정했다. 원래 채점 결과도 보관했다.
 
-## 9. 선행 연구와의 위치 (참고문헌 확인 12/8)
+## 9. 선행 연구와의 위치 (12/8 낮 원문 확인, 상세는 PAPER_DRAFT 9절)
 
-- 문턱 효과: 양자화에서 이미 보고됨 (Wu et al. 2608.06564, Accuracy is Not All You Need 2407.09141 등). 우리 기여는 층 제거와 Wanda에서 선형 마진 사상 밖의 위치 잔차.
-- 옛 값 대 현재 값 경쟁: CICM (2609.38866)이 압축 없이 다룸. 마진 지표의 선행으로 인용.
-- 층 지도: Demystifying the Roles of LLM Layers (2510.02091), Sememe (COLM 2026), SliMOO (2610.27812).
-- 압축 방법마다 실패 양상이 다름: GroundLM 2026 (AWQ 되묻기 결과와 같이).
+- 결정 뒤집힘과 m′ ≈ c·m + b: Dutta et al. 2407.09141, Wu et al. 2608.06564 (선형 사상은 Wu et al.의 것).
+- 옛 값 대 현재 값: CICM (Guo et al. 2609.38866). 양자화와 간섭: Compress and Forget 2608.18578 (단어형에서만, 숫자형은 반대).
+- 양자화는 엉뚱한 답을 늘림: Movva et al., GroundLM Workshop 2026 (AWQ 되묻기와 같은 방향).
+- 층 지도: 2510.02091, SliMOO 2610.27812. 비가산성: Pruning as a Cooperative Game (ICLR 2026).
+- Sememe (COLM 2026)는 찾지 못해 뺐다.
