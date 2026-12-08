@@ -94,22 +94,22 @@ sec("Introduction");
 }
 {
   const s = slide("에이전트는 대화 앞쪽에서 들은 값을 나중에 그대로 다시 써야 한다",
-    "먼저 상황 하나를 보겠습니다. 고객지원 에이전트입니다. 손님이 주문 번호를 말하고, 곧바로 정정합니다. 그 뒤로 2천 토큰쯤 다른 이야기가 오가고, 마지막에 '그 주문 취소해 주세요'라고 합니다. 모델은 도구 호출에 정정된 번호 489340을 넣어야 합니다. 이 지금 써야 하는 값을 valid value, 예전 값을 stale value라고 부르겠습니다. 질문은 간단합니다. 압축한 모델은 valid value가 멀리 있을 때 더 많이 틀리는가.");
-  const line = (t, o = {}) => ({ text: t, options: Object.assign({ breakLine: true }, o) });
+    "먼저 상황 하나를 보겠습니다. 고객지원 에이전트입니다. 손님이 주문 번호를 말하고, 곧바로 정정합니다. 그 뒤로 2천 토큰쯤 다른 이야기가 오가고, 마지막에 '그 주문 취소해 주세요'라고 합니다. 모델은 도구 호출에 정정된 번호 489340을 넣어야 합니다. 이 지금 써야 하는 값을 valid value, 예전 값을 stale value라고 부르겠습니다. 질문은 간단합니다. 압축한 모델은 valid value가 멀리 있을 때 더 많이 틀리는가. 이 예시는 실험 데이터의 형식을 줄인 것이고, 실제 대화는 약 4,090 토큰, 16개 대화 유형입니다.");
+  const L = (t, o = {}) => ({ text: t, options: Object.assign({}, o) });
+  const BR = { breakLine: true };
   text(s, [
-    line("user:  Hi, I have a question about order 439840.", { color: RED }),
-    line("user:  Sorry, the order number is 489340.", { color: BLUE }),
-    line("   … other requests and small talk (≈2,000 tokens) …", { color: MUTE, italic: true }),
-    line("user:  Please cancel that order."),
-    { text: 'call:  cancel_order(order_id="489340")', options: { bold: true, color: BLUE } },
-  ], { x: 0.8, y: 1.75, w: 7.8, h: 3.4, fontFace: "Courier New", fontSize: 16, paraSpaceAfter: 14 });
+    L("user:  Hi, I have a question about order "), L("439840", { bold: true, color: RED }), L(".", BR),
+    L("user:  Sorry, the order number is "), L("489340", { bold: true, color: BLUE }), L(".", BR),
+    L("   … other requests (≈2,000 tokens) …", Object.assign({ color: MUTE, italic: true }, BR)),
+    L("user:  Please cancel that order.", BR),
+    L('call:  cancel_order(order_id="', { bold: true }), L("489340", { bold: true, color: BLUE }), L('")', { bold: true }),
+  ], { x: 0.6, y: 1.9, w: 8.4, h: 4.2, fontFace: "Courier New", fontSize: 20, paraSpaceAfter: 20 });
   text(s, [
-    { text: "valid value  ", options: { bold: true, color: BLUE } }, { text: "489340: 지금 써야 하는 값", options: { breakLine: true } },
-    { text: "stale value  ", options: { bold: true, color: RED } }, { text: "439840: 같은 slot의 예전 값", options: { breakLine: true } },
+    { text: "489340", options: { bold: true, color: BLUE, fontSize: 24, breakLine: true } }, { text: "valid value", options: { bold: true, color: BLUE, breakLine: true } },
     { text: " ", options: { breakLine: true } },
-    { text: "질문: 압축 모델은 valid value가 멀리 있을 때 더 많이 틀리는가?", options: { bold: true } },
-  ], { x: 8.9, y: 1.9, w: 3.8, h: 3.6, fontSize: 18, paraSpaceAfter: 6 });
-  caption(s, "예시는 실험 데이터의 형식을 줄인 것이다. 실제 대화는 약 4,090 토큰, 16개 대화 유형.");
+    { text: "439840", options: { bold: true, color: RED, fontSize: 24, breakLine: true } }, { text: "stale value", options: { bold: true, color: RED, breakLine: true } },
+  ], { x: 9.4, y: 1.9, w: 3.4, h: 2.8, fontSize: 20 });
+  text(s, "질문: 압축 모델은 valid value가 멀리 있을 때 더 많이 틀리는가?", { x: 0.6, y: 6.0, w: 12.1, h: 0.5, fontSize: 21, bold: true });
 }
 {
   const s = slide("Perplexity와 기존 벤치마크로는 '멀어서 틀렸다'를 떼어 낼 수 없다",
@@ -119,43 +119,43 @@ sec("Introduction");
   const head = ["", "무엇을 재나", "valid value의 위치"].map((t) => cell(t, { bold: true, color: MUTE, fontSize: 16, border: thick }));
   const rows = [["압축 논문의 평가", "WikiText perplexity, 짧은 문제", "다루지 않음"], ["긴 대화 벤치마크", "긴 대화 전체의 정확도", "위치·충돌·길이가 함께 바뀜"]].map((r) => [cell(r[0], { bold: true }), cell(r[1]), cell(r[2])]);
   const ours = ["이 연구", "같은 길이, 위치와 충돌만 바꿈", "위치 효과만 분리"].map((t) => cell(t, { bold: true, color: BLUE, fill: { color: "EEF4FA" }, border: thick }));
-  s.addTable([head, ...rows, ours], { x: 0.6, y: 1.7, w: 12.1, colW: [3.2, 5.0, 3.9], rowH: [0.55, 0.85, 0.85, 0.85], fontFace: FONT, fontSize: 20, color: INK, margin: [0, 0.12, 0, 0.12], valign: "middle" });
+  s.addTable([head, ...rows, ours], { x: 0.6, y: 1.7, w: 12.1, colW: [3.2, 5.0, 3.9], rowH: [0.6, 1.0, 1.0, 1.0], fontFace: FONT, fontSize: 20, color: INK, margin: [0, 0.12, 0, 0.12], valign: "middle" });
   [["RQ1", "먼 값을 더 잊는가?"], ["RQ2", "NLL로 설명되는가?"], ["RQ3", "무엇이 손상을 정하는가?"]].forEach(([k, q], i) => {
-    text(s, [{ text: k + "  ", options: { bold: true, color: BLUE } }, { text: q, options: {} }], { x: 0.6 + i * 4.1, y: 5.3, w: 4.0, h: 0.5, fontSize: 21 });
+    text(s, [{ text: k + "  ", options: { bold: true, color: BLUE } }, { text: q, options: {} }], { x: 0.6 + i * 4.1, y: 5.75, w: 4.0, h: 0.6, fontSize: 23 });
   });
 }
 {
   const s = slide("핵심 결과: pruning은 far margin을 near의 두 배 넘게 깎는다",
     "결과부터 보여 드리겠습니다. 가로축은 압축 방법이고, 세로축은 원본 대비 모델 확신, margin이 몇 퍼센트 변했는지입니다. 빈 원이 valid value가 가까울 때, 채운 원이 멀 때입니다. 아래로 갈수록 나쁩니다. 블록 하나를 빼면 near는 30% 줄지만 far는 60% 줄어듭니다. Wanda 50%도 16% 대 59%입니다. 반면 4-bit quantization인 AWQ와 NF4는 오히려 조금 오릅니다. 그리고 각 이름 아래 숫자가 NLL 증가인데, 블록 하나 제거는 0.02밖에 안 됩니다. 이 그림이 오늘의 핵심이고, 나머지는 이 그림을 믿어도 되는지 확인하는 과정입니다.");
-  fig(s, P("p01w_teaser.png"), "Qwen3-8B near/far margin change by compression method", { y: 1.45, h: 4.8 });
-  caption(s, "Qwen3-8B, held-out 1,024 scenarios. BI-1: BI로 고른 블록 1개 제거, Map-2: sensitivity map으로 고른 블록 2개 제거. 구간은 scenario bootstrap 95% CI.");
+  fig(s, P("p01w_teaser.png"), "Qwen3-8B near/far margin change by compression method", { y: 1.4, h: 5.0 });
+  caption(s, "Qwen3-8B, held-out 1,024 scenarios. BI-1: BI로 고른 블록 1개, Map-2: sensitivity map으로 고른 블록 2개 제거.", 6.5);
 }
 sec("Method");
 {
   const s = slide("설계: 길이는 고정하고 valid value의 위치와 stale value의 유무만 바꾼다",
     "어떻게 쟀는지 보겠습니다. 막대 하나가 약 4,090 토큰짜리 대화 하나이고, 오른쪽 끝이 도구 호출입니다. 대화 길이는 네 줄 모두 같습니다. 바뀌는 것은 두 가지입니다. 파란 valid value가 호출 바로 앞, 약 130 토큰에 있으면 near, 약 2,050 토큰에 있으면 far입니다. 그리고 빨간 stale value가 있느냐 없느냐입니다. stale value는 항상 대화 첫머리에 고정이고 움직이는 건 valid value뿐입니다. 문장은 네 줄이 같고 값의 자리만 다릅니다. 정확히는 near가 호출 93–158 토큰 앞, far가 2,015–2,080 토큰 앞입니다. 따옴표 포함 margin 기준으로, S–V 간격만 바꾼 대조에서 BI-4의 압축×간격 효과는 −0.003 [−0.040, +0.036]으로 0 근처였습니다.");
-  fig(s, P("k1_design.png"), "2x2 design: near/far x with/without stale value", { y: 1.45, h: 4.9 });
-  caption(s, "near: V가 호출 약 130 토큰 앞 · far: 약 2,050 토큰 앞. S는 첫 교환에 고정.", 6.45);
+  fig(s, P("k1_design.png"), "2x2 design: near/far x with/without stale value", { y: 1.4, h: 5.0 });
+  caption(s, "near: V가 호출 약 130 토큰 앞 · far: 약 2,050 토큰 앞. S는 첫 교환에 고정.", 6.5);
 }
 {
   const s = slide("지표: margin은 맞고 틀림 아래의 확신까지 잰다",
     "무엇을 재는지입니다. 하나는 실제로 생성한 호출이 틀린 비율, error rate입니다. 더 민감한 지표가 margin입니다. 호출 앞부분을 넣어 두고, 그 자리에 valid value가 올 로그 확률에서 stale value가 올 로그 확률을 뺍니다. 왼쪽 그림처럼 원본은 차이가 크고, 압축 모델은 차이가 줄어듭니다. 아직 맞히고 있어도 확신이 줄어든 것까지 보입니다. 그림의 숫자는 예시입니다. prefix는 호출의 앞부분, 예를 들어 cancel_order(order_id=\" 까지입니다. stale value가 없는 cell에서는 S 자리에 distractor 숫자를 씁니다. error rate는 생성한 호출의 인자가 틀린 비율입니다.");
-  fig(s, P("k2_margin.png"), "illustration of the margin", { x: 0.4, y: 1.5, w: 7.2, h: 4.8 });
-  eq(s, "eq_margin", 7.8, 2.4, "m = log P(V | prefix) - log P(S | prefix)", 0.95);
-  text(s, "m > 0이면 valid value 쪽으로 기운다", { x: 7.8, y: 3.5, w: 4.5, h: 1.0, fontSize: 21, bold: true });
-  caption(s, "왼쪽 그림의 숫자는 예시이며 측정값이 아니다.", 6.45);
+  fig(s, P("k2_margin.png"), "illustration of the margin", { x: 0.4, y: 1.6, w: 7.2, h: 5.0 });
+  eq(s, "eq_margin", 7.8, 2.9, "m = log P(V | prefix) - log P(S | prefix)", 0.95);
+  text(s, "m > 0이면 valid value 쪽으로 기운다", { x: 7.8, y: 4.0, w: 4.5, h: 1.0, fontSize: 21, bold: true });
+  caption(s, "왼쪽 그림의 숫자는 예시이며 측정값이 아니다.", 6.6);
 }
 {
   const s = slide("Δplacement > 0이면 먼 값을 더 많이 잊은 것이다",
     "이제 기호를 하나 도입합니다. 압축 전후로 margin이 얼마나 줄었는지를 drop이라고 하고, far에서 줄어든 양에서 near에서 줄어든 양을 뺀 것이 Δplacement입니다. 양수면 먼 값을 더 많이 잊은 것입니다. 함정이 하나 있는데, near가 오르기만 해도 양수가 됩니다. AWQ가 그랬습니다. 그래서 저는 항상 near와 far 변화율을 같이 보여 드립니다. 변화율은 압축 후 near 평균 margin에서 원본 near 평균을 뺀 뒤 원본으로 나눈 값이고, far도 같습니다. 신뢰구간은 scenario bootstrap 2,000회, 대화 유형별 층화이고, 유형 자체를 다시 뽑는 cluster CI는 견고성 장에서 보여 드립니다.");
-  eq(s, "eq_dplace", 0.9, 1.75, "Delta placement = 1/2 [(drop far - drop near) + (drop far+stale - drop near+stale)]");
-  const box = (x, w, t, fill, col) => s.addText(t, { shape: pres.shapes.ROUNDED_RECTANGLE, rectRadius: 0.1, x, y: 3.2, w, h: 1.3, fill: { color: fill }, line: { color: fill }, fontFace: FONT, fontSize: 20, bold: true, color: col, align: "center", valign: "middle" });
+  eq(s, "eq_dplace", 0.9, 2.0, "Delta placement = 1/2 [(drop far - drop near) + (drop far+stale - drop near+stale)]");
+  const box = (x, w, t, fill, col) => s.addText(t, { shape: pres.shapes.ROUNDED_RECTANGLE, rectRadius: 0.1, x, y: 3.5, w, h: 1.6, fill: { color: fill }, line: { color: fill }, fontFace: FONT, fontSize: 20, bold: true, color: col, align: "center", valign: "middle" });
   box(0.9, 3.4, "far에서 잃은 margin", "FBE9E9", "A02020");
-  text(s, "−", { x: 4.4, y: 3.45, w: 0.6, h: 0.8, fontSize: 34, align: "center" });
+  text(s, "−", { x: 4.4, y: 3.9, w: 0.6, h: 0.8, fontSize: 34, align: "center" });
   box(5.0, 3.4, "near에서 잃은 margin", "EEEEEE", INK);
-  text(s, "=", { x: 8.5, y: 3.45, w: 0.6, h: 0.8, fontSize: 34, align: "center" });
+  text(s, "=", { x: 8.5, y: 3.9, w: 0.6, h: 0.8, fontSize: 34, align: "center" });
   box(9.1, 3.5, "Δplacement\n> 0: 먼 값을 더 잊음", "EEF4FA", BLUE);
-  text(s, "주의: near가 오르기만 해도 양수가 된다. 그래서 near·far 변화율을 항상 같이 보여 준다.", { x: 0.9, y: 5.1, w: 11.7, h: 0.5, fontSize: 18, color: MUTE });
+  text(s, "주의: near가 오르기만 해도 양수가 된다. 그래서 near·far 변화율을 항상 같이 보여 준다.", { x: 0.9, y: 5.75, w: 11.7, h: 0.5, fontSize: 19, color: MUTE });
 }
 {
   const s = slide("비교한 압축: 블록을 빼거나, 가중치를 0으로 만들거나, 정밀도를 낮춘다",
@@ -167,20 +167,20 @@ sec("Evidence");
 {
   const s = slide("실제 오답도 far에 몰린다: 블록 하나 제거로 far + stale 오답률 9.7% → 39%",
     "이제 증거입니다. 실제 생성 결과입니다. 가로축은 네 가지 대화 조건, 세로축은 틀린 비율이고, 색이 압축 방법입니다. 원본, 검정은 far에서도 10% 정도 틀립니다. 블록 하나를 빼면, 파랑, far와 stale이 함께 있는 칸이 9.7%에서 39%로 뜁니다. 반면 near 두 칸은 모든 모델이 5% 안팎으로 낮습니다. 회색 선 중 맨 아래인 AWQ는 원본과 비슷합니다. 손상이 먼 값에 몰려 있다는 것이 확신이 아니라 실제 오답으로도 보입니다.");
-  fig(s, P("p02w_error_cells.png"), "error rate per cell", { y: 1.45, h: 4.8 });
-  caption(s, "Qwen3-8B, held-out 1,024 scenarios, scenario bootstrap 95% CI.");
+  fig(s, P("p02w_error_cells.png"), "error rate per cell", { y: 1.4, h: 5.0 });
+  caption(s, "Qwen3-8B, held-out 1,024 scenarios, scenario bootstrap 95% CI.", 6.5);
 }
 {
   const s = slide("같은 NLL 손실에서도 far 손실은 열 배 넘게 다르다",
     "그렇다면 그냥 모델이 전반적으로 나빠진 것 아니냐는 질문이 나옵니다. 가로축이 일반 언어 손실인 WikiText NLL 증가, 세로축이 margin 변화입니다. 빈 원 near, 채운 원 far입니다. 왼쪽 아래를 보시면, BI-1과 Wanda 30%는 NLL 증가가 둘 다 0.02로 같습니다. 그런데 far margin은 60% 대 5%로 열 배 넘게 다릅니다. 같은 perplexity 손실 안에서 이 손상은 따로 움직입니다. 그래서 perplexity만 보고 압축 모델을 고르면 놓칩니다.");
-  fig(s, P("p03w_nll.png"), "NLL increase vs margin change", { y: 1.45, h: 4.9 });
-  caption(s, "Qwen3-8B, held-out 1,024 scenarios. 회색: 나머지 압축 (BI-2–4, Map, Wanda 50·60%, AWQ, NF4).", 6.45);
+  fig(s, P("p03w_nll.png"), "NLL increase vs margin change", { y: 1.4, h: 5.0 });
+  caption(s, "Qwen3-8B, held-out 1,024 scenarios. 회색: 나머지 압축 (BI-2–4, Map, Wanda 50·60%, AWQ, NF4).", 6.5);
 }
 {
   const s = slide("다른 모델에서는 민감한 블록(Map)을 뺄 때만 far 손실이 나타난다",
     "이게 Qwen3-8B만의 이야기인지 봤습니다. 가로축은 모델과 뺀 블록 수, 파랑이 기존 BI로 고른 블록, 보라가 Map으로 고른 블록입니다. 빈 원 near, 채운 원 far입니다. Qwen3-14B와 Qwen2.5에서는 BI 블록을 빼도 거의 안 깨지는데, Map으로 고른 블록을 빼면 far만 크게 떨어집니다. 14B는 58%입니다. 다른 계열인 Granite에서도 Map 블록 하나로 far가 89% 줄었습니다. 그러니 정확한 주장은 '압축하면 항상'이 아니라 '민감한 블록을 건드리면'입니다. 8B에서는 BI가 우연히 그 민감한 블록을 골랐습니다. 참고로 8B Map-1은 near가 오히려 8% 올라 위치 대비가 커 보입니다. 그래서 near를 바꾸지 않는 블록 13 제거를 따로 사전 등록했고 far −60%였습니다.");
-  fig(s, P("p09w_map.png"), "BI vs Map in Qwen3-14B and Qwen2.5-7B", { y: 1.45, h: 4.9 });
-  caption(s, "다른 계열 Granite에서도 Map 블록 하나로 far −89% (백업). 8B는 BI가 민감한 블록을 골라 둘 다 깨진다.", 6.45);
+  fig(s, P("p09w_map.png"), "BI vs Map in Qwen3-14B and Qwen2.5-7B", { y: 1.4, h: 5.0 });
+  caption(s, "다른 계열 Granite에서도 Map 블록 하나로 far −89% (백업). 8B는 BI가 민감한 블록을 골라 둘 다 깨진다.", 6.5);
 }
 {
   const s = slide("값 토큰만 재고 유형 단위 CI를 써도 far 손실은 남는다",
@@ -198,8 +198,8 @@ sec("Why");
 {
   const s = slide("관찰: 8B의 차이는 attention에서 난다. 왜 그런지는 아직 모른다",
     "그럼 왜 그런가. 여기까지가 관찰이고 그 뒤는 모른다는 것을 분명히 하겠습니다. Wanda를 attention에만, 또는 MLP에만 걸어 봤습니다. 가로축이 그 세 가지, 세로축은 margin 변화입니다. MLP만 깎으면 세 모델 모두 비슷하게 far가 조금 줍니다. 갈리는 것은 attention입니다. 8B는 attention만 깎아도 NLL은 0.01 오르는데 far가 55% 줄어듭니다. 14B와 2.5는 그렇지 않습니다. 왜 8B의 attention만 이런지는 가중치 수준에서 보지 않았고, 이 분석은 결과를 본 뒤에 한 사후 분석입니다.");
-  fig(s, P("p11_wanda_split.png"), "Wanda all / attention-only / MLP-only", { y: 1.45, h: 4.9 });
-  caption(s, "사후 분석, 한 가지 설정. 8B attention only: ΔNLL +0.01, far −55%.", 6.45);
+  fig(s, P("p11w_wanda.png"), "Wanda all / attention-only / MLP-only", { y: 1.4, h: 5.0 });
+  caption(s, "사후 분석, 한 가지 설정. 8B attention only: ΔNLL +0.01, far −55%.", 6.5);
 }
 sec("Conclusion");
 {

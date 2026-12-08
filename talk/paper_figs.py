@@ -419,7 +419,7 @@ def shade_worse(ax, label="worse", xpos=0.01):
 def fig_teaser_wide():
     """Dumbbell: near (open) -> far (filled) per method, far value labelled in the figure."""
     nll = nll_delta_8b()
-    fig, ax = plt.subplots(figsize=(12.0, 5.0))
+    fig, ax = plt.subplots(figsize=(12.0, 6.0))
     for j, (lab, m) in enumerate(NAMES_8B):
         r, col = near_far_change("hold", m), color_of(lab)
         n, f = r["near"][0], r["far"][0]
@@ -445,7 +445,7 @@ def fig_error_wide():
     """Connected dot plot over the four cells; original and BI-1 emphasised, others grey."""
     cells = ["near", "near + stale", "far", "far + stale"]
     models = [("AWQ 4-bit", "awq"), ("Map-2", "map2"), ("Wanda 50%", "wanda50"), ("original", "orig"), ("BI-1", "sim1")]
-    fig, ax = plt.subplots(figsize=(12.0, 5.0))
+    fig, ax = plt.subplots(figsize=(12.0, 6.0))
     for lab, m in models:
         e = errors("hold", m)
         mat = np.array([[np.mean(e[s][c]) for c in CONDS] for s in e if all(c in e[s] for c in CONDS)])
@@ -481,7 +481,7 @@ def fig_nll_wide():
     pts = [("BI-2", "sim2"), ("BI-3", "sim3"), ("BI-4", "sim4"), ("Map-1", "map1"), ("Map-2", "map2"),
            ("Wanda 50%", "wanda50"), ("Wanda 60%", "wanda60"), ("AWQ", "awq"), ("NF4", "nf4"),
            ("BI-1", "sim1"), ("Wanda 30%", "wanda30")]
-    fig, ax = plt.subplots(figsize=(12.0, 5.0))
+    fig, ax = plt.subplots(figsize=(12.0, 6.0))
     for lab, m in pts:
         r = near_far_change("hold", m)
         key = lab in ("BI-1", "Wanda 30%")
@@ -495,7 +495,8 @@ def fig_nll_wide():
         if key:
             f = r["far"][0]
             ax.annotate(f"{lab}: far " + f"{f:+.0f}%".replace("-", "−") + f"  (ΔNLL {nll[m]:+.2f})", (nll[m], f), xytext=(16, 0),
-                        textcoords="offset points", va="center", fontsize=16, color=col, fontweight="bold")
+                        textcoords="offset points", va="center", fontsize=16, color=col, fontweight="bold",
+                        bbox=dict(boxstyle="round,pad=0.2", fc="white", ec="none", alpha=0.9), zorder=6)
     ax.axhline(0, color="#222222", lw=1.2)
     ax.set_xlabel("WikiText NLL increase over original (nats / token)", fontsize=15)
     ax.set_ylabel("margin change vs. original (%)", fontsize=15)
@@ -509,7 +510,7 @@ def fig_map_wide():
     """BI (grey) vs Map (purple) in the models where BI does not hit the sensitive blocks."""
     groups = [("Qwen3-14B\n2 blocks", "m2_q14", "bi2", "map2"), ("Qwen2.5-7B\n1 block", "m2_q25", "sim1", "hist1"),
               ("Qwen2.5-7B\n2 blocks", "m2_q25", "sim2", "hist2")]
-    fig, ax = plt.subplots(figsize=(12.0, 5.0))
+    fig, ax = plt.subplots(figsize=(12.0, 6.0))
     for j, (g, d, bi, mp) in enumerate(groups):
         for x, m, col, lab in ((j - 0.18, bi, "#9a9a9a", "BI"), (j + 0.18, mp, C_MAP, "Map")):
             r = near_far_change(d, m)
@@ -534,7 +535,37 @@ def fig_map_wide():
     save(fig, "p09w_map.png")
 
 
+def fig_wanda_wide():
+    """Wanda all / attention-only / MLP-only; only Qwen3-8B attention-only is coloured."""
+    models = [("Qwen3-8B", "hold"), ("Qwen3-14B", "m2_q14"), ("Qwen2.5-7B", "m2_q25")]
+    parts = [("all", "wanda50"), ("attention\nonly", "wanda50_attn"), ("MLP\nonly", "wanda50_mlp")]
+    fig, axes = plt.subplots(1, 3, figsize=(12.0, 6.0), sharey=True)
+    for ax, (name, d) in zip(axes, models):
+        for j, (lab, m) in enumerate(parts):
+            r = near_far_change(d, m)
+            key = name == "Qwen3-8B" and m == "wanda50_attn"
+            col = C_WANDA if key else "#a0a0a0"
+            ax.plot([j - 0.14, j + 0.14], [r["near"][0], r["far"][0]], color=col, lw=2.6, alpha=0.6)
+            for k2, dx, face in (("near", -0.14, "white"), ("far", 0.14, col)):
+                e, lo, hi = r[k2]
+                ax.errorbar(j + dx, e, yerr=[[e - lo], [hi - e]], fmt="o", ms=11 if key else 8, mfc=face, mec=col,
+                            mew=2.4 if key else 1.6, color=col, elinewidth=2.4 if key else 1.6, capsize=0)
+            if key:
+                ax.annotate("far " + f"{r['far'][0]:+.0f}%".replace("-", "−"), (j + 0.14, r["far"][0]),
+                            xytext=(12, 0), textcoords="offset points", va="center", fontsize=16, color=col,
+                            fontweight="bold")
+        ax.axhline(0, color="#222222", lw=1.2)
+        ax.set_xticks(range(3), [p[0] for p in parts], fontsize=14)
+        ax.grid(axis="x", visible=False)
+        ax.set_xlim(-0.5, 2.6)
+        ax.set_title(name, fontsize=16)
+        ax.tick_params(axis="y", labelsize=14)
+    axes[0].set_ylabel("margin change vs. original (%)", fontsize=15)
+    near_far_legend(fig, loc="upper center", bbox_to_anchor=(0.5, 0.0), fontsize=14)
+    save(fig, "p11w_wanda.png")
+
+
 if __name__ == "__main__":
     for f in (fig_teaser, fig_error_cells, fig_nll, fig_resid, fig_models, fig_probe, fig_distance, fig_sublayer,
-              fig_map_vs_bi, fig_granite, fig_wanda_split, fig_lens, fig_teaser_wide, fig_error_wide, fig_nll_wide, fig_map_wide):
+              fig_map_vs_bi, fig_granite, fig_wanda_split, fig_lens, fig_teaser_wide, fig_error_wide, fig_nll_wide, fig_map_wide, fig_wanda_wide):
         f()

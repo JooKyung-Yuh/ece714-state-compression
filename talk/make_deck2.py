@@ -63,6 +63,7 @@ QA = [
 
 OV = {}
 EXTRA = {
+ "ex": " 이 예시는 실험 데이터의 형식을 줄인 것이고, 실제 대화는 약 4,090 토큰, 16개 대화 유형입니다.",
  "gap": " 예를 들어 LLM-KICK은 perplexity가 pruning 손상을 놓친다고 보고했고, ACBench는 압축 모델의 에이전트 능력을 쟀습니다. 세 질문을 풀어 말하면, RQ1 압축은 far의 valid value를 near보다 더 많이 잊게 하는가, RQ2 그 손상은 WikiText NLL로 설명되는가, RQ3 압축 방법과 모델 안의 위치 중 무엇이 손상을 정하는가입니다.",
  "design": " 정확히는 near가 호출 93–158 토큰 앞, far가 2,015–2,080 토큰 앞입니다. 따옴표 포함 margin 기준으로, S–V 간격만 바꾼 대조에서 BI-4의 압축×간격 효과는 −0.003 [−0.040, +0.036]으로 0 근처였습니다.",
  "margin": " prefix는 호출의 앞부분, 예를 들어 cancel_order(order_id=\" 까지입니다. stale value가 없는 cell에서는 S 자리에 distractor 숫자를 씁니다. error rate는 생성한 호출의 인자가 틀린 비율입니다.",
@@ -74,39 +75,61 @@ CELL = 'const cell = (t, o = {}) => ({ text: t, options: Object.assign({ border:
 OV["Perplexity와 기존"] = "  " + CELL + '''  const head = ["", "무엇을 재나", "valid value의 위치"].map((t) => cell(t, { bold: true, color: MUTE, fontSize: 16, border: thick }));
   const rows = [["압축 논문의 평가", "WikiText perplexity, 짧은 문제", "다루지 않음"], ["긴 대화 벤치마크", "긴 대화 전체의 정확도", "위치·충돌·길이가 함께 바뀜"]].map((r) => [cell(r[0], { bold: true }), cell(r[1]), cell(r[2])]);
   const ours = ["이 연구", "같은 길이, 위치와 충돌만 바꿈", "위치 효과만 분리"].map((t) => cell(t, { bold: true, color: BLUE, fill: { color: "EEF4FA" }, border: thick }));
-  s.addTable([head, ...rows, ours], { x: 0.6, y: 1.7, w: 12.1, colW: [3.2, 5.0, 3.9], rowH: [0.55, 0.85, 0.85, 0.85], fontFace: FONT, fontSize: 20, color: INK, margin: [0, 0.12, 0, 0.12], valign: "middle" });
+  s.addTable([head, ...rows, ours], { x: 0.6, y: 1.7, w: 12.1, colW: [3.2, 5.0, 3.9], rowH: [0.6, 1.0, 1.0, 1.0], fontFace: FONT, fontSize: 20, color: INK, margin: [0, 0.12, 0, 0.12], valign: "middle" });
   [["RQ1", "먼 값을 더 잊는가?"], ["RQ2", "NLL로 설명되는가?"], ["RQ3", "무엇이 손상을 정하는가?"]].forEach(([k, q], i) => {
-    text(s, [{ text: k + "  ", options: { bold: true, color: BLUE } }, { text: q, options: {} }], { x: 0.6 + i * 4.1, y: 5.3, w: 4.0, h: 0.5, fontSize: 21 });
+    text(s, [{ text: k + "  ", options: { bold: true, color: BLUE } }, { text: q, options: {} }], { x: 0.6 + i * 4.1, y: 5.75, w: 4.0, h: 0.6, fontSize: 23 });
   });
 '''
-OV["설계:"] = '''  fig(s, P("k1_design.png"), "2x2 design: near/far x with/without stale value", { y: 1.45, h: 4.9 });
-  caption(s, "near: V가 호출 약 130 토큰 앞 · far: 약 2,050 토큰 앞. S는 첫 교환에 고정.", 6.45);
+OV["에이전트는"] = '''  const L = (t, o = {}) => ({ text: t, options: Object.assign({}, o) });
+  const BR = { breakLine: true };
+  text(s, [
+    L("user:  Hi, I have a question about order "), L("439840", { bold: true, color: RED }), L(".", BR),
+    L("user:  Sorry, the order number is "), L("489340", { bold: true, color: BLUE }), L(".", BR),
+    L("   … other requests (≈2,000 tokens) …", Object.assign({ color: MUTE, italic: true }, BR)),
+    L("user:  Please cancel that order.", BR),
+    L('call:  cancel_order(order_id="', { bold: true }), L("489340", { bold: true, color: BLUE }), L('")', { bold: true }),
+  ], { x: 0.6, y: 1.9, w: 8.4, h: 4.2, fontFace: "Courier New", fontSize: 20, paraSpaceAfter: 20 });
+  text(s, [
+    { text: "489340", options: { bold: true, color: BLUE, fontSize: 24, breakLine: true } }, { text: "valid value", options: { bold: true, color: BLUE, breakLine: true } },
+    { text: " ", options: { breakLine: true } },
+    { text: "439840", options: { bold: true, color: RED, fontSize: 24, breakLine: true } }, { text: "stale value", options: { bold: true, color: RED, breakLine: true } },
+  ], { x: 9.4, y: 1.9, w: 3.4, h: 2.8, fontSize: 20 });
+  text(s, "질문: 압축 모델은 valid value가 멀리 있을 때 더 많이 틀리는가?", { x: 0.6, y: 6.0, w: 12.1, h: 0.5, fontSize: 21, bold: true });
 '''
-OV["지표:"] = '''  fig(s, P("k2_margin.png"), "illustration of the margin", { x: 0.4, y: 1.5, w: 7.2, h: 4.8 });
-  eq(s, "eq_margin", 7.8, 2.4, "m = log P(V | prefix) - log P(S | prefix)", 0.95);
-  text(s, "m > 0이면 valid value 쪽으로 기운다", { x: 7.8, y: 3.5, w: 4.5, h: 1.0, fontSize: 21, bold: true });
-  caption(s, "왼쪽 그림의 숫자는 예시이며 측정값이 아니다.", 6.45);
+OV["핵심 결과"] = '''  fig(s, P("p01w_teaser.png"), "Qwen3-8B near/far margin change by compression method", { y: 1.4, h: 5.0 });
+  caption(s, "Qwen3-8B, held-out 1,024 scenarios. BI-1: BI로 고른 블록 1개, Map-2: sensitivity map으로 고른 블록 2개 제거.", 6.5);
 '''
-OV["Δplacement > 0"] = '''  eq(s, "eq_dplace", 0.9, 1.75, "Delta placement = 1/2 [(drop far - drop near) + (drop far+stale - drop near+stale)]");
-  const box = (x, w, t, fill, col) => s.addText(t, { shape: pres.shapes.ROUNDED_RECTANGLE, rectRadius: 0.1, x, y: 3.2, w, h: 1.3, fill: { color: fill }, line: { color: fill }, fontFace: FONT, fontSize: 20, bold: true, color: col, align: "center", valign: "middle" });
+OV["실제 오답도"] = '''  fig(s, P("p02w_error_cells.png"), "error rate per cell", { y: 1.4, h: 5.0 });
+  caption(s, "Qwen3-8B, held-out 1,024 scenarios, scenario bootstrap 95% CI.", 6.5);
+'''
+OV["설계:"] = '''  fig(s, P("k1_design.png"), "2x2 design: near/far x with/without stale value", { y: 1.4, h: 5.0 });
+  caption(s, "near: V가 호출 약 130 토큰 앞 · far: 약 2,050 토큰 앞. S는 첫 교환에 고정.", 6.5);
+'''
+OV["지표:"] = '''  fig(s, P("k2_margin.png"), "illustration of the margin", { x: 0.4, y: 1.6, w: 7.2, h: 5.0 });
+  eq(s, "eq_margin", 7.8, 2.9, "m = log P(V | prefix) - log P(S | prefix)", 0.95);
+  text(s, "m > 0이면 valid value 쪽으로 기운다", { x: 7.8, y: 4.0, w: 4.5, h: 1.0, fontSize: 21, bold: true });
+  caption(s, "왼쪽 그림의 숫자는 예시이며 측정값이 아니다.", 6.6);
+'''
+OV["Δplacement > 0"] = '''  eq(s, "eq_dplace", 0.9, 2.0, "Delta placement = 1/2 [(drop far - drop near) + (drop far+stale - drop near+stale)]");
+  const box = (x, w, t, fill, col) => s.addText(t, { shape: pres.shapes.ROUNDED_RECTANGLE, rectRadius: 0.1, x, y: 3.5, w, h: 1.6, fill: { color: fill }, line: { color: fill }, fontFace: FONT, fontSize: 20, bold: true, color: col, align: "center", valign: "middle" });
   box(0.9, 3.4, "far에서 잃은 margin", "FBE9E9", "A02020");
-  text(s, "−", { x: 4.4, y: 3.45, w: 0.6, h: 0.8, fontSize: 34, align: "center" });
+  text(s, "−", { x: 4.4, y: 3.9, w: 0.6, h: 0.8, fontSize: 34, align: "center" });
   box(5.0, 3.4, "near에서 잃은 margin", "EEEEEE", INK);
-  text(s, "=", { x: 8.5, y: 3.45, w: 0.6, h: 0.8, fontSize: 34, align: "center" });
+  text(s, "=", { x: 8.5, y: 3.9, w: 0.6, h: 0.8, fontSize: 34, align: "center" });
   box(9.1, 3.5, "Δplacement\\n> 0: 먼 값을 더 잊음", "EEF4FA", BLUE);
-  text(s, "주의: near가 오르기만 해도 양수가 된다. 그래서 near·far 변화율을 항상 같이 보여 준다.", { x: 0.9, y: 5.1, w: 11.7, h: 0.5, fontSize: 18, color: MUTE });
+  text(s, "주의: near가 오르기만 해도 양수가 된다. 그래서 near·far 변화율을 항상 같이 보여 준다.", { x: 0.9, y: 5.75, w: 11.7, h: 0.5, fontSize: 19, color: MUTE });
 '''
 OV["비교한 압축:"] = '''  fig(s, P("k3_methods.png"), "three compression families", { y: 1.4, h: 4.3 });
   text(s, [{ text: "BI-k", options: { bold: true } }, { text: ": 입력·출력이 가장 비슷한 블록 k개 (기존)      ", options: {} }, { text: "Map-k", options: { bold: true, color: "7B3FA0" } }, { text: ": pilot에서 Δplacement가 큰 블록 k개 (이 연구)", options: {} }], { x: 0.6, y: 5.95, w: 12.1, h: 0.5, fontSize: 18, align: "center" });
 '''
-OV["같은 NLL"] = '''  fig(s, P("p03w_nll.png"), "NLL increase vs margin change", { y: 1.45, h: 4.9 });
-  caption(s, "Qwen3-8B, held-out 1,024 scenarios. 회색: 나머지 압축 (BI-2–4, Map, Wanda 50·60%, AWQ, NF4).", 6.45);
+OV["같은 NLL"] = '''  fig(s, P("p03w_nll.png"), "NLL increase vs margin change", { y: 1.4, h: 5.0 });
+  caption(s, "Qwen3-8B, held-out 1,024 scenarios. 회색: 나머지 압축 (BI-2–4, Map, Wanda 50·60%, AWQ, NF4).", 6.5);
 '''
-OV["다른 모델에서는"] = '''  fig(s, P("p09w_map.png"), "BI vs Map in Qwen3-14B and Qwen2.5-7B", { y: 1.45, h: 4.9 });
-  caption(s, "다른 계열 Granite에서도 Map 블록 하나로 far −89% (백업). 8B는 BI가 민감한 블록을 골라 둘 다 깨진다.", 6.45);
+OV["다른 모델에서는"] = '''  fig(s, P("p09w_map.png"), "BI vs Map in Qwen3-14B and Qwen2.5-7B", { y: 1.4, h: 5.0 });
+  caption(s, "다른 계열 Granite에서도 Map 블록 하나로 far −89% (백업). 8B는 BI가 민감한 블록을 골라 둘 다 깨진다.", 6.5);
 '''
-OV["관찰:"] = '''  fig(s, P("p11_wanda_split.png"), "Wanda all / attention-only / MLP-only", { y: 1.45, h: 4.9 });
-  caption(s, "사후 분석, 한 가지 설정. 8B attention only: ΔNLL +0.01, far −55%.", 6.45);
+OV["관찰:"] = '''  fig(s, P("p11w_wanda.png"), "Wanda all / attention-only / MLP-only", { y: 1.4, h: 5.0 });
+  caption(s, "사후 분석, 한 가지 설정. 8B attention only: ΔNLL +0.01, far −55%.", 6.5);
 '''
 OV["결론:"] = '''  [["RQ1", "Qwen3-8B에서 pruning은 먼 값을 먼저 잊는다. 다른 모델은 민감한 블록 제거 시"], ["RQ2", "이 손상은 WikiText NLL로 예측되지 않는다"], ["RQ3", "4-bit quantization에는 없고, 관련 블록은 pilot 지도로 예측된다"]].forEach((r, i) => {
     const y = 1.75 + i * 1.4;
@@ -206,4 +229,4 @@ for i, (sec, blk) in enumerate(main, 1):
     n = re.search(r'addNotes\((".*?")\);', blk, re.S) or re.search(r'slide\("[^"]*",\s*("(?:[^"\\]|\\.)*")\)', blk, re.S)
     md += [f"## {i}. {t.group(1)}", "", json.loads(n.group(1)).split("\n\n[예상 질문]")[0], ""]
 md += ["## 예상 질문과 답", ""] + [f"**Q. {q}**\n\nA. {a}\n" for q, a in QA]
-open("talk/SCRIPT_v5.md", "w").write("\n".join(md))
+open("talk/SCRIPT_v6.md", "w").write("\n".join(md))
