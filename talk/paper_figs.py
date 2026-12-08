@@ -27,9 +27,9 @@ for f in ("Times New Roman.ttf", "Times New Roman Bold.ttf", "Times New Roman It
     if os.path.exists(fp):
         font_manager.fontManager.addfont(fp)
 plt.rcParams.update({
-    "font.family": ["Times New Roman", "DejaVu Serif"], "mathtext.fontset": "stix", "font.size": 11,
-    "axes.titlesize": 12, "axes.labelsize": 11, "xtick.labelsize": 10, "ytick.labelsize": 10, "legend.fontsize": 10,
-    "axes.spines.top": False, "axes.spines.right": False, "axes.linewidth": 0.8, "axes.edgecolor": "#222222",
+    "font.family": ["Times New Roman", "DejaVu Serif"], "mathtext.fontset": "stix", "font.size": 13,
+    "axes.titlesize": 14, "axes.labelsize": 13, "xtick.labelsize": 12, "ytick.labelsize": 12, "legend.fontsize": 12,
+    "axes.spines.top": False, "axes.spines.right": False, "axes.linewidth": 1.0, "axes.edgecolor": "#222222",
     "xtick.major.width": 0.8, "ytick.major.width": 0.8, "xtick.major.size": 3, "ytick.major.size": 3,
     "axes.grid": True, "grid.color": "#E6E6E6", "grid.linewidth": 0.6, "axes.axisbelow": True,
     "legend.frameon": False, "savefig.dpi": 300})
@@ -113,7 +113,7 @@ def near_far_rows(ax, rows, xlabel, xlim=None):
         y, col = len(rows) - 1 - i, color_of(lab)
         for key, dy, face in (("near", 0.17, "white"), ("far", -0.17, col)):
             e, lo, hi = r[key]
-            ax.plot([lo, hi], [y + dy, y + dy], color=col, lw=1.4, solid_capstyle="butt")
+            ax.plot([lo, hi], [y + dy, y + dy], color=col, lw=2.0, solid_capstyle="butt")
             ax.plot(e, y + dy, "o", mfc=face, mec=col, mew=1.3, ms=6.5, zorder=3)
     ax.set_yticks(range(len(rows)), [lab for lab, _ in rows][::-1])
     ax.grid(axis="y", visible=False)
@@ -158,7 +158,7 @@ def open_closed(ax, x, r, col, dx=0.14, label=True):
     for key, d, face in (("near", -dx, "white"), ("far", dx, col)):
         e, lo, hi = r[key]
         ax.errorbar(x + d, e, yerr=[[e - lo], [hi - e]], fmt="o", ms=6, mfc=face, mec=col, mew=1.3, color=col,
-                    elinewidth=1.3, capsize=0)
+                    elinewidth=1.9, capsize=0)
 
 
 def near_far_legend(target, **kw):
@@ -194,7 +194,7 @@ def fig_error_cells():
         lo, hi = np.percentile(bs, [2.5, 97.5], axis=0)
         col, x = color_of(lab), np.arange(4) + (j - 2) * 0.12
         ax.errorbar(x, 100 * est, yerr=[100 * (est - lo), 100 * (hi - est)], fmt="o", ms=5, color=col, mfc=col,
-                    elinewidth=1.2, capsize=0, label=lab)
+                    elinewidth=1.8, capsize=0, label=lab)
     ax.set_xticks(range(4), cells)
     ax.grid(axis="x", visible=False)
     ax.set_ylabel("wrong tool-call argument (%)")
@@ -215,9 +215,9 @@ def fig_nll():
         for key, face in (("near", "white"), ("far", col)):
             e, lo, hi = r[key]
             ax.errorbar(nll[m], e, yerr=[[e - lo], [hi - e]], fmt="o", ms=5.5, mfc=face, mec=col, mew=1.2,
-                        color=col, elinewidth=1, capsize=0)
+                        color=col, elinewidth=1.6, capsize=0)
         off = {"Map-1": (5, 4), "AWQ": (5, -9), "NF4": (5, 2)}.get(lab, (5, -4))
-        ax.annotate(lab, (nll[m], r["far"][0]), xytext=off, textcoords="offset points", fontsize=9, color=col)
+        ax.annotate(lab, (nll[m], r["far"][0]), xytext=off, textcoords="offset points", fontsize=11, color=col)
     ax.axhline(0, color="#222222", lw=0.8)
     ax.set_xlabel("WikiText NLL increase over original (nats / token)")
     ax.set_ylabel(XL_CHANGE)
@@ -235,7 +235,7 @@ def fig_resid():
     for i, (lab, m) in enumerate(keys):
         y, col = len(keys) - 1 - i, color_of(lab)
         e, (lo, hi) = lm[m]["far_minus_near_resid"], lm[m]["ci"]
-        ax.plot([lo, hi], [y, y], color=col, lw=1.4)
+        ax.plot([lo, hi], [y, y], color=col, lw=2.0)
         ax.plot(e, y, "o", color=col, ms=6)
     ax.set_yticks(range(len(keys)), [k[0] for k in keys][::-1])
     ax.grid(axis="y", visible=False)
@@ -260,12 +260,12 @@ def fig_models():
         for j, (lab, m) in enumerate(items):
             e, lo, hi = placement(d, m)
             col = color_of(lab)
-            ax.errorbar(j, e, yerr=[[e - lo], [hi - e]], fmt="o", ms=6, color=col, elinewidth=1.4, capsize=0)
+            ax.errorbar(j, e, yerr=[[e - lo], [hi - e]], fmt="o", ms=6, color=col, elinewidth=2.0, capsize=0)
         ax.axhline(0, color="#222222", lw=0.8)
         ax.set_xticks(range(len(items)), [a for a, _ in items], rotation=45, ha="right", rotation_mode="anchor")
         ax.grid(axis="x", visible=False)
         ax.set_xlim(-0.6, len(items) - 0.4)
-        ax.set_title(g, fontsize=12)
+        ax.set_title(g, fontsize=14)
     for ax in axes[:, 0]:
         ax.set_ylabel("Δplacement (nats)")
     fig.tight_layout(w_pad=1.0, h_pad=1.2)
@@ -307,7 +307,7 @@ def fig_distance():
             y, col = d["margin"][m][o], color_of(lab)
             if lab == "BI-1":
                 col = "#6baed6"
-            ax.plot(x[:6], y[:6], ls=ls, color=col, lw=1.8 if lab == "original" else 1.5, label=lab)
+            ax.plot(x[:6], y[:6], ls=ls, color=col, lw=2.4 if lab == "original" else 2.0, label=lab)
             ax.plot(x[5:], y[5:], ":", color=col, lw=1.0, alpha=0.6)
         ax.axhline(0, color="#222222", lw=0.6)
         ax.set_title(title)
@@ -315,7 +315,7 @@ def fig_distance():
         ax.set_xticks([0, 1000, 2000, 3000], ["0", "1k", "2k", "3k"])
     axes[0].set_ylabel("mean margin (nats)")
     h, lab = axes[0].get_legend_handles_labels()
-    fig.legend(h, lab, loc="upper center", bbox_to_anchor=(0.5, 0.0), ncol=5, handlelength=2.6)
+    fig.legend(h, lab, loc="upper center", bbox_to_anchor=(0.5, -0.05), ncol=5, handlelength=2.6)
     save(fig, "p07_distance.png")
 
 
@@ -328,7 +328,7 @@ def fig_sublayer():
         ax.plot(v["pilot_rel"], v["hold_rel"], "o" if attn else "s", ms=6, color=col)
         if abs(v["hold_rel"]) > 0.1:
             ax.annotate(f"{k[:-1]} {'attn' if attn else 'MLP'}", (v["pilot_rel"], v["hold_rel"]),
-                        xytext=(-46, 4) if k == "20m" else (5, 2), textcoords="offset points", fontsize=9)
+                        xytext=(-46, 4) if k == "20m" else (5, 2), textcoords="offset points", fontsize=11)
     lim = [-0.1, 0.5]
     ax.plot(lim, lim, color="#999999", lw=0.8, ls="--")
     ax.set_xlim(*lim); ax.set_ylim(*lim)
@@ -391,7 +391,7 @@ def fig_wanda_split():
         ax.set_xlim(-0.5, 2.5)
         ax.set_title(name)
     axes[0].set_ylabel(XL_CHANGE)
-    near_far_legend(fig, loc="upper center", bbox_to_anchor=(0.5, 0.0))
+    near_far_legend(fig, loc="upper center", bbox_to_anchor=(0.5, -0.06))
     save(fig, "p11_wanda_split.png")
 
 
@@ -400,7 +400,7 @@ def fig_lens():
     fig, ax = plt.subplots(figsize=(5.8, 2.9))
     for (name, v), col, ls in zip(lens.items(), ("#111111", C_BI, C_WANDA), ("-", "--", "-.")):
         y = np.array(v["d0o0"])
-        ax.plot(np.arange(len(y)) / (len(y) - 1), y, color=col, ls=ls, lw=1.5, label=name)
+        ax.plot(np.arange(len(y)) / (len(y) - 1), y, color=col, ls=ls, lw=2.0, label=name)
     ax.axhline(0, color="#222222", lw=0.6)
     ax.set_xlabel("relative depth (block / number of blocks)")
     ax.set_ylabel("logit-lens margin, near (nats)")

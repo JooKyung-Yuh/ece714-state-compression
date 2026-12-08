@@ -17,7 +17,7 @@ const THEME = {
     accent5: "2CA02C", accent6: "E69F00", hlink: "1F77B4", folHlink: "7B3FA0",
   },
 };
-const INK = "222222", MUTE = "6E6E6E", RULE = "D0D0D0", BLUE = "1F77B4", RED = "D62728";
+const INK = "1A1A1A", MUTE = "4A4A4A", RULE = "D0D0D0", BLUE = "1F77B4", RED = "D62728";
 
 const pres = new pptxgen();
 pres.layout = "LAYOUT_WIDE";            // 13.33 x 7.5 in
@@ -31,18 +31,18 @@ pres.defineSlideMaster({
   objects: [
     { placeholder: { options: { name: "title", type: "title", x: 0.9, y: 2.0, w: 11.5, h: 1.6, fontSize: 34, bold: true, color: INK, valign: "bottom", align: "left" }, text: "" } },
     { line: { x: 0.9, y: 3.8, w: 11.5, h: 0, line: { color: RULE, width: 1 } } },
-    { placeholder: { options: { name: "body", type: "body", x: 0.9, y: 4.0, w: 11.5, h: 1.8, fontSize: 17, color: MUTE, valign: "top" }, text: "" } },
+    { placeholder: { options: { name: "body", type: "body", x: 0.9, y: 4.0, w: 11.5, h: 1.8, fontSize: 19, color: MUTE, valign: "top" }, text: "" } },
   ],
 });
 pres.defineSlideMaster({
   title: "CONTENT",
   background: { color: "FFFFFF" },
   objects: [
-    { placeholder: { options: { name: "title", type: "title", x: 0.6, y: 0.35, w: 12.1, h: 0.9, fontSize: 24, bold: true, color: INK, valign: "middle", align: "left" }, text: "" } },
+    { placeholder: { options: { name: "title", type: "title", x: 0.6, y: 0.35, w: 12.1, h: 0.9, fontSize: 26, bold: true, color: INK, valign: "middle", align: "left" }, text: "" } },
     { line: { x: 0.6, y: 1.28, w: 12.1, h: 0, line: { color: RULE, width: 0.75 } } },
-    { text: { text: "ECE714 · 여주경", options: { x: 0.6, y: 7.02, w: 6, h: 0.3, fontSize: 9, color: MUTE } } },
+    { text: { text: "ECE714 · 여주경", options: { x: 0.6, y: 7.02, w: 6, h: 0.3, fontSize: 10, color: MUTE } } },
   ],
-  slideNumber: { x: 12.3, y: 7.02, w: 0.5, h: 0.3, fontSize: 9, color: MUTE },
+  slideNumber: { x: 12.3, y: 7.02, w: 0.5, h: 0.3, fontSize: 10, color: MUTE },
 });
 
 // ---------- helpers ----------
@@ -54,11 +54,11 @@ function slide(title, notes) {
   if (notes) s.addNotes(notes);
   return s;
 }
-function text(s, t, o) { s.addText(t, Object.assign({ isTextBox: true, fontFace: FONT, color: INK, fontSize: 16, margin: 0, valign: "top" }, o)); }
-function caption(s, t, y = 6.35) { text(s, t, { x: 0.6, y, w: 12.1, h: 0.55, fontSize: 13, color: MUTE }); }
+function text(s, t, o) { s.addText(t, Object.assign({ isTextBox: true, fontFace: FONT, color: INK, fontSize: 18, margin: 0, valign: "top" }, o)); }
+function caption(s, t, y = 6.35) { text(s, t, { x: 0.6, y, w: 12.1, h: 0.55, fontSize: 15, color: MUTE }); }
 function bullets(s, items, o) {
   text(s, items.map((t, i) => ({ text: t, options: { bullet: { indent: 18 }, breakLine: i < items.length - 1 } })),
-    Object.assign({ paraSpaceAfter: 8, fontSize: 16 }, o));
+    Object.assign({ paraSpaceAfter: 8, fontSize: 18 }, o));
 }
 function pngSize(file) { const b = fs.readFileSync(file); return [b.readUInt32BE(16), b.readUInt32BE(20)]; }
 // Place a figure inside a box, keeping its aspect ratio, centred horizontally.
@@ -74,14 +74,14 @@ const P = (n) => path.join(TFIG, n);
 function eq(s, name, x, y, alt, scale = 1) {
   const file = P(name + ".png");
   const [pw, ph] = pngSize(file);
-  s.addImage({ path: file, x, y, w: (pw / 300) * scale, h: (ph / 300) * scale, altText: alt });
+  s.addImage({ path: file, x, y, w: (pw / 300) * scale * 1.15, h: (ph / 300) * scale * 1.15, altText: alt });
 }
 function table(s, rows, o) {
   const n = rows.length;
   const rule = (pt, color) => [{ type: "none" }, { type: "none" }, { pt, color }, { type: "none" }];
   const head = rows[0].map((h) => ({ text: h, options: { bold: true, border: [{ pt: 1, color: INK }, { type: "none" }, { pt: 0.75, color: INK }, { type: "none" }] } }));
   const body = rows.slice(1).map((r, i) => r.map((c) => ({ text: String(c), options: { border: i === n - 2 ? rule(1, INK) : rule(0.25, RULE) } })));
-  s.addTable([head, ...body], Object.assign({ x: 0.6, y: 1.5, w: 12.1, fontFace: FONT, fontSize: 12, color: INK, margin: 0.06, valign: "middle" }, o));
+  s.addTable([head, ...body], Object.assign({ x: 0.6, y: 1.5, w: 12.1, fontFace: FONT, fontSize: 14, color: INK, margin: 0.06, valign: "middle" }, o));
 }
 
 // =====================================================================
@@ -102,13 +102,13 @@ sec("Introduction");
     line("   … other requests and small talk (≈2,000 tokens) …", { color: MUTE, italic: true }),
     line("user:  Please cancel that order."),
     { text: 'call:  cancel_order(order_id="489340")', options: { bold: true, color: BLUE } },
-  ], { x: 0.8, y: 1.75, w: 7.8, h: 3.4, fontFace: "Courier New", fontSize: 14.5, paraSpaceAfter: 14 });
+  ], { x: 0.8, y: 1.75, w: 7.8, h: 3.4, fontFace: "Courier New", fontSize: 16, paraSpaceAfter: 14 });
   text(s, [
     { text: "valid value  ", options: { bold: true, color: BLUE } }, { text: "489340: 지금 써야 하는 값", options: { breakLine: true } },
     { text: "stale value  ", options: { bold: true, color: RED } }, { text: "439840: 같은 slot의 예전 값", options: { breakLine: true } },
     { text: " ", options: { breakLine: true } },
     { text: "질문: 압축 모델은 valid value가 멀리 있을 때 더 많이 틀리는가?", options: { bold: true } },
-  ], { x: 8.9, y: 1.9, w: 3.8, h: 3.6, fontSize: 16, paraSpaceAfter: 6 });
+  ], { x: 8.9, y: 1.9, w: 3.8, h: 3.6, fontSize: 18, paraSpaceAfter: 6 });
   caption(s, "예시는 실험 데이터의 형식을 줄인 것이다. 실제 대화는 약 4,090 토큰, 16개 대화 유형.");
 }
 {
@@ -119,7 +119,7 @@ sec("Introduction");
     ["압축 논문의 평가", "WikiText perplexity, 짧은 문제 정확도. LLM-KICK: perplexity가 pruning 손상을 놓친다", "없음"],
     ["긴 대화·에이전트 벤치마크", "긴 대화 전체의 정확도. ACBench: 압축 모델의 에이전트 능력", "위치·충돌·길이가 함께 바뀜"],
     ["이 연구", "같은 길이의 대화에서 위치와 충돌만 바꿈", "위치 효과만 분리"],
-  ], { y: 1.6, colW: [2.8, 5.2, 4.1], fontSize: 15 });
+  ], { y: 1.6, colW: [2.8, 5.2, 4.1], fontSize: 17 });
   bullets(s, [
     "RQ1. 압축은 far에 있는 valid value를 near보다 더 많이 잊게 하는가?",
     "RQ2. 그 손상은 일반 능력 손실(WikiText NLL)로 설명되는가?",
@@ -127,7 +127,7 @@ sec("Introduction");
   ], { x: 0.8, y: 4.0, w: 11.5, h: 2.0 });
 }
 {
-  const s = slide("Qwen3-8B에서 layer pruning과 Wanda는 먼 값을 먼저 잊고, 4-bit quantization은 그렇지 않다",
+  const s = slide("Qwen3-8B: layer pruning과 Wanda는 먼 값을 먼저 잊고, 4-bit는 그렇지 않다",
     "결과부터 보여 드리겠습니다. Qwen3-8B에서 압축 방법별로, valid value가 가까울 때(near, 빈 원)와 멀 때(far, 채운 원) 모델의 확신, margin이 원본 대비 얼마나 변했는지입니다. 세로줄은 95% 신뢰구간입니다. 블록 하나를 빼면 near는 30% 줄지만 far는 60% 줄어듭니다. Wanda 50%도 16% 대 59%입니다. 반면 AWQ와 NF4는 둘 다 오히려 조금 올라갑니다. 아래 숫자는 일반 능력 손실인 WikiText NLL 증가입니다. 블록 하나 제거는 NLL이 0.02밖에 안 오르는데 far margin은 60% 줄어듭니다. 나머지 발표는 이 그림을 하나씩 뜯어보는 과정입니다.");
   fig(s, P("p01_teaser.png"), "Qwen3-8B near/far margin change by compression method", { y: 1.45, h: 4.8 });
   caption(s, "Qwen3-8B, held-out 1,024 scenarios. BI-1: BI로 고른 블록 1개 제거, Map-2: sensitivity map으로 고른 블록 2개 제거. 구간은 scenario bootstrap 95% CI.");
@@ -150,7 +150,7 @@ sec("Task and metrics");
     { text: "m > 0이면 valid value 쪽으로 기운다", options: { breakLine: true } },
     { text: " ", options: { breakLine: true } },
     { text: "error rate: 생성한 호출의 인자가 틀린 비율", options: {} },
-  ], { x: 7.3, y: 2.5, w: 5.4, h: 3.0, fontSize: 15, paraSpaceAfter: 4 });
+  ], { x: 7.3, y: 2.5, w: 5.4, h: 3.0, fontSize: 17, paraSpaceAfter: 4 });
   eq(s, "eq_margin", 7.3, 1.8, "m = log P(V | prefix) - log P(S | prefix)", 0.95);
   caption(s, "왼쪽 그림의 숫자는 예시이며 측정값이 아니다.");
 }
@@ -177,7 +177,7 @@ sec("Task and metrics");
     ["Map-k", "layer pruning, 블록 k개", "pilot 4개 유형에서 블록 하나씩 빼 보고 Δplacement가 큰 블록 (Granite: 상대 far − near) (이 연구)"],
     ["Wanda p%", "unstructured pruning", "|W| × ‖X‖ 점수 하위 p%를 0으로 (Sun et al., 2024)"],
     ["AWQ, NF4", "4-bit weight quantization", "모든 가중치를 유지하고 정밀도만 낮춤"],
-  ], { y: 4.6, colW: [1.6, 3.2, 7.3], fontSize: 12.5 });
+  ], { y: 4.6, colW: [1.6, 3.2, 7.3], fontSize: 14 });
 }
 {
   const s = slide("실험 구성: Qwen 3개 모델과 다른 계열 2개, 예측은 실행 전에 기록했다",
@@ -189,7 +189,7 @@ sec("Task and metrics");
     ["데이터", "pilot 4 유형 (지도 작성) / held-out 16 유형: 8B 1,024 시나리오, 다른 모델 256, 두 번째 seed 256"],
     ["지표", "error rate (생성, Qwen만), margin (forced prefix, 모든 모델), WikiText NLL"],
     ["사전 등록", "예측과 성공 조건을 실행 전에 docs/LOG.md에 기록: R1–R6, G1, Granite 블록 대조 (부록 A3)"],
-  ], { y: 3.5, colW: [1.8, 10.3], fontSize: 13.5 });
+  ], { y: 3.5, colW: [1.8, 10.3], fontSize: 15 });
   caption(s, "Granite와 Hermes-2-Pro는 호출 형식이 달라 생성 error rate로 평가할 수 없어 margin만 쓴다 (부록 A5).", 5.9);
 }
 
@@ -218,7 +218,7 @@ sec("Results");
     { text: "새로 생성한 256 시나리오. 예측(부호 유지, 크기 50% 이상, 양자화 ≤ +0.02)을 실행 전에 기록했고 모두 충족", options: { breakLine: true } },
     { text: " ", options: { breakLine: true } },
     { text: "색: BI 파랑, Map 보라, Wanda 빨강, AWQ 초록, NF4 주황", options: {} },
-  ], { x: 9.4, y: 1.8, w: 3.4, h: 4.4, fontSize: 13.5, color: "444444" });
+  ], { x: 9.4, y: 1.8, w: 3.4, h: 4.4, fontSize: 15, color: "444444" });
 }
 {
   const s = slide("견고성: 값 토큰만 재고, 대화 유형 단위로 신뢰구간을 잡아도 far 손실은 남는다",
@@ -232,7 +232,7 @@ sec("Results");
     ["Qwen3-14B", "BI-2 / Wanda 50%", "−9% / −18%", "−12% / −32%", "+0.22 [−0.07, 0.50] / +2.32 [1.35, 3.37]"],
     ["", "Map-1 / Map-2", "−8% / −10%", "−35% / −59%", "+5.59 [3.87, 7.66] / +10.14 [6.91, 13.61]"],
     ["Granite-3.3-8B", "BI-1 / Map-1 (블록 1)", "−1% / −5%", "−2% / −89%", "+0.02 [−0.06, 0.10] / +2.48 [1.95, 3.02]"],
-  ], { y: 1.5, colW: [1.9, 2.4, 1.9, 1.9, 4.0], fontSize: 13 });
+  ], { y: 1.5, colW: [1.9, 2.4, 1.9, 1.9, 4.0], fontSize: 15 });
   caption(s, "값 토큰만 잰 margin (닫는 따옴표 제외), held-out (8B 1,024, 14B·Granite 256 scenarios). 무작위 4블록(rand4_3)은 재측정 중. S–V 간격 대조(gap96): Map-2·Wanda 50%는 간격 효과 0 근처, BI-1은 간격 효과 +2.0도 있음(위치 효과 +4.6의 절반, 예측 틀림). 위치 구간별 WikiText NLL: 뒤/앞 증가 비율 모두 1.5 미만.", 5.4);
 }
 {
@@ -257,13 +257,13 @@ sec("Where in the model");
     { text: "사전 등록 (R4)", options: { bold: true, breakLine: true } },
     { text: "예측: 순위 상관 ≥ 0.6, 지도 상위 > 대조", options: { breakLine: true } },
     { text: "결과: 그림의 축 기준 Spearman 0.92 (사전 등록 지표 Δplacement 기준 0.89), 상위 8개 모두 대조 4개보다 큼", options: {} },
-  ], { x: 7.6, y: 1.9, w: 5.1, h: 1.1, fontSize: 14.5 });
-  text(s, "축의 값:", { x: 7.6, y: 3.25, w: 5.1, h: 0.35, fontSize: 14.5 });
-  eq(s, "eq_rel", 7.6, 3.65, "relative far - near loss = far relative drop - near relative drop", 0.85);
-  text(s, "민감한 sublayer는 블록 5–20에 퍼져 있다", { x: 7.6, y: 4.65, w: 5.1, h: 0.4, fontSize: 14.5, bold: true });
+  ], { x: 7.6, y: 1.7, w: 5.1, h: 1.9, fontSize: 16 });
+  text(s, "축의 값:", { x: 7.6, y: 3.7, w: 5.1, h: 0.35, fontSize: 16 });
+  eq(s, "eq_rel", 7.6, 4.1, "relative far - near loss = far relative drop - near relative drop", 0.85);
+  text(s, "민감한 sublayer는 블록 5–20에 퍼져 있다", { x: 7.6, y: 5.2, w: 5.1, h: 0.4, fontSize: 16, bold: true });
 }
 {
-  const s = slide("Map이 BI보다 위치 손상을 잘 찾는 것은 Qwen3-14B와 Qwen2.5-7B에서만이다",
+  const s = slide("Map이 BI보다 위치 손상을 잘 찾는 것은 Qwen3-14B·Qwen2.5-7B뿐이다",
     "그럼 저희 지도가 기존 BI보다 나은가. 모델마다 다릅니다. 14B에서는 BI가 맨 끝 블록들을 골라서 위치 손상이 거의 없고, Map으로 고른 블록은 far margin을 58% 잃게 합니다. 2.5도 비슷합니다. 하지만 8B에서는 BI가 고른 20번 블록이 이미 far margin을 많이 잃게 하는 블록이었습니다. 지도 1위 블록 13만 뺀 사전 등록 실험(R6)과 BI 블록 20 제거는 둘 다 far 60% 손실입니다. 그래서 'Map이 BI보다 낫다'는 14B와 2.5에서만 주장합니다.");
   fig(s, P("p09_map_vs_bi.png"), "Map vs BI per model", { y: 1.45, h: 4.8 });
   caption(s, "8B Map-1은 near가 오히려 올라(+8%) 위치 대비가 커 보인다. 그래서 near를 바꾸지 않는 블록 13 제거를 따로 사전 등록했다 (R6: far −60%).");
@@ -292,29 +292,29 @@ sec("Conclusion");
   ];
   rows.forEach((r, i) => {
     const y = 1.75 + i * 1.35;
-    text(s, r[0], { x: 0.8, y, w: 1.0, h: 1.0, fontSize: 18, bold: true, color: BLUE });
-    text(s, r[1], { x: 1.9, y, w: 10.6, h: 0.5, fontSize: 18, bold: true });
-    text(s, r[2], { x: 1.9, y: y + 0.5, w: 10.6, h: 0.5, fontSize: 14, color: MUTE });
+    text(s, r[0], { x: 0.8, y, w: 1.0, h: 1.0, fontSize: 20, bold: true, color: BLUE });
+    text(s, r[1], { x: 1.9, y, w: 10.6, h: 0.5, fontSize: 20, bold: true });
+    text(s, r[2], { x: 1.9, y: y + 0.5, w: 10.6, h: 0.5, fontSize: 16, color: MUTE });
   });
   caption(s, "실무적 함의: 에이전트용 압축 모델은 perplexity와 함께 먼 위치의 값을 다시 쓰는 평가를 따로 해야 한다.", 5.95);
 }
 {
   const s = slide("한계와 다음 실험",
     "한계입니다. 가장 큰 것은 모델 계열입니다. error rate로 판정한 것은 Qwen 계열뿐이고, Llama 계열은 원본부터 과제를 못 풀었습니다. Granite에서는 margin으로 layer pruning 결과가 나왔지만, 손상을 만드는 블록이 Qwen보다 훨씬 앞쪽이어서 같은 메커니즘인지는 더 봐야 합니다. 과제도 합성 고객지원 대화 한 형식, 숫자 값 slot뿐입니다. 메커니즘은 sublayer 수준까지만 갔습니다. 다음 실험은 오른쪽과 같습니다.");
-  text(s, "한계", { x: 0.8, y: 1.6, w: 5.6, h: 0.4, fontSize: 17, bold: true });
+  text(s, "한계", { x: 0.8, y: 1.6, w: 5.6, h: 0.4, fontSize: 19, bold: true });
   bullets(s, [
     "error rate 판정은 Qwen 계열뿐. Granite·Hermes-2-Pro는 margin만, Llama 계열은 원본이 과제를 풀지 못함",
     "Granite의 민감한 블록은 1·2·4로 Qwen(5–20)보다 훨씬 앞. 같은 메커니즘인지 미확인",
     "합성 고객지원 대화, 숫자 slot 한 형식",
     "Wanda의 8B 특이성: attention까지 좁혔으나 원인은 미확인 (사후 분석)",
-  ], { x: 0.8, y: 2.1, w: 5.8, h: 4.0, fontSize: 14.5 });
-  text(s, "다음 실험", { x: 7.0, y: 1.6, w: 5.6, h: 0.4, fontSize: 17, bold: true });
+  ], { x: 0.8, y: 2.1, w: 5.8, h: 4.0, fontSize: 16 });
+  text(s, "다음 실험", { x: 7.0, y: 1.6, w: 5.6, h: 0.4, fontSize: 19, bold: true });
   bullets(s, [
     "Granite에서 호출 형식을 맞춘 생성 평가",
     "8B attention 가중치에서 Wanda가 지우는 head를 직접 비교",
     "자연 대화 데이터와 문자열 slot으로 과제 확장",
     "Map으로 고른 블록을 피하는 layer pruning이 far 손실을 줄이는지 검증",
-  ], { x: 7.0, y: 2.1, w: 5.7, h: 4.0, fontSize: 14.5 });
+  ], { x: 7.0, y: 2.1, w: 5.7, h: 4.0, fontSize: 16 });
 }
 {
   const s = pres.addSlide({ masterName: "TITLE", sectionTitle: section });
@@ -337,7 +337,7 @@ sec("Appendix");
     ["BI-k / Map-k", "layer pruning k블록. BI: 입력·출력 유사도, Map: pilot에서 블록 하나씩 뺀 Δplacement로 고름 (Granite는 상대 far − near)"],
     ["pilot / held-out", "지도 작성용 4개 대화 유형 / 평가용 16개 유형 (겹치지 않음)"],
     ["CI", "scenario bootstrap 2,000회, 대화 유형별 층화, 95% percentile. 유형 단위 cluster bootstrap은 3–5배 넓다 (견고성 슬라이드)"],
-  ], { colW: [2.4, 9.7], fontSize: 12.5 });
+  ], { colW: [2.4, 9.7], fontSize: 14 });
 }
 {
   const s = slide("A2. Qwen3-8B held-out 전체 수치", "");
@@ -352,7 +352,7 @@ sec("Appendix");
     ["Wanda 30 / 50 / 60%", "–", "+0.024 / +0.142 / +0.291", "+0.83 / +4.13 / +3.47", "50%: −16% / −59%", "+0.02 / +0.22 / +0.65"],
     ["AWQ 4-bit", ".053 / .006 / .112 / .126", "−0.010", "+1.60", "+12% / +5%", "+0.05"],
     ["NF4 4-bit", ".038 / .004 / .097 / .107", "−0.019 [−0.029, −0.009]", "−0.24", "+11% / +19%", "+0.035"],
-  ], { colW: [2.0, 3.3, 2.0, 2.0, 1.5, 1.3], fontSize: 11.5 });
+  ], { colW: [2.0, 3.3, 2.0, 2.0, 1.5, 1.3], fontSize: 13 });
   caption(s, "original 행의 near / far는 margin 평균(nats). 대괄호는 제거한 블록 번호 또는 95% CI.", 6.2);
 }
 {
@@ -367,7 +367,7 @@ sec("Appendix");
     ["2.5", "Map-2 [4,12]", "–", "+0.421", "+2.92", "−18% / −59%"],
     ["2.5", "BI-1", "–", "+0.02", "−1.39", "−17% / −7%"],
     ["2.5", "Wanda 50%", "–", "+0.019", "+0.59", "−11% / −22%"],
-  ], { colW: [0.9, 1.9, 3.4, 2.2, 2.1, 1.6], fontSize: 12 });
+  ], { colW: [0.9, 1.9, 3.4, 2.2, 2.1, 1.6], fontSize: 14 });
   caption(s, "원본 margin: 14B near 23.28 / far 19.55, 2.5 near 11.52 / far 8.48. 두 모델 held-out은 256 scenarios.", 6.0);
 }
 {
@@ -382,7 +382,7 @@ sec("Appendix");
     ["R6", "8B Map은 near 상승에 오염", "블록 13 제거: far ≥ 40% 손실, 상대 far − near ≥ +0.20", "far −60%, +0.35", "맞음"],
     ["G1", "Qwen에서만 되는가", "Granite Map 블록 1: 다섯 기준", "far −89%, Δplacement +2.33", "맞음"],
     ["G1c", "블록 1만 특별한가", "블록 0·2·3·4 각각 결과 예측", "0·2·3 맞음, 4 틀림 (far −48%)", "부분"],
-  ], { colW: [0.6, 2.7, 4.0, 3.2, 1.6], fontSize: 11.5 });
+  ], { colW: [0.6, 2.7, 4.0, 3.2, 1.6], fontSize: 13 });
   caption(s, "모두 docs/LOG.md에 실행 전 기록. 그 밖에 틀린 예측: Map-4 붕괴, NF4 error Δplacement CI가 0 아래.", 6.3);
 }
 {
@@ -401,7 +401,7 @@ sec("Appendix");
     ["Granite-3.3-8B", ".60 / .65", "호출 없음 (28%는 다른 형식의 호출 의도)", ".95 / .93 / .93 / .85", "3.61 / 2.59"],
     ["Hermes-2-Pro-Mistral", ".99 / .98", "거절·형식 오류", ".87 / .89 / .70 / .59", "5.20 / 2.03"],
     ["(참고) Qwen3-8B", ".011 / .000", "–", "1.00 / 1.00 / .95 / .94", "19.13 / 12.33"],
-  ], { colW: [2.2, 1.9, 3.0, 3.4, 1.6], fontSize: 12 });
+  ], { colW: [2.2, 1.9, 3.0, 3.4, 1.6], fontSize: 14 });
   caption(s, "margin 평가 기준(원본 수치를 본 뒤 적음): 두 near cell P(m > 0) ≥ .85, near 평균 ≥ 2 nats이고 far보다 큼. Hermes-2-Pro는 간신히 통과라 약한 근거로만 쓴다.", 5.9);
 }
 {
@@ -416,7 +416,7 @@ sec("Appendix");
     ["Granite 블록 1이 핵심", "앞쪽 블록 1·2·4가 각각 far를 지움", "블록 대조 (G1c)"],
     ["선형 사상 잔차로 문턱 효과 배제", "배제하지 못함 (부록 A7)", "near가 오르는 rand4_3도 음수 (12/8 외부 감사)"],
     ["Map = far margin 손실 큰 블록", "Δplacement가 큰 블록 (Granite: 상대 far − near)", "코드의 실제 선택 기준 (12/8 외부 감사)"],
-  ], { colW: [3.6, 3.9, 4.6], fontSize: 13 });
+  ], { colW: [3.6, 3.9, 4.6], fontSize: 15 });
 }
 {
   const s = slide("A7. (참고) 선형 사상 잔차 검정은 손상과 near 상승을 가르지 못한다",
@@ -443,7 +443,7 @@ sec("Appendix");
     "Dong et al. Can Compressed LLMs Truly Act? (ACBench). ICML 2025, arXiv 2505.19433.   Wu et al. Retrieval Head Mechanistically Explains Long-Context Factuality. arXiv 2404.15574.",
     "Wang, Lyu, Su et al. When Fewer Layers Break More Chains. arXiv 2510.22228 (2025).   Shrestha et al. On the Limits of Layer Pruning for Generative Reasoning. arXiv 2602.01997 (2026).",
   ];
-  text(s, refs.map((r, i) => ({ text: r, options: i < refs.length - 1 ? { breakLine: true } : {} })), { x: 0.6, y: 1.4, w: 12.1, h: 5.3, fontSize: 11, color: "333333", paraSpaceAfter: 3 });
+  text(s, refs.map((r, i) => ({ text: r, options: i < refs.length - 1 ? { breakLine: true } : {} })), { x: 0.6, y: 1.4, w: 12.1, h: 5.3, fontSize: 13, color: INK, paraSpaceAfter: 3 });
 }
 
 (async () => {

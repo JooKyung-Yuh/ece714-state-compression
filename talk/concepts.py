@@ -13,7 +13,7 @@ for f in ("Times New Roman.ttf", "Times New Roman Bold.ttf", "Times New Roman It
     if os.path.exists(fp):
         font_manager.fontManager.addfont(fp)
 plt.rcParams.update({"font.family": ["Times New Roman", "DejaVu Serif"], "mathtext.fontset": "stix",
-                     "font.size": 11, "savefig.dpi": 300})
+                     "font.size": 13, "savefig.dpi": 300})
 OUT = os.path.join(os.path.dirname(os.path.abspath(__file__)), "figs")
 os.makedirs(OUT, exist_ok=True)
 VAL, STALE, INK, EDGE = "#1f77b4", "#d62728", "#222222", "#6E6E6E"
@@ -34,8 +34,8 @@ def bare(ax):
 def card(ax, x, y, w, h, title, body, fill="lav"):
     ax.add_patch(FancyBboxPatch((x, y), w, h, boxstyle="round,pad=0,rounding_size=0.06", fc=FILL[fill], ec=EDGE,
                                 lw=0.8))
-    ax.text(x + w / 2, y + h * 0.68, title, ha="center", va="center", fontweight="bold", fontsize=11)
-    ax.text(x + w / 2, y + h * 0.32, body, ha="center", va="center", fontsize=9.5, linespacing=1.15)
+    ax.text(x + w / 2, y + h * 0.68, title, ha="center", va="center", fontweight="bold", fontsize=13)
+    ax.text(x + w / 2, y + h * 0.32, body, ha="center", va="center", fontsize=11.5, linespacing=1.15)
 
 
 def arrow(ax, p, q):
@@ -71,15 +71,15 @@ def timeline():
                                     fc=FILL["gray"], ec=EDGE, lw=0.6, mutation_aspect=1 / 1000))
         if s is not None:
             ax.add_patch(Rectangle((s - 45, y - 0.2), 90, 0.4, color=STALE, lw=0))
-            ax.text(s, y + 0.27, "stale $S$", ha="center", fontsize=10, color=STALE)
+            ax.text(s, y + 0.27, "stale $S$", ha="center", fontsize=12, color=STALE)
         ax.add_patch(Rectangle((v - 45, y - 0.2), 90, 0.4, color=VAL, lw=0))
-        ax.text(v, y + 0.27, "valid $V$", ha="center", fontsize=10, color=VAL)
+        ax.text(v, y + 0.27, "valid $V$", ha="center", fontsize=12, color=VAL)
         ax.add_patch(Rectangle((4090, y - 0.2), 40, 0.4, color=INK, lw=0))
-        ax.text(-70, y, lab, ha="right", va="center", fontsize=11, fontweight="bold")
-    ax.text(4170, 3.0, "tool call", fontsize=10, va="center")
+        ax.text(-70, y, lab, ha="right", va="center", fontsize=13, fontweight="bold")
+    ax.text(4170, 3.0, "tool call", fontsize=12, va="center")
     arrow(ax, (1960, -0.6), (4090, -0.6))
     arrow(ax, (4090, -0.6), (1960, -0.6))
-    ax.text(3025, -0.95, "far: ≈2,050 tokens before the call     near: ≈130 tokens", ha="center", fontsize=10)
+    ax.text(3025, -0.95, "far: ≈2,050 tokens before the call     near: ≈130 tokens", ha="center", fontsize=12)
     ax.set_xlim(-1000, 4650); ax.set_ylim(-1.15, 3.5)
     bare(ax)
     save(fig, "k1_design.png")
@@ -112,21 +112,21 @@ def methods():
         ax.add_patch(FancyBboxPatch((0.15, i * 1.0), 0.7, 0.72, boxstyle="round,pad=0,rounding_size=0.08",
                                     fc="white" if gone else FILL["lav"], ec=STALE if gone else EDGE,
                                     lw=1 if gone else 0.6, ls="--" if gone else "-"))
-        ax.text(0.5, i + 0.36, "removed" if gone else f"block {i}", ha="center", va="center", fontsize=9.5,
+        ax.text(0.5, i + 0.36, "removed" if gone else f"block {i}", ha="center", va="center", fontsize=11.5,
                 color=STALE if gone else INK)
     ax.set_xlim(0, 1); ax.set_ylim(-0.2, 7)
-    ax.set_title("layer pruning\n(BI, sensitivity map)", fontsize=11)
+    ax.set_title("layer pruning\n(BI, sensitivity map)", fontsize=13)
     rng = np.random.default_rng(0)
     w = rng.normal(size=(9, 9))
     score = np.abs(w) * rng.uniform(0.3, 1.7, size=(1, 9))
     keep = score >= np.median(score, axis=1, keepdims=True)
     axes[1].imshow(np.where(keep, np.abs(w), np.nan), cmap="Blues", vmin=-0.5, vmax=3)
-    axes[1].set_title("unstructured pruning\n(Wanda: 50% of weights → 0)", fontsize=11)
+    axes[1].set_title("unstructured pruning\n(Wanda: 50% of weights → 0)", fontsize=13)
     x = np.sort(rng.normal(size=40))
     q = np.round((x + 3) / 6 * 15) / 15 * 6 - 3
     axes[2].plot(x, color="#999999", lw=0, marker="o", ms=2.5)
     axes[2].step(range(40), q, where="mid", color=VAL, lw=1.1)
-    axes[2].set_title("4-bit quantization\n(AWQ, NF4: 16 levels)", fontsize=11)
+    axes[2].set_title("4-bit quantization\n(AWQ, NF4: 16 levels)", fontsize=13)
     for a in axes:
         bare(a)
     save(fig, "k3_methods.png")
