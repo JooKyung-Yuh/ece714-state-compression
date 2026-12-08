@@ -146,7 +146,7 @@ sec("결과 요약");
      { name: "정답 값이 멀리 (far)", values: [-60, -47, -59, 5, 19], color: HEX.far }],
     { valAxisMinVal: -70, valAxisMaxVal: 30, valAxisMajorUnit: 10, valAxisTitle: "margin 변화 (원본 대비 %)", showValAxisTitle: true, valAxisTitleFontSize: 12, valAxisTitleFontFace: "+mn-lt", valAxisTitleColor: "666666", h: 4.4, dataLabelFormatCode: "+0;-0;0" });
   caption(s, "Qwen3-8B, held-out 1,024 시나리오. near·far는 충돌 유무 두 칸의 평균. NLL은 WikiText 토큰당 증가(nats).", 6.05);
-  text(s, "같은 결과가 Qwen3-14B, Qwen2.5-7B와 두 번째 데이터 시드에서도 나온다 (층 제거). Wanda는 8B에서만 강하다.", { x: 0.55, y: 6.45, w: 12.2, h: 0.45, fontSize: 14, bold: true, color: HEX.hi });
+  text(s, "층 제거는 Qwen3-14B, Qwen2.5-7B, 두 번째 시드, Granite(margin)에서도 같다. Wanda는 8B에서만 강하다.", { x: 0.55, y: 6.45, w: 12.2, h: 0.45, fontSize: 14, bold: true, color: HEX.hi });
 }
 
 // =====================================================================
@@ -297,6 +297,14 @@ sec("분석");
   caption(s, "8B 블록 13 제거(R6, 사전 등록): far −60%, 상대 far−near +0.35. 2.5의 BI 1층은 margin Δplacement −1.39(위치 손상 없음).", 6.05);
 }
 {
+  const s = slide("다른 계열 Granite에서도, 지도로 고른 층 하나를 빼면 먼 값만 잃는다",
+    "Qwen이 아닌 계열에서도 되는지 봤습니다. Granite-3.3-8B는 호출 형식이 달라 오류율로는 평가할 수 없지만 margin으로는 원본이 과제를 풉니다. 먼저 pilot에서 층 지도를 새로 만들었고, 규칙대로 상대 far−near 손실이 가장 큰 블록 1을 골랐습니다. 이 선택과 판정 기준은 held-out 평가 전에 LOG에 적었습니다(G1). 결과는 near는 그대로이고 far margin이 89% 줄었습니다. 같은 Granite에서 BI가 고른 블록 26은 거의 영향이 없습니다. 사전 기준을 모두 충족했습니다. 다만 두 가지 단서가 있습니다. 고른 블록이 맨 앞쪽인 1번이라 Qwen의 지도 층과 성격이 다를 수 있고, NLL이 0.42 올라 Qwen의 1층 제거보다 큽니다. Wanda 50%는 Granite에서 신뢰구간이 0을 포함했고, Hermes-2-Pro에서는 오히려 margin이 올랐습니다.");
+  bars(s, ["Granite\nBI [26]\nNLL +0.03", "Granite\n지도 [1]\nNLL +0.42", "Granite\nWanda 50%\nNLL +0.58", "Hermes-2-Pro\nBI [27]\nNLL +0.04", "Hermes-2-Pro\nWanda 50%\nNLL +0.18"],
+    [{ name: "near", values: [-2, 1, -10, -1, 37], color: HEX.near }, { name: "far", values: [-3, -89, -18, 2, 31], color: HEX.far }],
+    { valAxisMinVal: -100, valAxisMaxVal: 45, valAxisTitle: "margin 변화 (원본 대비 %)", dataLabelFormatCode: "+0;-0;0" });
+  caption(s, "hold256, margin만(생성 호출은 평가 불가). Granite 지도 [1]: Δplacement +2.33 [2.08, 2.60], 상대 far−near +0.90, 사전 등록 G1 충족. Wanda: Granite +0.11 [−0.16, 0.41], Hermes-2-Pro는 near·far 모두 상승.", 6.05);
+}
+{
   const s = slide("Wanda의 위치 손상은 일반 손실을 맞춰도 8B에서만 강하다",
     "Wanda는 결과가 모델마다 갈렸습니다. 일반 손실을 맞추면 세 모델 모두 같을 거라고 실행 전에 예측했는데(R1), 틀렸습니다. 일반 손실이 8B Wanda 50%와 맞는 비율은 14B와 2.5 모두 50%였고, 그때 먼 값 손실은 8B 59%, 14B 37%, 2.5 22%입니다. 비율을 60, 70%로 올리면 가까운 값이 먼저 무너져서 위치 대비가 오히려 사라집니다. 그래서 Wanda를 attention과 MLP에 나눠 걸어 봤습니다. 다음 장입니다.");
   bars(s, ["Qwen3-8B\nNLL +0.22", "Qwen3-14B\nNLL +0.20", "Qwen2.5-7B\nNLL +0.25"],
@@ -318,17 +326,17 @@ sec("결론");
 {
   const s = pres.addSlide({ masterName: "SECTION", sectionTitle: section });
   s.addText("압축은 '최근 구간 밖의 값'을 쓰는 능력을 따로 망가뜨린다", { placeholder: "title" });
-  s.addText("Q1 예: 층 제거와 Wanda는 먼 값을 먼저 잊는다 (층 제거는 3개 모델, 2개 시드)\nQ2 아니다: 일반 능력 손실(NLL)로 예측되지 않는다\nQ3 다르다: 양자화(AWQ, NF4)는 이 손상이 없고, 손상은 층 지도로 예측된다", { placeholder: "body" });
-  s.addNotes("정리하겠습니다. 첫째, 층 제거와 Wanda는 먼 값을 먼저 잊습니다. 층 제거는 세 모델과 두 시드에서 나타났습니다. 둘째, 이 손상은 일반 능력 손실로는 예측되지 않습니다. 셋째, 양자화에는 이 손상이 없고, 어느 층을 빼면 생기는지는 pilot에서 만든 지도로 예측할 수 있습니다. 실무적으로는, 에이전트에 쓸 압축 모델은 perplexity만 보지 말고 먼 위치의 값을 쓰는 평가를 따로 해야 한다는 뜻입니다.");
+  s.addText("Q1 예: 층 제거와 Wanda는 먼 값을 먼저 잊는다 (층 제거는 Qwen 3개 모델·2개 시드, Granite에서도 margin으로 재현)\nQ2 아니다: 일반 능력 손실(NLL)로 예측되지 않는다\nQ3 다르다: 양자화(AWQ, NF4)는 이 손상이 없고, 손상은 층 지도로 예측된다", { placeholder: "body" });
+  s.addNotes("정리하겠습니다. 첫째, 층 제거와 Wanda는 먼 값을 먼저 잊습니다. 층 제거는 Qwen 세 모델과 두 시드에서 나타났고, 다른 계열인 Granite에서도 margin으로 재현됐습니다. 둘째, 이 손상은 일반 능력 손실로는 예측되지 않습니다. 셋째, 양자화에는 이 손상이 없고, 어느 층을 빼면 생기는지는 pilot에서 만든 지도로 예측할 수 있습니다. 실무적으로는, 에이전트에 쓸 압축 모델은 perplexity만 보지 말고 먼 위치의 값을 쓰는 평가를 따로 해야 한다는 뜻입니다.");
 }
 {
   const s = slide("한계와 다음 실험",
-    "한계입니다. 가장 큰 것은 모델 계열입니다. Qwen 계열만 됐고, Llama 계열은 원본부터 과제를 못 풀었습니다. Granite와 Hermes-2-Pro는 생성 형식이 맞지 않아 오류율로는 평가할 수 없었지만, margin으로는 평가할 수 있다는 걸 확인해서 지금 층 지도와 압축 실험을 돌리고 있습니다. 과제도 합성 고객지원 대화 하나의 형식, 숫자 값 슬롯뿐입니다. 메커니즘은 sublayer 수준까지만 갔습니다. Wanda 차이는 8B의 attention으로 좁혔지만 왜 8B만 그런지는 모릅니다. 원본 lens의 음수 구간은 세 모델 모두 있지만 위치가 달라서, 무엇인지는 설명하지 못했습니다.");
-  const L = [["모델 계열", "Qwen만. Llama 계열은 원본부터 과제 실패. Granite·Hermes-2-Pro는 margin 기준으로만 평가 가능"],
+    "한계입니다. 가장 큰 것은 모델 계열입니다. 오류율로 판정한 것은 Qwen 계열뿐이고, Llama 계열은 원본부터 과제를 못 풀었습니다. Granite에서는 margin으로 층 제거 결과가 재현됐지만, 모델 하나, 블록 하나이고 그 블록이 맨 앞쪽이라 같은 현상인지는 더 봐야 합니다. 과제도 합성 고객지원 대화 하나의 형식, 숫자 값 슬롯뿐입니다. 메커니즘은 sublayer 수준까지만 갔습니다. Wanda 차이는 8B의 attention으로 좁혔지만 왜 8B만 그런지는 모릅니다. 원본 lens의 음수 구간은 세 모델 모두 있지만 위치가 달라서, 무엇인지는 설명하지 못했습니다.");
+  const L = [["모델 계열", "오류율 판정은 Qwen만. Granite는 margin으로만, 블록 1개. Llama 계열은 원본부터 과제 실패"],
     ["과제", "합성 고객지원 대화, Hermes 호출 형식, 숫자 값 슬롯 하나"],
     ["메커니즘", "sublayer 수준까지. head 단위, activation patching은 안 함"],
     ["설명 못 한 것", "8B의 attention만 Wanda에 약한 이유, 원본 lens 중간층 음수 구간의 정체"]];
-  const N = [["다른 계열", "Granite 층 지도 → 지도 층 대 BI 층 제거 (사전 등록 G1, 진행 중)"],
+  const N = [["다른 계열", "Granite 앞쪽 무작위 블록 대조, 지도 2층, 호출 형식 맞춘 생성 평가"],
     ["Wanda 원인", "8B attention의 head별 Wanda 손상 (head 단위 분해)"],
     ["lens", "tuned lens로 중간층 음수 구간이 lens 오차인지 확인"],
     ["실무", "압축 평가에 '먼 위치의 값' 항목 추가"]];
@@ -432,8 +440,8 @@ sec("부록");
   caption(s, "near·충돌 없음(d0o0), 원본, 96 시나리오. 최저점: 8B −8.6 (0.80), 14B −14.6 (0.49), 2.5 −11.3 (0.78). 사후 분석.", 6.1);
 }
 {
-  const s = slide("A5. 다른 계열: 생성 오류율로는 평가 불가, margin으로는 일부 가능",
-    "다른 계열 네 개는 실행 전에 정한 기준, 원본 near 오류 10% 이하를 넘지 못했습니다. 그런데 이유가 다릅니다. Llama 계열은 형식과 무관한 margin으로 봐도 정답 선택률이 40-65%로 거의 찍기라 과제를 못 푸는 겁니다. Granite와 Hermes-2-Pro는 margin으로 보면 정답을 85-95%, 59-89% 고릅니다. 호출 형식이 안 맞았을 뿐입니다. 그래서 이 둘은 margin으로 압축 실험을 하고 있습니다.");
+  const s = slide("A5. 다른 계열: 생성 오류율로는 평가 불가, margin으로는 Granite·Hermes-2-Pro 가능",
+    "다른 계열 네 개는 실행 전에 정한 기준, 원본 near 오류 10% 이하를 넘지 못했습니다. 그런데 이유가 다릅니다. Llama 계열은 형식과 무관한 margin으로 봐도 정답 선택률이 40-65%로 거의 찍기라 과제를 못 푸는 겁니다. Granite와 Hermes-2-Pro는 margin으로 보면 정답을 85-95%, 59-89% 고릅니다. 호출 형식이 안 맞았을 뿐입니다. 그래서 이 둘은 margin으로 압축 실험을 했고, 결과는 본편에 있습니다.");
   table(s, [
     ["모델", "원본 near 오류 (생성)", "주된 생성 오류", "forced-prefix P(m>0)  d0o0 / d0o1 / d1o0 / d1o1", "margin near / far"],
     ["Llama-3.1-8B", ".29 / .42", "앞쪽·방해 값 선택", ".55 / .39 / .65 / .44", "0.13 / 0.82"],
@@ -450,6 +458,7 @@ sec("부록");
     ["처음 주장", "바로잡은 내용", "이유"],
     ["8B에서도 지도가 BI보다 낫다", "14B·2.5에서만", "BI의 블록 20이 먼 값 손실 3위. 블록 13 제거(R6)와 같은 크기"],
     ["Wanda 위치 손상은 세 모델 공통", "8B에서만 강하다", "NLL을 맞춘 14B·2.5에서 약함 (R1 틀림)"],
+    ["원본 lens의 22–28층 현상", "중간층 음수 구간은 세 Qwen 모델 공통이나 위치는 다르다", "14B·2.5 lens (12/8 낮)"],
     ["AWQ도 위치 손상(+1.60)", "손상 아님", "near 상승(+12%)이 대부분. 그래서 near·far를 항상 나눠 적음"],
     ["'18·20번 attention이 담당'", "블록 5–20에 퍼져 있음, 지도로 예측 가능", "무작위 대조 16 MLP가 예측을 넘음"],
     ["다른 계열은 평가 불가", "Llama 계열은 원본 실패, Granite·Hermes-2-Pro는 형식 불일치", "형식 무관 margin으로 나눠 확인"],
