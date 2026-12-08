@@ -1101,3 +1101,20 @@ Predictions from the pilot map (written before the hold runs):
 - blocks 3, 4: far loss < 40% and rel far-near < +0.50 (pilot −20% far each, near +17% / +10%).
 Reading fixed now: if 3 and 4 behave as predicted, the far-only loss is confined to blocks 1-2, not "any early
 block"; if 3 or 4 also lose >= 40% far with near intact, write "early blocks in general".
+
+## 2026-12-08 17:55 KST — Granite early-block controls, results
+
+| removed | margin Δplacement [CI] | near / far | rel far-near | wiki NLL (orig 1.957) |
+|---|---|---|---|---|
+| block 0 | −1.02 [−1.23, −0.82] | −103% / −104% | +0.01 | 8.605 |
+| block 1 (relmap1) | +2.33 [2.07, 2.60] | +1% / −89% | +0.90 | 2.380 |
+| block 2 | +2.21 [1.88, 2.54] | −18% / −110% | +0.92 | 2.409 |
+| block 3 | +1.45 [1.21, 1.70] | +25% / −21% | +0.46 | 2.010 |
+| block 4 | +2.12 [1.87, 2.37] | +24% / −48% | +0.72 | 2.143 |
+Predictions: block 0 collapse — holds. Block 2 far-only loss — holds. Block 3 far < 40% and rel < +0.50 — holds.
+Block 4 far < 40% — **fails** (−48%, rel +0.72, near rises +24%).
+By the reading fixed beforehand: block 1 is not special; removing early blocks 1, 2 and 4 each wipes far margins
+with near intact or rising (block 3 weaker, −21%). Granite's position-sensitive region is the first few blocks,
+earlier than Qwen's map region (5-20). This weakens "the map picks out a special block" for Granite and supports
+"far-only loss from removing an early block is general in Granite". Note blocks 3/4 raise near, so part of their
+rel far-near is near gain (the Δplacement pitfall); their far losses (−21%, −48%) are real losses.
