@@ -966,3 +966,23 @@ scripts/overnight_summary.py in this commit).
   third sentence: report per-model values and write "weakly present". R1's prediction (>= +2.0) fails.
 - The first NLL chain never wrote outputs: general_check_vllm takes one model per process, and 14B needs a
   larger vLLM memory fraction (now --gpu-util). Two runs failed again on a shared GPU and were rerun alone.
+
+## 2026-12-08 ~12:40 KST — Post hoc cause analyses for the three unexplained items (queued before results)
+
+All three are post hoc. Expectations written before any result came back.
+
+1. **Wanda strong on 8B only.** Wanda 50% `--modules attn` and `--modules mlp` on 14B (hold256) and 2.5 (q25/eval256), margin + wikitext NLL.
+   On 8B, attn-only gave far −55% at NLL +0.01. If 14B/2.5 attn-only also loses far margin selectively, the
+   component story transfers and the 8B-only gap is about overall damage level; if neither component shows it, the
+   difference lies in the models. Per-layer sparsity comparison is moot: Wanda prunes 50% of every output row, so
+   sparsity is uniform by construction.
+   Existing data (orig margin, mean near / far, far/near): 8B 19.13 / 12.33 (0.64), 14B 23.28 / 19.55 (0.84),
+   2.5 11.52 / 8.48 (0.74). The model with the smallest far/near ratio is the one where Wanda hurts far most.
+   Three points; consistent with a "far slack" account but not evidence for it.
+2. **22–28 lens dip.** logit lens on 14B and 2.5 orig (mech96). If the dip appears at a similar relative depth,
+   it is a Qwen-family lens property, not something specific to 8B.
+3. **Other families.** Forced-prefix margins already exist for Granite and Hermes-2-Pro (format-independent):
+   Granite P(m>0) .953/.934/.930/.852, near 3.61 / far 2.59; Hermes-2-Pro .867/.891/.699/.586, near 5.20 / far 2.03;
+   Llama .551/.391/.648/.441 (near chance). So Granite and Hermes-2-Pro can be scored by margin even though their
+   generated calls fail our format. Queued: BI 1-block removal (score_layers + prune --method sim --k 1) and Wanda 50%
+   on both, margin + NLL. Prediction (from the Qwen results): far margin falls more than near for both methods.
