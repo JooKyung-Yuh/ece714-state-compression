@@ -58,6 +58,7 @@ QA = [
     ("BI-1은 위치가 아니라 S와 V 사이 간격 때문 아닌가?", "부분적으로 맞습니다. S–V 간격만 바꾼 대조(gap96)에서 BI-1은 간격 효과가 +2.03 [1.68, 2.40]으로 0이 아니었고, 간격 효과가 없을 거라는 제 사전 예측은 틀렸습니다. 다만 같은 데이터에서 위치 효과는 +4.59로 그 두 배이고, Map-2(간격 −0.26)와 Wanda 50%(+0.12)는 간격 효과가 0 근처입니다."),
     ("결국 Qwen3-8B 하나의 이야기 아닌가?", "Wanda가 강한 것은 8B뿐입니다(값 토큰 기준 14B +2.32, Qwen2.5 +0.59). 하지만 layer pruning은 Map으로 고른 블록을 빼면 Qwen3-14B(+10.14), Qwen2.5-7B, 다른 계열 Granite(far −89%)에서도 나타납니다. 그래서 주장 범위를 '8B, 그리고 다른 모델에서는 민감한 블록 제거'로 좁혀 말했습니다."),
     ("margin에 닫는 따옴표 토큰이 섞여 있지 않나?", "맞는 지적이라 값 토큰만으로 다시 쟀습니다. 견고성 장의 표가 그 결과이고, 대화 유형 단위 cluster CI로도 사전 등록 예측이 모두 유지됐습니다. NF4는 0 근처, AWQ의 양수는 near 상승 탓입니다."),
+    ("먼 값을 잊는 것인가, 최근 창 밖 두 값의 순서를 못 가리고 첫 언급으로 기우는 것인가?", "좋은 지적입니다. S는 항상 첫 교환에 있어 V보다 더 멀고, far + stale 오류에서 가장 흔한 것은 S를 고른 경우입니다. 지금 설계로는 '먼 값을 잊음'과 '첫 언급으로 기욺'을 가르지 못합니다. V를 far에 고정하고 S 위치만 옮기는 후속 실험이 필요합니다."),
     ("왜 이런 손상이 생기나?", "모릅니다. 관찰된 것은 8B에서 Wanda를 attention에만 걸어도 far가 55% 줄고 MLP만으로는 그렇지 않다는 것까지이고, 이것도 사후 분석입니다. 어떤 head가 관련되는지는 다음 실험으로 남겨 두었습니다."),
 ]
 
@@ -173,6 +174,28 @@ for _i, (_sec, _b) in enumerate(main):
         if f'slide("{_k}' in _b:
             _m = re.search(r'slide\(.*?\);\n', _b, re.S)
             main[_i] = (_sec, _b[:_m.end()] + _body + "}\n")
+prior = """{
+  const s = slide("가까운 선행 연구도 길이를 고정한 채 위치·충돌만 바꿔 재지는 않았다",
+    NOTES_PRIOR);
+  const cell = (t, o = {}) => ({ text: t, options: Object.assign({ border: [{ type: "none" }, { type: "none" }, { pt: 0.5, color: RULE }, { type: "none" }] }, o) });
+  const thick = [{ type: "none" }, { type: "none" }, { pt: 1.5, color: INK }, { type: "none" }];
+  const head = ["연구", "무엇을 봤나", "다루지 않은 것"].map((t) => cell(t, { bold: true, color: MUTE, fontSize: 16, border: thick }));
+  const rows = [
+    ["LLM-KICK (ICLR 2024)", "perplexity가 pruning 손상을 놓친다", "값의 위치"],
+    ["ACBench (ICML 2025)", "압축 모델의 에이전트 능력", "길이를 고정한 위치·충돌 분리"],
+    ["Compress and Forget (2026)", "INT4/NF4가 덮어쓴 값의 간섭을 키움", "위치 조작, pruning"],
+    ["Wu et al. (2026)", "양자화가 뒤집는 결정, margin 사상", "위치 조작, pruning"],
+  ].map((r) => [cell(r[0], { bold: true }), cell(r[1]), cell(r[2])]);
+  s.addTable([head, ...rows], { x: 0.6, y: 1.5, w: 12.1, colW: [3.6, 5.0, 3.5], rowH: [0.5, 0.6, 0.6, 0.6, 0.6], fontFace: FONT, fontSize: 17, color: INK, margin: [0, 0.12, 0, 0.12], valign: "middle" });
+  [["기여 1", "길이 고정 위치 × 충돌 2×2 설계로 압축 손상을 잼"],
+   ["기여 2", "같은 NLL에서 위치 손상이 갈림: BI-1과 Wanda 30%, 둘 다 ΔNLL +0.02, far −60% 대 −5%"],
+   ["기여 3", "pruning과 4-bit quantization을 같은 통제 과제에서 대비"]].forEach(([k, t], i) => {
+    text(s, [{ text: k + "   ", options: { bold: true, color: BLUE } }, { text: t, options: {} }], { x: 0.6, y: 4.75 + i * 0.5, w: 12.1, h: 0.45, fontSize: 18 });
+  });
+  caption(s, "'다루지 않은 것'은 2026-12-09 기준 공개 자료(초록)에서 찾지 못했다는 뜻이다.", 6.4);
+}
+""".replace("NOTES_PRIOR", json.dumps("그럼 가장 가까운 선행 연구는 무엇을 했는지 보겠습니다. LLM-KICK은 perplexity가 pruning 손상을 놓친다고 보고했고, ACBench는 압축 모델의 에이전트 능력을 쟀습니다. Compress and Forget은 4-bit 양자화가 덮어쓴 값의 간섭을 키운다고 했고, Wu et al.은 양자화가 어떤 결정을 뒤집는지 margin으로 예측했습니다. 제가 오늘 아침 기준 공개 자료에서 찾아본 범위에서는, 대화 길이를 고정한 채 값의 위치와 충돌만 바꿔 pruning과 양자화를 비교한 연구는 찾지 못했습니다. 그래서 이 연구의 기여는 아래 세 줄입니다. 2×2 설계, 같은 NLL에서 갈리는 위치 손상, 그리고 pruning과 양자화의 대비입니다.", ensure_ascii=False))
+main.insert(3, ("Introduction", prior))
 backup_extra = [find("Δplacement:"), find("비교한 압축:")]
 end = '''{
   const s = pres.addSlide({ masterName: "TITLE", sectionTitle: section });
@@ -223,10 +246,10 @@ for sec, blk in main:
 out += 'sec("Backup");\n' + "".join(backup) + "\n" + tail
 open("talk/build_deck2.js", "w").write(out)
 print(len(main), "main,", len(backup), "backup")
-md = ["# ECE714 발표 대본 (15분, 본편 16장)", "", "그래프 장은 축과 점의 뜻을 먼저 말하고 결론을 말한다. 각 장 첫 문장이 앞 장과 잇는 전환 문장이다.", ""]
+md = ["# ECE714 발표 대본 (15분, 본편 17장)", "", "그래프 장은 축과 점의 뜻을 먼저 말하고 결론을 말한다. 각 장 첫 문장이 앞 장과 잇는 전환 문장이다.", ""]
 for i, (sec, blk) in enumerate(main, 1):
     t = re.search(r'slide\("([^"]*)"', blk) or re.search(r'addText\("([^"]*)", \{ placeholder: "title"', blk)
     n = re.search(r'addNotes\((".*?")\);', blk, re.S) or re.search(r'slide\("[^"]*",\s*("(?:[^"\\]|\\.)*")\)', blk, re.S)
     md += [f"## {i}. {t.group(1)}", "", json.loads(n.group(1)).split("\n\n[예상 질문]")[0], ""]
 md += ["## 예상 질문과 답", ""] + [f"**Q. {q}**\n\nA. {a}\n" for q, a in QA]
-open("talk/SCRIPT_v6.md", "w").write("\n".join(md))
+open("talk/SCRIPT_v7.md", "w").write("\n".join(md))

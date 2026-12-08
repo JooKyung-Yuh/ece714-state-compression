@@ -125,6 +125,26 @@ sec("Introduction");
   });
 }
 {
+  const s = slide("가까운 선행 연구도 길이를 고정한 채 위치·충돌만 바꿔 재지는 않았다",
+    "그럼 가장 가까운 선행 연구는 무엇을 했는지 보겠습니다. LLM-KICK은 perplexity가 pruning 손상을 놓친다고 보고했고, ACBench는 압축 모델의 에이전트 능력을 쟀습니다. Compress and Forget은 4-bit 양자화가 덮어쓴 값의 간섭을 키운다고 했고, Wu et al.은 양자화가 어떤 결정을 뒤집는지 margin으로 예측했습니다. 제가 오늘 아침 기준 공개 자료에서 찾아본 범위에서는, 대화 길이를 고정한 채 값의 위치와 충돌만 바꿔 pruning과 양자화를 비교한 연구는 찾지 못했습니다. 그래서 이 연구의 기여는 아래 세 줄입니다. 2×2 설계, 같은 NLL에서 갈리는 위치 손상, 그리고 pruning과 양자화의 대비입니다.");
+  const cell = (t, o = {}) => ({ text: t, options: Object.assign({ border: [{ type: "none" }, { type: "none" }, { pt: 0.5, color: RULE }, { type: "none" }] }, o) });
+  const thick = [{ type: "none" }, { type: "none" }, { pt: 1.5, color: INK }, { type: "none" }];
+  const head = ["연구", "무엇을 봤나", "다루지 않은 것"].map((t) => cell(t, { bold: true, color: MUTE, fontSize: 16, border: thick }));
+  const rows = [
+    ["LLM-KICK (ICLR 2024)", "perplexity가 pruning 손상을 놓친다", "값의 위치"],
+    ["ACBench (ICML 2025)", "압축 모델의 에이전트 능력", "길이를 고정한 위치·충돌 분리"],
+    ["Compress and Forget (2026)", "INT4/NF4가 덮어쓴 값의 간섭을 키움", "위치 조작, pruning"],
+    ["Wu et al. (2026)", "양자화가 뒤집는 결정, margin 사상", "위치 조작, pruning"],
+  ].map((r) => [cell(r[0], { bold: true }), cell(r[1]), cell(r[2])]);
+  s.addTable([head, ...rows], { x: 0.6, y: 1.5, w: 12.1, colW: [3.6, 5.0, 3.5], rowH: [0.5, 0.6, 0.6, 0.6, 0.6], fontFace: FONT, fontSize: 17, color: INK, margin: [0, 0.12, 0, 0.12], valign: "middle" });
+  [["기여 1", "길이 고정 위치 × 충돌 2×2 설계로 압축 손상을 잼"],
+   ["기여 2", "같은 NLL에서 위치 손상이 갈림: BI-1과 Wanda 30%, 둘 다 ΔNLL +0.02, far −60% 대 −5%"],
+   ["기여 3", "pruning과 4-bit quantization을 같은 통제 과제에서 대비"]].forEach(([k, t], i) => {
+    text(s, [{ text: k + "   ", options: { bold: true, color: BLUE } }, { text: t, options: {} }], { x: 0.6, y: 4.75 + i * 0.5, w: 12.1, h: 0.45, fontSize: 18 });
+  });
+  caption(s, "'다루지 않은 것'은 2026-12-09 기준 공개 자료(초록)에서 찾지 못했다는 뜻이다.", 6.4);
+}
+{
   const s = slide("핵심 결과: pruning은 far margin을 near의 두 배 넘게 깎는다",
     "결과부터 보여 드리겠습니다. 가로축은 압축 방법이고, 세로축은 원본 대비 모델 확신, margin이 몇 퍼센트 변했는지입니다. 빈 원이 valid value가 가까울 때, 채운 원이 멀 때입니다. 아래로 갈수록 나쁩니다. 블록 하나를 빼면 near는 30% 줄지만 far는 60% 줄어듭니다. Wanda 50%도 16% 대 59%입니다. 반면 4-bit quantization인 AWQ와 NF4는 오히려 조금 오릅니다. 그리고 각 이름 아래 숫자가 NLL 증가인데, 블록 하나 제거는 0.02밖에 안 됩니다. 이 그림이 오늘의 핵심이고, 나머지는 이 그림을 믿어도 되는지 확인하는 과정입니다.");
   fig(s, P("p01w_teaser.png"), "Qwen3-8B near/far margin change by compression method", { y: 1.4, h: 5.0 });
@@ -224,7 +244,7 @@ sec("Conclusion");
   const s = pres.addSlide({ masterName: "TITLE", sectionTitle: section });
   s.addText("압축 모델은 perplexity로 안 보이게, 대화 앞쪽 값부터 잊는다", { placeholder: "title" });
   s.addText("Qwen3-8B: BI-1 far −60% vs near −30%, ΔNLL +0.02 · 다른 모델: 민감한 블록 제거 시 · 4-bit quantization: 없음\n질문 받겠습니다 · docs/LOG.md, docs/PAPER_DRAFT.md", { placeholder: "body" });
-  s.addNotes("들어 주셔서 감사합니다. 이 장을 띄워 둔 채로 질문 받겠습니다.\n\n[예상 질문]\nQ. BI-1은 위치가 아니라 S와 V 사이 간격 때문 아닌가?\nA. 부분적으로 맞습니다. S–V 간격만 바꾼 대조(gap96)에서 BI-1은 간격 효과가 +2.03 [1.68, 2.40]으로 0이 아니었고, 간격 효과가 없을 거라는 제 사전 예측은 틀렸습니다. 다만 같은 데이터에서 위치 효과는 +4.59로 그 두 배이고, Map-2(간격 −0.26)와 Wanda 50%(+0.12)는 간격 효과가 0 근처입니다.\nQ. 결국 Qwen3-8B 하나의 이야기 아닌가?\nA. Wanda가 강한 것은 8B뿐입니다(값 토큰 기준 14B +2.32, Qwen2.5 +0.59). 하지만 layer pruning은 Map으로 고른 블록을 빼면 Qwen3-14B(+10.14), Qwen2.5-7B, 다른 계열 Granite(far −89%)에서도 나타납니다. 그래서 주장 범위를 '8B, 그리고 다른 모델에서는 민감한 블록 제거'로 좁혀 말했습니다.\nQ. margin에 닫는 따옴표 토큰이 섞여 있지 않나?\nA. 맞는 지적이라 값 토큰만으로 다시 쟀습니다. 견고성 장의 표가 그 결과이고, 대화 유형 단위 cluster CI로도 사전 등록 예측이 모두 유지됐습니다. NF4는 0 근처, AWQ의 양수는 near 상승 탓입니다.\nQ. 왜 이런 손상이 생기나?\nA. 모릅니다. 관찰된 것은 8B에서 Wanda를 attention에만 걸어도 far가 55% 줄고 MLP만으로는 그렇지 않다는 것까지이고, 이것도 사후 분석입니다. 어떤 head가 관련되는지는 다음 실험으로 남겨 두었습니다.");
+  s.addNotes("들어 주셔서 감사합니다. 이 장을 띄워 둔 채로 질문 받겠습니다.\n\n[예상 질문]\nQ. BI-1은 위치가 아니라 S와 V 사이 간격 때문 아닌가?\nA. 부분적으로 맞습니다. S–V 간격만 바꾼 대조(gap96)에서 BI-1은 간격 효과가 +2.03 [1.68, 2.40]으로 0이 아니었고, 간격 효과가 없을 거라는 제 사전 예측은 틀렸습니다. 다만 같은 데이터에서 위치 효과는 +4.59로 그 두 배이고, Map-2(간격 −0.26)와 Wanda 50%(+0.12)는 간격 효과가 0 근처입니다.\nQ. 결국 Qwen3-8B 하나의 이야기 아닌가?\nA. Wanda가 강한 것은 8B뿐입니다(값 토큰 기준 14B +2.32, Qwen2.5 +0.59). 하지만 layer pruning은 Map으로 고른 블록을 빼면 Qwen3-14B(+10.14), Qwen2.5-7B, 다른 계열 Granite(far −89%)에서도 나타납니다. 그래서 주장 범위를 '8B, 그리고 다른 모델에서는 민감한 블록 제거'로 좁혀 말했습니다.\nQ. margin에 닫는 따옴표 토큰이 섞여 있지 않나?\nA. 맞는 지적이라 값 토큰만으로 다시 쟀습니다. 견고성 장의 표가 그 결과이고, 대화 유형 단위 cluster CI로도 사전 등록 예측이 모두 유지됐습니다. NF4는 0 근처, AWQ의 양수는 near 상승 탓입니다.\nQ. 먼 값을 잊는 것인가, 최근 창 밖 두 값의 순서를 못 가리고 첫 언급으로 기우는 것인가?\nA. 좋은 지적입니다. S는 항상 첫 교환에 있어 V보다 더 멀고, far + stale 오류에서 가장 흔한 것은 S를 고른 경우입니다. 지금 설계로는 '먼 값을 잊음'과 '첫 언급으로 기욺'을 가르지 못합니다. V를 far에 고정하고 S 위치만 옮기는 후속 실험이 필요합니다.\nQ. 왜 이런 손상이 생기나?\nA. 모릅니다. 관찰된 것은 8B에서 Wanda를 attention에만 걸어도 far가 55% 줄고 MLP만으로는 그렇지 않다는 것까지이고, 이것도 사후 분석입니다. 어떤 head가 관련되는지는 다음 실험으로 남겨 두었습니다.");
 }
 sec("Backup");
 {
