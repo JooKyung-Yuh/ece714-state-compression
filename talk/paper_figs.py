@@ -69,10 +69,10 @@ def margins(d, m):
 
 
 def errors(d, m, exclude=()):
-    """{scenario: [err rate per cond]} from generation records (all samples)."""
+    """{scenario: [err rate per cond]} from sampled generation records (greedy records skipped)."""
     x = defaultdict(lambda: defaultdict(list))
     for r in map(json.loads, open(os.path.join(DATA, d, f"{m}.jsonl"))):
-        if r["family"] not in exclude:
+        if r["family"] not in exclude and r.get("mode", "sample") == "sample":
             x[r["scenario_id"]][r["cond"]].append(r["category"] != "correct")
     return x
 

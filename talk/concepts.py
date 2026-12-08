@@ -62,8 +62,8 @@ def overview():
 
 
 def timeline():
-    """The 2x2 design: same history length, only the positions of the valid and stale values differ."""
-    rows = [("near", 3880, None), ("near + stale", 3880, 2950), ("far", 1960, None), ("far + stale", 1960, 1050)]
+    """The 2x2 design: same history length; the stale value S stays in the first exchange, only V moves."""
+    rows = [("near", 3880, None), ("near + stale", 3880, 260), ("far", 1960, None), ("far + stale", 1960, 260)]
     fig, ax = plt.subplots(figsize=(7.4, 2.9))
     for i, (lab, v, s) in enumerate(rows):
         y = 3 - i
