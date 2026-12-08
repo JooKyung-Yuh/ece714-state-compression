@@ -1090,3 +1090,14 @@ Caveats (written now, after the result):
   behaves like block 1 on pilot (−11% / −84%); no random early-block control on hold was run.
 - NLL rises +0.42, much more than Qwen map1 removals; but near margins do not move (+1%), so this is not general
   collapse of the task. One model, one block, margin only (generated calls are not evaluable for Granite).
+
+## 2026-12-08 17:10 KST — Granite early-block controls (predictions before running)
+
+Question (Reviewer 2): is block 1 special, or does removing any early block wipe far margins?
+Runs: remove block 0, 2, 3, 4 separately (manual), hold256 margin (--call-format granite) + wiki NLL.
+Predictions from the pilot map (written before the hold runs):
+- block 0: near and far both drop > 50% (pilot −91% / −87%) -> general collapse, not position-specific.
+- block 2: far loss >= 40% with near within ±20% (pilot −11% / −84%) -> blocks 1-2 together, not block 1 alone.
+- blocks 3, 4: far loss < 40% and rel far-near < +0.50 (pilot −20% far each, near +17% / +10%).
+Reading fixed now: if 3 and 4 behave as predicted, the far-only loss is confined to blocks 1-2, not "any early
+block"; if 3 or 4 also lose >= 40% far with near intact, write "early blocks in general".
