@@ -70,6 +70,12 @@ function fig(s, file, alt, box = {}) {
   s.addImage({ path: file, x: g.x + (g.w - w) / 2, y: g.y, w, h, altText: alt });
 }
 const P = (n) => path.join(TFIG, n);
+// LaTeX-rendered equation at its natural size (300 dpi), so every equation shares one font size.
+function eq(s, name, x, y, alt, scale = 1) {
+  const file = P(name + ".png");
+  const [pw, ph] = pngSize(file);
+  s.addImage({ path: file, x, y, w: (pw / 300) * scale, h: (ph / 300) * scale, altText: alt });
+}
 function table(s, rows, o) {
   const n = rows.length;
   const rule = (pt, color) => [{ type: "none" }, { type: "none" }, { pt, color }, { type: "none" }];
@@ -139,29 +145,27 @@ sec("Task and metrics");
     "지표는 두 가지입니다. 하나는 실제로 생성한 호출의 인자가 틀린 비율, error rate입니다. 다른 하나가 margin입니다. 호출 앞부분을 강제로 넣어 두고, 인자 자리에서 valid value V의 로그 확률과 stale value S의 로그 확률의 차이를 잽니다. 값이 여러 토큰이면 토큰 로그 확률을 다 더합니다. 양수면 V 쪽, 음수면 S 쪽으로 기운 것입니다. error rate는 문턱을 넘을 때만 바뀌지만 margin은 아직 맞히고 있지만 확신이 줄어든 것까지 보입니다. 생성 형식과 무관해서 호출 형식이 다른 모델도 잴 수 있습니다.");
   fig(s, P("k2_margin.png"), "illustration of the margin", { x: 0.6, y: 1.6, w: 6.4, h: 3.9 });
   text(s, [
-    { text: "m = log P(V | prefix) − log P(S | prefix)", options: { bold: true, fontFace: "Cambria Math", fontSize: 15, breakLine: true } },
-    { text: " ", options: { breakLine: true } },
     { text: "prefix: 호출의 앞부분, 예: cancel_order(order_id=\"", options: { breakLine: true } },
     { text: "S: stale value. stale이 없는 cell에서는 distractor", options: { breakLine: true } },
     { text: "m > 0이면 valid value 쪽으로 기운다", options: { breakLine: true } },
     { text: " ", options: { breakLine: true } },
     { text: "error rate: 생성한 호출의 인자가 틀린 비율", options: {} },
-  ], { x: 7.3, y: 1.8, w: 5.4, h: 3.6, fontSize: 15, paraSpaceAfter: 4 });
+  ], { x: 7.3, y: 2.5, w: 5.4, h: 3.0, fontSize: 15, paraSpaceAfter: 4 });
+  eq(s, "eq_margin", 7.3, 1.8, "m = log P(V | prefix) - log P(S | prefix)", 0.95);
   caption(s, "왼쪽 그림의 숫자는 예시이며 측정값이 아니다.");
 }
 {
   const s = slide("Δplacement: far에서 잃은 margin − near에서 잃은 margin",
     "압축이 위치에 따라 다른 손상을 주는지는 이 대비로 봅니다. 압축 전후 margin이 얼마나 줄었는지를 cell마다 구하고, far에서 줄어든 양에서 near에서 줄어든 양을 뺍니다. stale이 있는 쌍과 없는 쌍의 평균입니다. 양수면 먼 값에서 더 많이 잃은 것입니다. 함정이 하나 있습니다. near margin이 오르기만 해도 이 값이 양수가 됩니다. AWQ가 실제로 그랬습니다. 그래서 모든 결과를 near 변화율과 far 변화율로 나눠서 함께 보여 드립니다. 신뢰구간은 시나리오 단위 bootstrap 2천 번입니다.");
-  text(s, [
-    { text: "drop(c) = m_original(c) − m_compressed(c)", options: { breakLine: true } },
-    { text: "Δplacement = ½ [ (drop(far) − drop(near)) + (drop(far + stale) − drop(near + stale)) ]", options: {} },
-  ], { x: 0.9, y: 1.7, w: 11.6, h: 1.2, fontFace: "Cambria Math", fontSize: 19, paraSpaceAfter: 10 });
+  eq(s, "eq_drop", 0.9, 1.6, "drop(c) = m_orig(c) - m_comp(c)");
+  eq(s, "eq_dplace", 0.9, 2.15, "Delta placement = 1/2 [(drop far - drop near) + (drop far+stale - drop near+stale)]");
+  eq(s, "eq_change", 0.9, 2.85, "near change = (mean compressed near margin - mean original near margin) / mean original near margin", 0.85);
   bullets(s, [
     "Δplacement > 0: far에서 margin을 더 많이 잃었다.",
     "near margin이 오르기만 해도 양수가 된다. 예: AWQ는 near +12%, far +5%인데 Δplacement +1.60. 그래서 near·far 변화율을 항상 함께 적는다.",
-    "near 변화율: near와 near + stale 두 cell의 평균 margin이 원본 대비 변한 비율. far도 같다.",
+    "near 변화율은 위 식, far 변화율도 같은 방식이다.",
     "95% CI: scenario bootstrap (2,000 resamples, 대화 유형별 층화).",
-  ], { x: 0.9, y: 3.3, w: 11.6, h: 2.8 });
+  ], { x: 0.9, y: 3.75, w: 11.6, h: 2.4 });
 }
 {
   const s = slide("비교한 압축: 블록을 빼거나, 가중치를 0으로 만들거나, 정밀도를 낮춘다",
@@ -205,8 +209,9 @@ sec("Results");
 {
   const s = slide("문턱 효과만으로는 설명되지 않는다: margin의 선형 사상을 빼도 far 쪽 손실이 남는다",
     "Reviewer라면 이렇게 물을 겁니다. 원래 far margin이 작으니, 똑같이 깎여도 far가 먼저 0 아래로 내려가는 것 아니냐. 그래서 압축 전후 margin 관계를 직선 m' = c·m + b로 맞추고, 그 직선으로 설명되지 않는 잔차를 far와 near로 나눠 뺐습니다. 모든 압축에서 far 쪽에 음의 잔차가 남지만 크기가 다릅니다. BI-4, Wanda 50%, 무작위 4블록은 −5에서 −7, AWQ는 −2입니다. error rate의 일부는 문턱으로 설명되지만, margin 손실은 문턱만으로 설명되지 않습니다.");
-  fig(s, P("p04_resid.png"), "far minus near residual after linear map", { y: 1.45, h: 4.8 });
-  caption(s, "Qwen3-8B. 압축 모델마다 m′ = c·m + b를 맞춘 뒤 잔차의 far − near 평균과 95% CI. 0이면 선형 사상으로 전부 설명된다.");
+  fig(s, P("p04_resid.png"), "far minus near residual after linear map", { y: 1.4, h: 4.25 });
+  eq(s, "eq_linmap", 3.7, 5.65, "m_comp = c m_orig + b + r; report mean r far - mean r near", 0.9);
+  caption(s, "Qwen3-8B. 압축 모델마다 위 식을 맞춘 뒤 잔차 r의 far − near 평균과 95% CI. 0이면 선형 사상으로 전부 설명된다.");
 }
 {
   const s = slide("Layer pruning의 위치 손상은 다른 모델과 두 번째 seed에서도 나타난다",
@@ -243,12 +248,11 @@ sec("Where in the model");
   text(s, [
     { text: "사전 등록 (R4)", options: { bold: true, breakLine: true } },
     { text: "예측: 순위 상관 ≥ 0.6, 지도 상위 > 대조", options: { breakLine: true } },
-    { text: "결과: Spearman 0.89, 상위 8개 모두 대조 4개보다 큼", options: { breakLine: true } },
-    { text: " ", options: { breakLine: true } },
-    { text: "상대 far − near 손실 = far 손실률 − near 손실률", options: { breakLine: true } },
-    { text: " ", options: { breakLine: true } },
-    { text: "민감한 sublayer는 블록 5–20에 퍼져 있다", options: { bold: true } },
-  ], { x: 7.6, y: 1.9, w: 5.1, h: 4.2, fontSize: 14.5 });
+    { text: "결과: Spearman 0.89, 상위 8개 모두 대조 4개보다 큼", options: {} },
+  ], { x: 7.6, y: 1.9, w: 5.1, h: 1.1, fontSize: 14.5 });
+  text(s, "축의 값:", { x: 7.6, y: 3.25, w: 5.1, h: 0.35, fontSize: 14.5 });
+  eq(s, "eq_rel", 7.6, 3.65, "relative far - near loss = far relative drop - near relative drop", 0.85);
+  text(s, "민감한 sublayer는 블록 5–20에 퍼져 있다", { x: 7.6, y: 4.65, w: 5.1, h: 0.4, fontSize: 14.5, bold: true });
 }
 {
   const s = slide("Map이 BI보다 위치 손상을 잘 찾는 것은 Qwen3-14B와 Qwen2.5-7B에서만이다",
