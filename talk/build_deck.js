@@ -297,12 +297,12 @@ sec("분석");
   caption(s, "8B 블록 13 제거(R6, 사전 등록): far −60%, 상대 far−near +0.35. 2.5의 BI 1층은 margin Δplacement −1.39(위치 손상 없음).", 6.05);
 }
 {
-  const s = slide("다른 계열 Granite에서도, 지도로 고른 층 하나를 빼면 먼 값만 잃는다",
-    "Qwen이 아닌 계열에서도 되는지 봤습니다. Granite-3.3-8B는 호출 형식이 달라 오류율로는 평가할 수 없지만 margin으로는 원본이 과제를 풉니다. 먼저 pilot에서 층 지도를 새로 만들었고, 규칙대로 상대 far−near 손실이 가장 큰 블록 1을 골랐습니다. 이 선택과 판정 기준은 held-out 평가 전에 LOG에 적었습니다(G1). 결과는 near는 그대로이고 far margin이 89% 줄었습니다. 같은 Granite에서 BI가 고른 블록 26은 거의 영향이 없습니다. 사전 기준을 모두 충족했습니다. 다만 두 가지 단서가 있습니다. 고른 블록이 맨 앞쪽인 1번이라 Qwen의 지도 층과 성격이 다를 수 있고, NLL이 0.42 올라 Qwen의 1층 제거보다 큽니다. Wanda 50%는 Granite에서 신뢰구간이 0을 포함했고, Hermes-2-Pro에서는 오히려 margin이 올랐습니다.");
-  bars(s, ["Granite\nBI [26]\nNLL +0.03", "Granite\n지도 [1]\nNLL +0.42", "Granite\nWanda 50%\nNLL +0.58", "Hermes-2-Pro\nBI [27]\nNLL +0.04", "Hermes-2-Pro\nWanda 50%\nNLL +0.18"],
-    [{ name: "near", values: [-2, 1, -10, -1, 37], color: HEX.near }, { name: "far", values: [-3, -89, -18, 2, 31], color: HEX.far }],
-    { valAxisMinVal: -100, valAxisMaxVal: 45, valAxisTitle: "margin 변화 (원본 대비 %)", dataLabelFormatCode: "+0;-0;0" });
-  caption(s, "hold256, margin만(생성 호출은 평가 불가). Granite 지도 [1]: Δplacement +2.33 [2.08, 2.60], 상대 far−near +0.90, 사전 등록 G1 충족. Wanda: Granite +0.11 [−0.16, 0.41], Hermes-2-Pro는 near·far 모두 상승.", 6.05);
+  const s = slide("다른 계열 Granite에서도 앞쪽 블록(1·2·4) 하나를 빼면 먼 값만 잃는다",
+    "Qwen이 아닌 계열에서도 되는지 봤습니다. Granite-3.3-8B는 호출 형식이 달라 오류율로는 평가할 수 없지만 margin으로는 원본이 과제를 풉니다. pilot에서 층 지도를 새로 만들었고, 규칙대로 블록 1을 골라 held-out 평가 전에 LOG에 적었습니다(G1). 블록 1을 빼면 near는 그대로이고 far margin이 89% 줄어 사전 기준을 모두 충족했습니다. BI가 고른 블록 26은 거의 영향이 없습니다. 그런데 블록 1만 특별한지 보려고 주변 블록도 하나씩 빼 봤습니다. 블록 2와 4도 far만 크게 잃었고, 블록 0은 전부 무너졌습니다. 그러니까 Granite에서는 특정 블록 하나가 아니라 앞쪽 몇 블록이 이 역할을 하고, Qwen의 5에서 20번보다 훨씬 앞쪽입니다. 블록 4 예측은 틀렸고 그대로 보고합니다. Wanda 50%는 Granite에서 신뢰구간이 0을 포함했고, Hermes-2-Pro에서는 오히려 margin이 올랐습니다.");
+  bars(s, ["블록 0\nNLL +6.65", "블록 1 (지도)\nNLL +0.42", "블록 2\nNLL +0.45", "블록 3\nNLL +0.05", "블록 4\nNLL +0.19", "BI [26]\nNLL +0.03", "Wanda 50%\nNLL +0.58"],
+    [{ name: "near", values: [-103, 1, -18, 25, 24, -2, -10], color: HEX.near }, { name: "far", values: [-104, -89, -110, -21, -48, -3, -18], color: HEX.far }],
+    { valAxisMinVal: -120, valAxisMaxVal: 40, valAxisTitle: "Granite margin 변화 (원본 대비 %)", dataLabelFormatCode: "+0;-0;0" });
+  caption(s, "Granite-3.3-8B, hold256, margin만. 블록 1: Δplacement +2.33 [2.07, 2.60], G1 충족. 블록 0·2·3·4 대조는 실행 전 예측 기록(블록 4 예측 틀림). Hermes-2-Pro: BI −1%/+2%, Wanda +37%/+31%.", 6.05);
 }
 {
   const s = slide("Wanda의 위치 손상은 일반 손실을 맞춰도 8B에서만 강하다",
@@ -331,12 +331,12 @@ sec("결론");
 }
 {
   const s = slide("한계와 다음 실험",
-    "한계입니다. 가장 큰 것은 모델 계열입니다. 오류율로 판정한 것은 Qwen 계열뿐이고, Llama 계열은 원본부터 과제를 못 풀었습니다. Granite에서는 margin으로 층 제거 결과가 재현됐지만, 모델 하나, 블록 하나이고 그 블록이 맨 앞쪽이라 같은 현상인지는 더 봐야 합니다. 과제도 합성 고객지원 대화 하나의 형식, 숫자 값 슬롯뿐입니다. 메커니즘은 sublayer 수준까지만 갔습니다. Wanda 차이는 8B의 attention으로 좁혔지만 왜 8B만 그런지는 모릅니다. 원본 lens의 음수 구간은 세 모델 모두 있지만 위치가 달라서, 무엇인지는 설명하지 못했습니다.");
-  const L = [["모델 계열", "오류율 판정은 Qwen만. Granite는 margin으로만, 블록 1개. Llama 계열은 원본부터 과제 실패"],
+    "한계입니다. 가장 큰 것은 모델 계열입니다. 오류율로 판정한 것은 Qwen 계열뿐이고, Llama 계열은 원본부터 과제를 못 풀었습니다. Granite에서는 margin으로 층 제거 결과가 나왔지만, 손상을 만드는 블록이 Qwen보다 훨씬 앞쪽이어서 같은 메커니즘인지는 더 봐야 합니다. 과제도 합성 고객지원 대화 하나의 형식, 숫자 값 슬롯뿐입니다. 메커니즘은 sublayer 수준까지만 갔습니다. Wanda 차이는 8B의 attention으로 좁혔지만 왜 8B만 그런지는 모릅니다. 원본 lens의 음수 구간은 세 모델 모두 있지만 위치가 달라서, 무엇인지는 설명하지 못했습니다.");
+  const L = [["모델 계열", "오류율 판정은 Qwen만. Granite는 margin으로만. Llama 계열은 원본부터 과제 실패"],
     ["과제", "합성 고객지원 대화, Hermes 호출 형식, 숫자 값 슬롯 하나"],
     ["메커니즘", "sublayer 수준까지. head 단위, activation patching은 안 함"],
     ["설명 못 한 것", "8B의 attention만 Wanda에 약한 이유, 원본 lens 중간층 음수 구간의 정체"]];
-  const N = [["다른 계열", "Granite 앞쪽 무작위 블록 대조, 지도 2층, 호출 형식 맞춘 생성 평가"],
+  const N = [["다른 계열", "Granite 호출 형식에 맞춘 생성 평가, 뒤쪽 블록 대조, 다른 계열 추가"],
     ["Wanda 원인", "8B attention의 head별 Wanda 손상 (head 단위 분해)"],
     ["lens", "tuned lens로 중간층 음수 구간이 lens 오차인지 확인"],
     ["실무", "압축 평가에 '먼 위치의 값' 항목 추가"]];
