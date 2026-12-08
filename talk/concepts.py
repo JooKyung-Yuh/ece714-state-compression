@@ -1,4 +1,4 @@
-"""Concept diagrams for the talk (no data; illustrative only). Writes talk/figs/c*.png."""
+"""Concept diagrams for the talk (illustrative, no measured data). Writes talk/figs/k*.png."""
 import os
 
 import matplotlib
@@ -6,103 +6,131 @@ matplotlib.use("Agg")
 import matplotlib.pyplot as plt  # noqa: E402
 import numpy as np  # noqa: E402
 from matplotlib import font_manager  # noqa: E402
-from matplotlib.patches import FancyBboxPatch, Rectangle  # noqa: E402
+from matplotlib.patches import FancyArrowPatch, FancyBboxPatch, Rectangle  # noqa: E402
 
-FONT = "/System/Library/Fonts/AppleSDGothicNeo.ttc"
-font_manager.fontManager.addfont(FONT)
-plt.rcParams.update({"font.family": [font_manager.FontProperties(fname=FONT).get_name(), "DejaVu Sans"],
-                     "axes.unicode_minus": False})
+for f in ("Times New Roman.ttf", "Times New Roman Bold.ttf", "Times New Roman Italic.ttf"):
+    fp = os.path.join("/System/Library/Fonts/Supplemental", f)
+    if os.path.exists(fp):
+        font_manager.fontManager.addfont(fp)
+plt.rcParams.update({"font.family": ["Times New Roman", "DejaVu Serif"], "mathtext.fontset": "stix",
+                     "font.size": 11, "savefig.dpi": 300})
 OUT = os.path.join(os.path.dirname(os.path.abspath(__file__)), "figs")
 os.makedirs(OUT, exist_ok=True)
-NEAR, FAR, HI, GRAY, NAVY, GREEN = "#84B9F3", "#1F5FBF", "#C2185B", "#8A8F98", "#16213E", "#16A085"
+VAL, STALE, INK, EDGE = "#1f77b4", "#d62728", "#222222", "#6E6E6E"
+FILL = {"gray": "#F4F4F4", "lav": "#EEF0FB", "peach": "#FDF0E1", "mint": "#E9F6EC"}
 
 
 def save(fig, name):
-    fig.savefig(os.path.join(OUT, name), dpi=220, facecolor="white", bbox_inches="tight")
+    fig.savefig(os.path.join(OUT, name), facecolor="white", bbox_inches="tight")
     plt.close(fig)
 
 
+def bare(ax):
+    ax.set_xticks([]); ax.set_yticks([])
+    for sp in ax.spines.values():
+        sp.set_visible(False)
+
+
+def card(ax, x, y, w, h, title, body, fill="lav"):
+    ax.add_patch(FancyBboxPatch((x, y), w, h, boxstyle="round,pad=0,rounding_size=0.06", fc=FILL[fill], ec=EDGE,
+                                lw=0.8))
+    ax.text(x + w / 2, y + h * 0.68, title, ha="center", va="center", fontweight="bold", fontsize=11)
+    ax.text(x + w / 2, y + h * 0.32, body, ha="center", va="center", fontsize=9.5, linespacing=1.15)
+
+
+def arrow(ax, p, q):
+    ax.add_patch(FancyArrowPatch(p, q, arrowstyle="-|>", mutation_scale=9, color="#555555", lw=0.8))
+
+
+def overview():
+    """Pipeline of the study, in the style of a paper's Figure 1."""
+    fig, ax = plt.subplots(figsize=(10.4, 1.7))
+    steps = [("2×2 conversations", "same length; move the\nvalid value near / far", "gray"),
+             ("Compress", "layer pruning, Wanda,\n4-bit quantization", "lav"),
+             ("Score each cell", "error rate and\nmargin $m$", "lav"),
+             ("Contrast", "near vs. far change\nand Δplacement", "peach"),
+             ("Locate", "pilot map → held-out\nblocks and sublayers", "lav")]
+    w, gap = 1.9, 0.3
+    for i, (t, b, f) in enumerate(steps):
+        x = i * (w + gap)
+        card(ax, x, 0, w, 1.0, t, b, f)
+        if i:
+            arrow(ax, (x - gap + 0.02, 0.5), (x - 0.02, 0.5))
+    ax.set_xlim(-0.05, 5 * w + 4 * gap + 0.05); ax.set_ylim(-0.05, 1.05)
+    bare(ax)
+    save(fig, "k0_overview.png")
+
+
 def timeline():
-    """Four cells of one scenario: same length, only where V (valid) and D (earlier) sit."""
-    rows = [("d0o0", "near · 충돌 없음", 3820, None), ("d0o1", "near · 충돌", 3820, 2900),
-            ("d1o0", "far · 충돌 없음", 1950, None), ("d1o1", "far · 충돌", 1950, 1000)]
-    fig, ax = plt.subplots(figsize=(10.5, 3.9))
-    for i, (cid, lab, v, d) in enumerate(rows):
+    """The 2x2 design: same history length, only the positions of the valid and stale values differ."""
+    rows = [("near", 3880, None), ("near + stale", 3880, 2950), ("far", 1960, None), ("far + stale", 1960, 1050)]
+    fig, ax = plt.subplots(figsize=(7.4, 2.9))
+    for i, (lab, v, s) in enumerate(rows):
         y = 3 - i
-        ax.add_patch(Rectangle((0, y - 0.18), 4000, 0.36, color="#EEF1F5", zorder=1))
-        for t in range(150, 3700, 230):                       # filler turns
-            ax.add_patch(Rectangle((t, y - 0.12), 150, 0.24, color="#D9DEE6", zorder=2))
-        if d is not None:
-            ax.add_patch(Rectangle((d - 60, y - 0.22), 120, 0.44, color=HI, zorder=3))
-            ax.text(d, y + 0.3, "D 옛 값", ha="center", fontsize=10, color=HI)
-        col = FAR if v < 3000 else NEAR
-        ax.add_patch(Rectangle((v - 60, y - 0.22), 120, 0.44, color=col, zorder=3))
-        ax.text(v, y + 0.3, "V 정답 값", ha="center", fontsize=10, color=col, fontweight="bold")
-        ax.add_patch(Rectangle((3950, y - 0.22), 50, 0.44, color=NAVY, zorder=3))
-        ax.text(-80, y, f"{cid}\n{lab}", ha="right", va="center", fontsize=11, color=NAVY)
-    ax.text(3975, -0.45, "호출 시점", ha="center", fontsize=10, color=NAVY)
-    ax.annotate("", xy=(3975, -0.75), xytext=(1950, -0.75), arrowprops=dict(arrowstyle="<->", color=FAR, lw=1.4))
-    ax.text(2960, -1.05, "far: 끝에서 약 2,050 토큰  /  near: 약 130 토큰", ha="center", fontsize=10, color=NAVY)
-    ax.text(0, 3.55, "D(옛 값) 위치는 예시. 네 칸은 길이(약 4,090 토큰)와 문장이 같고 값의 자리만 다르다", fontsize=9, color=GRAY)
-    ax.set_xlim(-900, 4150); ax.set_ylim(-1.25, 3.8)
-    ax.set_xticks([0, 1000, 2000, 3000, 4000], ["0", "1,000", "2,000", "3,000", "4,000 토큰"], fontsize=10)
-    ax.set_yticks([])
-    for sp in ("left", "right", "top"):
-        ax.spines[sp].set_visible(False)
-    save(fig, "c1_timeline.png")
+        ax.add_patch(FancyBboxPatch((0, y - 0.16), 4090, 0.32, boxstyle="round,pad=0,rounding_size=0.05",
+                                    fc=FILL["gray"], ec=EDGE, lw=0.6, mutation_aspect=1 / 1000))
+        if s is not None:
+            ax.add_patch(Rectangle((s - 45, y - 0.2), 90, 0.4, color=STALE, lw=0))
+            ax.text(s, y + 0.27, "stale $S$", ha="center", fontsize=10, color=STALE)
+        ax.add_patch(Rectangle((v - 45, y - 0.2), 90, 0.4, color=VAL, lw=0))
+        ax.text(v, y + 0.27, "valid $V$", ha="center", fontsize=10, color=VAL)
+        ax.add_patch(Rectangle((4090, y - 0.2), 40, 0.4, color=INK, lw=0))
+        ax.text(-70, y, lab, ha="right", va="center", fontsize=11, fontweight="bold")
+    ax.text(4170, 3.0, "tool call", fontsize=10, va="center")
+    arrow(ax, (1960, -0.6), (4090, -0.6))
+    arrow(ax, (4090, -0.6), (1960, -0.6))
+    ax.text(3025, -0.95, "far: ≈2,050 tokens before the call     near: ≈130 tokens", ha="center", fontsize=10)
+    ax.set_xlim(-1000, 4650); ax.set_ylim(-1.15, 3.5)
+    bare(ax)
+    save(fig, "k1_design.png")
 
 
 def margin():
-    """Next-token log-probabilities at the forced prefix: original vs compressed (illustrative)."""
-    fig, axes = plt.subplots(1, 2, figsize=(8.2, 3.2), sharey=True)
-    for ax, (title, lv, ld) in zip(axes, [("원본", -0.3, -9.0), ("압축 후", -1.6, -4.4)]):
-        ax.bar([0, 1], [-lv, -ld], color=[FAR, HI], width=0.55)
-        ax.set_xticks([0, 1], ["V (정답 값)", "D (옛 값)"], fontsize=11)
-        ax.set_title(title, fontsize=13, color=NAVY)
-        ax.annotate("", xy=(0.5, -lv), xytext=(0.5, -ld), arrowprops=dict(arrowstyle="<->", color=NAVY, lw=1.3))
-        ax.text(0.5, (-lv - ld) / 2, f"m = {lv - ld:.1f}", fontsize=12, color=NAVY, va="center", ha="center",
-                bbox=dict(facecolor="white", edgecolor="none", pad=2), zorder=4)
-        for sp in ("right", "top"):
+    """Margin m = log P(V) - log P(S) at the forced argument prefix (illustrative values)."""
+    fig, axes = plt.subplots(1, 2, figsize=(5.6, 2.5), sharey=True)
+    for ax, (title, lv, ls) in zip(axes, [("original", -0.3, -9.0), ("compressed", -1.6, -4.4)]):
+        ax.hlines([lv, ls], [0, 1.2], [0.8, 2.0], colors=[VAL, STALE], lw=3)
+        ax.text(0.4, lv + 0.45, "$V$", ha="center", color=VAL)
+        ax.text(1.6, ls - 1.0, "$S$", ha="center", color=STALE)
+        ax.annotate("", xy=(1.0, lv), xytext=(1.0, ls), arrowprops=dict(arrowstyle="<->", lw=0.8, color=INK))
+        ax.text(1.08, (lv + ls) / 2, f"$m$ = {lv - ls:.1f}", va="center")
+        ax.set_title(title)
+        ax.set_xlim(-0.2, 2.6); ax.set_xticks([])
+        for sp in ("top", "right", "bottom"):
             ax.spines[sp].set_visible(False)
-    axes[0].set_ylabel("−log P (작을수록 확신)", fontsize=10)
-    axes[0].invert_yaxis()
-    fig.text(0.5, -0.03, "개념도: 숫자는 예시이며 측정값이 아니다", ha="center", fontsize=9, color=GRAY)
-    save(fig, "c2_margin.png")
+    axes[0].set_ylabel("log-probability")
+    axes[0].set_ylim(-10.5, 1)
+    save(fig, "k2_margin.png")
 
 
 def methods():
-    """Where each compression method acts: whole blocks, individual weights, weight precision."""
-    fig, axes = plt.subplots(1, 3, figsize=(12, 3.8))
-    ax = axes[0]                                              # layer removal
-    for i in range(10):
-        gone = i == 6
-        ax.add_patch(FancyBboxPatch((0.15, i * 0.9), 0.7, 0.7, boxstyle="round,pad=0.02",
-                                    color="#F7D3E0" if gone else "#DCE7F7", zorder=2))
-        ax.text(0.5, i * 0.9 + 0.35, "블록 6 — 제거" if gone else f"블록 {i}", ha="center", va="center", fontsize=9,
-                color=HI if gone else NAVY)
-    ax.set_title("층 제거 (BI · 위치 손상 지도)\n블록 하나를 통째로 뺀다", fontsize=12, color=NAVY)
-    ax.set_xlim(0, 1); ax.set_ylim(-0.3, 9.2)
+    """Where each method acts: whole blocks, individual weights, numeric precision."""
+    fig, axes = plt.subplots(1, 3, figsize=(7.8, 2.6))
+    ax = axes[0]
+    for i in range(7):
+        gone = i == 4
+        ax.add_patch(FancyBboxPatch((0.15, i * 1.0), 0.7, 0.72, boxstyle="round,pad=0,rounding_size=0.08",
+                                    fc="white" if gone else FILL["lav"], ec=STALE if gone else EDGE,
+                                    lw=1 if gone else 0.6, ls="--" if gone else "-"))
+        ax.text(0.5, i + 0.36, "removed" if gone else f"block {i}", ha="center", va="center", fontsize=9.5,
+                color=STALE if gone else INK)
+    ax.set_xlim(0, 1); ax.set_ylim(-0.2, 7)
+    ax.set_title("layer pruning\n(BI, sensitivity map)", fontsize=11)
     rng = np.random.default_rng(0)
-    w = rng.normal(size=(10, 10))
-    ax = axes[1]                                              # Wanda
-    score = np.abs(w) * rng.uniform(0.3, 1.7, size=(1, 10))   # |W| x input activation norm
+    w = rng.normal(size=(9, 9))
+    score = np.abs(w) * rng.uniform(0.3, 1.7, size=(1, 9))
     keep = score >= np.median(score, axis=1, keepdims=True)
-    ax.imshow(np.where(keep, w, np.nan), cmap="Blues", vmin=-3, vmax=3)
-    ax.imshow(np.where(keep, np.nan, 0), cmap="Reds", vmin=-1, vmax=3, alpha=0.35)
-    ax.set_title("Wanda 50%\n|W| × 입력 크기가 작은 절반을 0으로", fontsize=12, color=NAVY)
-    ax = axes[2]                                              # 4-bit quantization
-    x = np.sort(rng.normal(size=60))
+    axes[1].imshow(np.where(keep, np.abs(w), np.nan), cmap="Blues", vmin=-0.5, vmax=3)
+    axes[1].set_title("unstructured pruning\n(Wanda: 50% of weights → 0)", fontsize=11)
+    x = np.sort(rng.normal(size=40))
     q = np.round((x + 3) / 6 * 15) / 15 * 6 - 3
-    ax.scatter(range(60), x, s=10, color=GRAY, label="원래 가중치")
-    ax.step(range(60), q, where="mid", color=GREEN, lw=1.6, label="4-bit (16단계)")
-    ax.legend(frameon=False, fontsize=9, loc="upper left")
-    ax.set_title("양자화 (AWQ · NF4)\n모든 가중치를 남기고 정밀도만 줄인다", fontsize=12, color=NAVY)
+    axes[2].plot(x, color="#999999", lw=0, marker="o", ms=2.5)
+    axes[2].step(range(40), q, where="mid", color=VAL, lw=1.1)
+    axes[2].set_title("4-bit quantization\n(AWQ, NF4: 16 levels)", fontsize=11)
     for a in axes:
-        a.set_xticks([]); a.set_yticks([])
-        for sp in a.spines.values():
-            sp.set_visible(False)
-    save(fig, "c3_methods.png")
+        bare(a)
+    save(fig, "k3_methods.png")
 
 
 if __name__ == "__main__":
-    timeline(); margin(); methods()
+    overview(); timeline(); margin(); methods()
