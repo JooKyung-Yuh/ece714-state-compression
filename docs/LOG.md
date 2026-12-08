@@ -1183,3 +1183,13 @@ Re-measurements queued now (all post hoc with respect to the original analyses; 
   blk2 −21% / −107%, +2.34; blk4 +17% / −50%, +2.22.
 - So far the prediction (CI above 0, far loses more in % than near) holds for every damage model run. 14B map1/map2
   failed with CUDA OOM at --gpu-mem 0.85 on bai-a6000; rerun at 0.75 with expandable segments (with 14B orig).
+
+### Audit result 1: value-only margin, all runs except rand4_3 (02:50 KST 12/9; scripts/audit_vonly.py)
+- Qwen3-8B (near / far change, Δplace [family-cluster CI]): map2 −16% / −46%, +3.12 [+1.72, +4.66]; wanda30 0% / −7%,
+  +1.01 [+0.39, +1.59]; wanda50 −20% / −60%, +4.22 [+2.91, +5.66]; awq +10% / +2%, +1.97 [+1.30, +2.68];
+  nf4 +10% / +16%, −0.10 [−0.68, +0.57].
+- Qwen3-14B (orig near 25.19, far 21.35): bi2 −9% / −12%, +0.22 [−0.07, +0.50]; map1 −8% / −35%, +5.59 [+3.87, +7.66];
+  map2 −10% / −59%, +10.14 [+6.91, +13.61]; wanda50 −18% / −32%, +2.32 [+1.35, +3.37].
+- Prediction (damage models: CI above 0 and far loses more in % than near): holds for sim1, sim4, map2, wanda50,
+  14B map1, map2, Granite relmap1, blk2. Prediction (awq, nf4: far change not below −10%): holds (+2%, +16%).
+  rand4_3 still running. The quote term does not drive the placement result.
