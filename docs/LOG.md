@@ -1009,3 +1009,24 @@ for Granite and Hermes-2-Pro; only margin results are claimed.
 - Against BI (granite_sim1, already queued): relmap1 relative far-near > sim1's. If BI picks the same block,
   report overlap (as on 8B) and no comparison.
 - If the relmap1 removal drops near by more than 50% too, the prediction counts as failed (not position-specific).
+
+## 2026-12-08 ~13:10 KST — Cause analyses, first results (post hoc)
+
+### Wanda by component on Qwen2.5-7B (eval256; runs/m2_q25/margin_wanda50_{attn,mlp}.jsonl)
+| model | margin Δplacement [CI] | near / far | rel far-near | wiki NLL (orig 2.129) |
+|---|---|---|---|---|
+| wanda50 (all) | +0.59 [0.29, 0.91] | −11% / −22% | +0.11 | 2.374 (+0.245) |
+| wanda50 attn only | −0.47 [−0.75, −0.21] | −10% / −7% | −0.02 | 2.158 (+0.029) |
+| wanda50 MLP only | +0.59 [0.31, 0.87] | −2% / −10% | +0.08 | 2.341 (+0.212) |
+On 8B, attn-only gave far −55% / near −26% at NLL +0.01. On 2.5, attn-only gives far −7% at NLL +0.03:
+the attention component that carries most of the 8B far loss does not do so in 2.5. So the 8B-only Wanda effect
+is not a difference in overall damage level; Wanda on 2.5's attention does not touch whatever 8B's attention
+loses. 14B pending.
+
+### Logit lens on Qwen2.5-7B orig (mech96, 384 records)
+Mean near no-conflict (d0o0) lens margin goes negative at blocks 15–22 of 28 (relative depth 0.54–0.79;
+min −11.3 at 21) and flips back at 23. On 8B the same dip is at blocks 22–28 of 36 (0.61–0.78).
+So the dip is not specific to Qwen3-8B; it appears at a similar relative depth in another Qwen generation.
+In 2.5 the far-conflict (d1o1) margin is also negative over most early-middle blocks (4–17, 20–22), unlike 8B.
+Untuned lens readings of middle layers are known to be unreliable; this says "shared across Qwen models",
+not what the dip is. 14B pending.
