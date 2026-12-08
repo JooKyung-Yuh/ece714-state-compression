@@ -1073,3 +1073,20 @@ Block 26 (BI's choice): near +3%, far −2%. So BI and the map pick different bl
 G1 is judged exactly as written at 12:xx: far loss >= 40%, rel far-near >= +0.20, Δplacement CI > 0,
 rel far-near > sim1's (+0.01); fails if near drops > 50%.
 Caveat noted before the result: the map's best block is an early block (1), unlike Qwen (5-20).
+
+## 2026-12-08 17:10 KST — G1 result (pre-registered; block fixed at 16:35 before this run)
+
+granite_relmap1 (block 1 removed), hold256, --call-format granite:
+| model | margin Δplacement [CI] | near / far | rel far-near | P(m>0) d0o0/d0o1/d1o0/d1o1 | wiki NLL |
+|---|---|---|---|---|---|
+| orig | – | 3.61 / 2.59 (means of cell pairs) | – | .953 / .934 / .930 / .852 | 1.957 |
+| relmap1 [1] | +2.33 [2.08, 2.60] | +1% / −89% | +0.90 | .945 / .902 / .652 / .453 | 2.380 (+0.42) |
+| BI sim1 [26] | +0.02 [−0.05, 0.09] | −2% / −3% | +0.01 | – | 1.990 (+0.03) |
+G1 criteria: far loss >= 40% (89%) yes; rel far-near >= +0.20 (+0.90) yes; CI above 0 yes; > sim1's (+0.01) yes;
+near not dropped > 50% (+1%) yes. **G1 holds.**
+Caveats (written now, after the result):
+- The block is very early (1 of 40); Qwen map blocks sit at 5-20. Removing an early block may break position or
+  distance handling in general rather than "use of history". Block 0 removal destroys both near and far, block 2
+  behaves like block 1 on pilot (−11% / −84%); no random early-block control on hold was run.
+- NLL rises +0.42, much more than Qwen map1 removals; but near margins do not move (+1%), so this is not general
+  collapse of the task. One model, one block, margin only (generated calls are not evaluable for Granite).
