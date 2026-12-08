@@ -1051,3 +1051,25 @@ d0o0 mean lens margin is negative over most of the depth (35 of 38 middle blocks
 So the shared part is weaker than the 13:10 entry said: in all three Qwen models the forced-prefix answer is
 not readable through the untuned lens until the last ~15% of blocks, but the position and width of the
 negative region differ (14B: wide and earlier). The "22–28 dip" is not a fixed relative-depth feature.
+
+## 2026-12-08 16:35 KST — Other families: compression margins; Granite map; G1 block fixed before hold run
+
+### Granite-3.3-8B and Hermes-2-Pro-Mistral-7B, hold256 margins (gate passed; post hoc beyond the gate)
+| model | removed / pruned | margin Δplacement [CI] | near / far | rel far-near | wiki NLL |
+|---|---|---|---|---|---|
+| Granite BI sim1 | block 26 | +0.02 [−0.05, 0.09] | −2% / −3% | +0.01 | 1.990 (orig 1.957, +0.03) |
+| Granite Wanda 50% | all | +0.11 [−0.16, 0.41] | −10% / −18% | +0.08 | 2.540 (+0.58) |
+| Hermes-2-Pro BI sim1 | block 27 | −0.10 [−0.36, 0.16] | −1% / +2% | −0.03 | 2.166 (orig 2.130, +0.04) |
+| Hermes-2-Pro Wanda 50% | all | +1.30 [0.53, 2.08] | +37% / +31% | +0.06 | 2.308 (+0.18) |
+BI's chosen block does nothing to either family (as with BI k=1 on 14B, block 35). Wanda 50%: Granite loses
+far more than near (−18% vs −10%) but the Δplacement CI covers 0 and NLL rises a lot (+0.58); Hermes-2-Pro's
+margins rise in both cells (near more), which is not damage. No family-general Wanda effect.
+
+### Granite single-block map (pilot, 64 scenarios x 4 cells; runs/sweep_granite/)
+Full model near 4.36, far 2.70. Largest relative far-near among blocks 1-38: block 1 (+0.86; near −2%, far −88%),
+then 2 (+0.73; −11% / −84%), 10 (+0.53), 5 (+0.50). Block 0 removal destroys both (−91% / −87%).
+Block 26 (BI's choice): near +3%, far −2%. So BI and the map pick different blocks (no overlap).
+**relmap1 = block 1** by the G1 rule. Now running granite_relmap1 (manual --layers 1) on hold256 + wiki NLL.
+G1 is judged exactly as written at 12:xx: far loss >= 40%, rel far-near >= +0.20, Δplacement CI > 0,
+rel far-near > sim1's (+0.01); fails if near drops > 50%.
+Caveat noted before the result: the map's best block is an early block (1), unlike Qwen (5-20).
