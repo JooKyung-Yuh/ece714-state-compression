@@ -408,7 +408,73 @@ def fig_lens():
     save(fig, "p12_lens.png")
 
 
+def shade_worse(ax, label="worse"):
+    lo = ax.get_ylim()[0]
+    ax.axhspan(lo, 0, color="#d62728", alpha=0.06, zorder=0)
+    ax.set_ylim(lo, ax.get_ylim()[1])
+    ax.text(-0.5, -2.5, f"↓ {label}", ha="left", va="top", color="#a02020", fontsize=15)
+
+
+def fig_teaser_wide():
+    """Dumbbell: near (open) -> far (filled) per method, far value labelled in the figure."""
+    nll = nll_delta_8b()
+    fig, ax = plt.subplots(figsize=(12.0, 5.0))
+    for j, (lab, m) in enumerate(NAMES_8B):
+        r, col = near_far_change("hold", m), color_of(lab)
+        n, f = r["near"][0], r["far"][0]
+        ax.plot([j - 0.17, j + 0.17], [n, f], color=col, lw=3.0, alpha=0.55, zorder=2)
+        for key, d, face in (("near", -0.17, "white"), ("far", 0.17, col)):
+            e, lo, hi = r[key]
+            ax.errorbar(j + d, e, yerr=[[e - lo], [hi - e]], fmt="o", ms=11, mfc=face, mec=col, mew=2.4, color=col,
+                        elinewidth=2.6, capsize=0, zorder=3)
+        ax.annotate(f"far {f:+.0f}%".replace("-", "−"), (j + 0.17, f), xytext=(12, -4), textcoords="offset points", fontsize=15,
+                    color=col, fontweight="bold", va="center")
+    ax.axhline(0, color="#222222", lw=1.2)
+    ax.set_xticks(range(len(NAMES_8B)), [f"{lab}\nΔNLL {nll[m]:+.2f}" for lab, m in NAMES_8B], fontsize=15)
+    ax.set_xlim(-0.6, len(NAMES_8B) - 0.2)
+    ax.tick_params(axis="y", labelsize=14)
+    ax.grid(axis="x", visible=False)
+    ax.set_ylabel("margin change vs. original (%)", fontsize=15)
+    shade_worse(ax, "worse: model loses confidence in the valid value")
+    near_far_legend(ax, loc="upper left", fontsize=14)
+    save(fig, "p01w_teaser.png")
+
+
+def fig_error_wide():
+    """Connected dot plot over the four cells; original and BI-1 emphasised, others grey."""
+    cells = ["near", "near + stale", "far", "far + stale"]
+    models = [("AWQ 4-bit", "awq"), ("Map-2", "map2"), ("Wanda 50%", "wanda50"), ("original", "orig"), ("BI-1", "sim1")]
+    fig, ax = plt.subplots(figsize=(12.0, 5.0))
+    for lab, m in models:
+        e = errors("hold", m)
+        mat = np.array([[np.mean(e[s][c]) for c in CONDS] for s in e if all(c in e[s] for c in CONDS)])
+        est = mat.mean(0)
+        bs = np.array([mat[RNG.integers(0, len(mat), len(mat))].mean(0) for _ in range(B)])
+        lo, hi = np.percentile(bs, [2.5, 97.5], axis=0)
+        key = lab in ("original", "BI-1")
+        col = color_of(lab) if key or lab != "AWQ 4-bit" else C_AWQ
+        col = col if key else "#9a9a9a"
+        lw, ms = (3.2, 11) if key else (1.8, 7)
+        ax.errorbar(range(4), 100 * est, yerr=[100 * (est - lo), 100 * (hi - est)], fmt="-o", ms=ms, lw=lw,
+                    color=col, elinewidth=lw * 0.8, capsize=0, zorder=3 if key else 2)
+        ax.annotate(lab, (3, 100 * est[3]), xytext=(14, 0), textcoords="offset points", va="center",
+                    fontsize=15 if key else 13, color=col, fontweight="bold" if key else "normal")
+        if key:
+            ax.annotate(f"{100 * est[3]:.1f}%", (3, 100 * est[3]), xytext=(-14, 12 if lab == "BI-1" else -18),
+                        textcoords="offset points", ha="right", fontsize=15, color=col, fontweight="bold")
+    ax.axvspan(1.5, 3.5, color="#d62728", alpha=0.05, zorder=0)
+    ax.text(2.5, 0.02, "valid value ≈2,050 tokens back", transform=ax.get_xaxis_transform(), ha="center",
+            va="bottom", fontsize=14, color="#a02020")
+    ax.set_xticks(range(4), cells, fontsize=15)
+    ax.set_xlim(-0.3, 3.9)
+    ax.tick_params(axis="y", labelsize=14)
+    ax.grid(axis="x", visible=False)
+    ax.set_ylabel("wrong tool-call argument (%)", fontsize=15)
+    ax.set_ylim(0, 45)
+    save(fig, "p02w_error_cells.png")
+
+
 if __name__ == "__main__":
     for f in (fig_teaser, fig_error_cells, fig_nll, fig_resid, fig_models, fig_probe, fig_distance, fig_sublayer,
-              fig_map_vs_bi, fig_granite, fig_wanda_split, fig_lens):
+              fig_map_vs_bi, fig_granite, fig_wanda_split, fig_lens, fig_teaser_wide, fig_error_wide):
         f()
