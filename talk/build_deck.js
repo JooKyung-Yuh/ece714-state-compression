@@ -114,17 +114,28 @@ sec("Introduction");
 {
   const s = slide("기존 평가로는 '멀어서 틀렸다'를 따로 떼어 낼 수 없다",
     "압축 논문은 보통 perplexity와 짧은 문제 정확도로 평가합니다. 긴 대화 벤치마크도 있지만, 거기서는 값의 위치, stale value와의 충돌, 대화 길이가 함께 바뀝니다. 그래서 '멀리 있어서 틀렸다'를 따로 떼어 낼 수 없습니다. 이 연구는 길이를 고정하고 위치와 충돌만 바꾸는 과제를 만들어 이 효과만 잽니다. 연구 질문은 세 가지입니다.");
-  table(s, [
-    ["", "무엇을 재나", "valid value의 위치"],
-    ["압축 논문의 평가", "WikiText perplexity, 짧은 문제 정확도. LLM-KICK: perplexity가 pruning 손상을 놓친다", "없음"],
-    ["긴 대화·에이전트 벤치마크", "긴 대화 전체의 정확도. ACBench: 압축 모델의 에이전트 능력", "위치·충돌·길이가 함께 바뀜"],
-    ["이 연구", "같은 길이의 대화에서 위치와 충돌만 바꿈", "위치 효과만 분리"],
-  ], { y: 1.6, colW: [2.8, 5.2, 4.1], fontSize: 17 });
-  bullets(s, [
-    "RQ1. 압축은 far에 있는 valid value를 near보다 더 많이 잊게 하는가?",
-    "RQ2. 그 손상은 일반 능력 손실(WikiText NLL)로 설명되는가?",
-    "RQ3. 압축 방법과 모델 안의 위치 중 무엇이 손상을 정하는가?",
-  ], { x: 0.8, y: 4.0, w: 11.5, h: 2.0 });
+  const cell = (t, o = {}) => ({ text: t, options: Object.assign({ border: [{ type: "none" }, { type: "none" }, { pt: 0.5, color: RULE }, { type: "none" }] }, o) });
+  const head = ["", "무엇을 재나", "valid value의 위치"].map((t) => cell(t, { bold: true, color: MUTE, fontSize: 15, border: [{ type: "none" }, { type: "none" }, { pt: 1.5, color: INK }, { type: "none" }] }));
+  const rows = [
+    ["압축 논문의 평가", "WikiText perplexity, 짧은 문제 정확도", "다루지 않음"],
+    ["긴 대화·에이전트 벤치마크", "긴 대화 전체의 정확도", "위치·충돌·길이가 함께 바뀜"],
+  ].map((r) => [cell(r[0], { bold: true }), cell(r[1]), cell(r[2])]);
+  const ours = ["이 연구", "같은 길이에서 위치와 충돌만 바꿈", "위치 효과만 분리"].map((t) =>
+    cell(t, { bold: true, color: BLUE, fill: { color: "EEF4FA" }, border: [{ type: "none" }, { type: "none" }, { pt: 1.5, color: INK }, { type: "none" }] }));
+  s.addTable([head, ...rows, ours], { x: 0.6, y: 1.55, w: 12.1, colW: [3.4, 5.0, 3.7], rowH: [0.5, 0.62, 0.62, 0.62], fontFace: FONT, fontSize: 18, color: INK, margin: [0, 0.12, 0, 0.12], valign: "middle" });
+  text(s, "예: LLM-KICK은 perplexity가 pruning 손상을 놓친다고 보고했고, ACBench는 압축 모델의 에이전트 능력을 쟀다.", { x: 0.6, y: 4.12, w: 12.1, h: 0.35, fontSize: 14, color: MUTE });
+  const rq = [
+    ["RQ1", "압축은 far의 valid value를 near보다 더 많이 잊게 하는가?"],
+    ["RQ2", "그 손상은 일반 능력 손실(WikiText NLL)로 설명되는가?"],
+    ["RQ3", "압축 방법과 모델 안의 위치 중 무엇이 손상을 정하는가?"],
+  ];
+  rq.forEach(([k, q], i) => {
+    const x = 0.6 + i * 4.1;
+    s.addShape(pres.shapes.RECTANGLE, { x, y: 4.75, w: 3.9, h: 1.6, fill: { color: "F5F7FA" }, line: { color: "F5F7FA" } });
+    s.addShape(pres.shapes.RECTANGLE, { x, y: 4.75, w: 0.07, h: 1.6, fill: { color: BLUE }, line: { color: BLUE } });
+    text(s, k, { x: x + 0.3, y: 4.9, w: 3.4, h: 0.4, fontSize: 18, bold: true, color: BLUE });
+    text(s, q, { x: x + 0.3, y: 5.35, w: 3.45, h: 0.95, fontSize: 18 });
+  });
 }
 {
   const s = slide("Qwen3-8B: layer pruning과 Wanda는 먼 값을 먼저 잊고, 4-bit는 그렇지 않다",
