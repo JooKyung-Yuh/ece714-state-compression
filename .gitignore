@@ -13,3 +13,4 @@ data/generated/
 *.parquet
 # Local secrets
 .env
+talk/render/
