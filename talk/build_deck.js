@@ -296,11 +296,19 @@ sec("분석");
 }
 {
   const s = slide("Wanda의 위치 손상은 일반 손실을 맞춰도 8B에서만 강하다",
-    "Wanda는 결과가 모델마다 갈렸습니다. 일반 손실을 맞추면 세 모델 모두 같을 거라고 실행 전에 예측했는데(R1), 틀렸습니다. 일반 손실이 8B Wanda 50%와 맞는 비율은 14B와 2.5 모두 50%였고, 그때 먼 값 손실은 8B 59%, 14B 37%, 2.5 22%입니다. 비율을 60, 70%로 올리면 가까운 값이 먼저 무너져서 위치 대비가 오히려 사라집니다. 왜 8B에서만 강한지는 아직 설명하지 못했습니다. 원본의 먼 값 margin 여유가 8B에서 가장 작다는 관찰은 있지만, 모델이 세 개라 근거가 되지 못합니다.");
+    "Wanda는 결과가 모델마다 갈렸습니다. 일반 손실을 맞추면 세 모델 모두 같을 거라고 실행 전에 예측했는데(R1), 틀렸습니다. 일반 손실이 8B Wanda 50%와 맞는 비율은 14B와 2.5 모두 50%였고, 그때 먼 값 손실은 8B 59%, 14B 37%, 2.5 22%입니다. 비율을 60, 70%로 올리면 가까운 값이 먼저 무너져서 위치 대비가 오히려 사라집니다. 그래서 Wanda를 attention과 MLP에 나눠 걸어 봤습니다. 다음 장입니다.");
   bars(s, ["Qwen3-8B\nNLL +0.22", "Qwen3-14B\nNLL +0.20", "Qwen2.5-7B\nNLL +0.25"],
     [{ name: "near", values: [-16, -23, -11], color: HEX.near }, { name: "far", values: [-59, -37, -22], color: HEX.far }],
     { valAxisMinVal: -70, valAxisMaxVal: 0, valAxisMajorUnit: 10, valAxisTitle: "Wanda 50%의 margin 변화 (%)", showValAxisTitle: true, valAxisTitleFontSize: 12, valAxisTitleFontFace: "+mn-lt", dataLabelFormatCode: "+0;-0;0" });
   caption(s, "margin Δplacement: 8B +4.13, 14B +1.88 [1.44, 2.28], 2.5 +0.59 [0.29, 0.92]. 사전 등록 R1은 틀림. 보정 데이터를 바꿔도 8B 손상은 남는다(R2b +4.92).", 6.05);
+}
+{
+  const s = slide("차이는 attention에서 난다: attention에만 Wanda를 걸면 8B만 먼 값을 잃는다",
+    "Wanda 50%를 attention에만, 또는 MLP에만 걸었습니다. MLP만 깎으면 세 모델 모두 먼 값이 10에서 22% 줄고, 가까운 값은 거의 그대로입니다. 여기는 모델끼리 비슷합니다. 갈리는 건 attention입니다. 8B는 attention만 깎아도 NLL이 0.01밖에 안 오르는데 먼 값이 55% 줄어듭니다. 14B와 2.5는 attention만 깎으면 가깝고 먼 값이 비슷하게 10% 안팎 줄고, 위치 대비는 오히려 약간 음수입니다. 그러니 'Wanda가 8B에서만 강하다'는 '8B의 attention이 Wanda에 먼 값 쪽으로 약하다'로 좁혀집니다. 왜 8B의 attention만 그런지는 가중치 수준에서 보지 않아서 여기까지만 말할 수 있습니다. 이 분석은 결과를 본 뒤 한 사후 분석입니다.");
+  bars(s, ["8B\nattention만", "14B\nattention만", "2.5\nattention만", "8B\nMLP만", "14B\nMLP만", "2.5\nMLP만"],
+    [{ name: "near", values: [-26, -13, -10, 3, -8, -2], color: HEX.near }, { name: "far", values: [-55, -13, -7, -16, -22, -10], color: HEX.far }],
+    { valAxisMinVal: -60, valAxisMaxVal: 10, valAxisMajorUnit: 10, valAxisTitle: "Wanda 50%의 margin 변화 (%)", showValAxisTitle: true, valAxisTitleFontSize: 12, valAxisTitleFontFace: "+mn-lt", dataLabelFormatCode: "+0;-0;0" });
+  caption(s, "NLL 증가 attention만: 8B +0.01, 14B +0.02, 2.5 +0.03 / MLP만: +0.20, +0.18, +0.21. Δplacement attention만: +1.73, −0.44 [−0.78, −0.09], −0.47 [−0.75, −0.21]. 사후 분석.", 6.05);
 }
 
 // =====================================================================
@@ -313,14 +321,14 @@ sec("결론");
 }
 {
   const s = slide("한계와 다음 실험",
-    "한계입니다. 가장 큰 것은 모델 계열입니다. Qwen 계열만 됐고, Llama 계열은 원본부터 과제를 못 풀었습니다. Granite와 Hermes-2-Pro는 생성 형식이 맞지 않아 오류율로는 평가할 수 없었지만, margin으로는 평가할 수 있다는 걸 확인해서 지금 층 지도와 압축 실험을 돌리고 있습니다. 과제도 합성 고객지원 대화 하나의 형식, 숫자 값 슬롯뿐입니다. 메커니즘은 sublayer 수준까지만 갔고, Wanda가 왜 8B에서만 강한지와 원본 lens의 22-28층 현상은 아직 설명하지 못했습니다.");
+    "한계입니다. 가장 큰 것은 모델 계열입니다. Qwen 계열만 됐고, Llama 계열은 원본부터 과제를 못 풀었습니다. Granite와 Hermes-2-Pro는 생성 형식이 맞지 않아 오류율로는 평가할 수 없었지만, margin으로는 평가할 수 있다는 걸 확인해서 지금 층 지도와 압축 실험을 돌리고 있습니다. 과제도 합성 고객지원 대화 하나의 형식, 숫자 값 슬롯뿐입니다. 메커니즘은 sublayer 수준까지만 갔습니다. Wanda 차이는 8B의 attention으로 좁혔지만 왜 8B만 그런지는 모릅니다. 원본 lens의 음수 구간은 세 모델 모두 있지만 위치가 달라서, 무엇인지는 설명하지 못했습니다.");
   const L = [["모델 계열", "Qwen만. Llama 계열은 원본부터 과제 실패. Granite·Hermes-2-Pro는 margin 기준으로만 평가 가능"],
     ["과제", "합성 고객지원 대화, Hermes 호출 형식, 숫자 값 슬롯 하나"],
     ["메커니즘", "sublayer 수준까지. head 단위, activation patching은 안 함"],
-    ["설명 못 한 것", "Wanda가 8B에서만 강한 이유, 원본 lens의 22–28층 near margin 역전"]];
+    ["설명 못 한 것", "8B의 attention만 Wanda에 약한 이유, 원본 lens 중간층 음수 구간의 정체"]];
   const N = [["다른 계열", "Granite 층 지도 → 지도 층 대 BI 층 제거 (사전 등록 G1, 진행 중)"],
-    ["Wanda 원인", "14B·2.5에서 attention만·MLP만 Wanda (진행 중)"],
-    ["lens", "14B·2.5 원본 logit lens로 22–28층 현상이 Qwen 공통인지 (진행 중)"],
+    ["Wanda 원인", "8B attention의 head별 Wanda 손상 (head 단위 분해)"],
+    ["lens", "tuned lens로 중간층 음수 구간이 lens 오차인지 확인"],
     ["실무", "압축 평가에 '먼 위치의 값' 항목 추가"]];
   [[L, "한계", HEX.hi, 0.6], [N, "다음 실험", HEX.far, 6.85]].forEach(([rows, h, col, x]) => {
     text(s, h, { x, y: 1.5, w: 5.9, h: 0.5, fontSize: 19, bold: true, color: col });
@@ -416,10 +424,10 @@ sec("부록");
   caption(s, "블록 6이 낀 쌍의 부족분 평균 8.7, 나머지 2.6. 4층 이상 조합은 예측하지 못했다(map4 붕괴).", 6.0);
 }
 {
-  const s = slide("A4. 설명 못 한 현상: 원본 lens에서 near margin이 22–28층에서 뒤집힌다",
-    "logit lens로 층마다 margin을 보면, 원본의 near margin이 22에서 28층 사이에서 음수로 갔다가 돌아옵니다. 그 층의 sublayer를 하나씩 꺼도 near와 far가 같이 떨어져서 특정 부품 탓은 아닙니다. tuned lens 없이 중간층 lens를 읽는 것은 원래 불안정하다는 점도 같이 말씀드립니다. 14B와 2.5에서도 나오는지 지금 확인 중입니다.");
-  image(s, path.join(FIG, "f4_lens.png"), 2.4, 1.5, 8.5, 4.3, "logit lens 층별 margin");
-  caption(s, "Qwen3-8B, 96 시나리오 × 4칸. 회색 구간: 블록 23–28.", 6.0);
+  const s = slide("A4. 원본 lens의 중간층 음수 구간은 세 Qwen 모델 모두 있지만 위치가 다르다",
+    "logit lens로 층마다 원본의 near margin을 읽으면, 세 모델 모두 중간 어딘가에서 음수로 갔다가 마지막 15% 층에서야 크게 양수가 됩니다. 8B와 2.5는 상대 깊이 0.55에서 0.8 사이로 거의 겹칩니다. 14B는 더 이르고 넓어서 0.4부터 0.9까지 대부분 음수입니다. 그래서 처음에 말했던 '22-28층 현상'은 고정된 깊이의 특징이 아닙니다. 그 구간 sublayer를 꺼도 near와 far가 같이 떨어져서 특정 부품 탓도 아닙니다. tuned lens 없이 중간층을 읽는 건 원래 불안정하므로, 이것이 모델 내부 현상인지 lens의 오차인지는 아직 가르지 못했습니다.");
+  image(s, path.join(FIG, "f13_lens_models.png"), 2.4, 1.5, 8.5, 4.5, "세 모델 원본 logit lens margin, 상대 깊이");
+  caption(s, "near·충돌 없음(d0o0), 원본, 96 시나리오. 최저점: 8B −8.6 (0.80), 14B −14.6 (0.49), 2.5 −11.3 (0.78). 사후 분석.", 6.1);
 }
 {
   const s = slide("A5. 다른 계열: 생성 오류율로는 평가 불가, margin으로는 일부 가능",
