@@ -271,6 +271,26 @@ end = '''{
 main.append(("Conclusion", end))
 
 backup_titles = ["실험 구성:", "Layer pruning의 위치 손상은", "압축 모델은 '가장 최근", "손상은 처음 1,000", "Pilot에서 만든", "다른 계열 Granite에서도"]
+# move four backup analyses into the Ablation section
+_ABL = [
+ ("압축 모델은 '가장 최근", "분석 1. 압축 모델이 그냥 가장 최근 숫자를 베끼는 것은 아닌지 물었습니다. 그래서 요청 직전에 다른 이름표의 숫자를 하나 더 넣어, 가장 최근 숫자를 베끼면 틀리게 만든 시험을 따로 만들었습니다. 원본도 near는 91% 맞히지만 far는 37%만 맞힙니다. 원본부터 최근 숫자에 끌린다는 뜻이고, 압축 모델은 더 심해서 Wanda 50%는 far가 11%, BI-4는 6%까지 떨어집니다."),
+ ("손상은 처음 1,000", "분석 2. 멀수록 계속 나빠지는지, 한 번에 떨어지는지 물었습니다. valid value 위치를 여덟 군데로 옮겨 가며 margin을 쟀습니다. 압축 모델의 margin은 처음 천 토큰 안에서 크게 떨어지고, 그 뒤로는 거의 평평합니다. 그러니까 '최근 구간을 벗어나면 한 번 크게 떨어진다'에 가깝습니다. 3천 토큰 이상은 두 값이 붙어 버려 점선으로 표시했고, 이 분석은 사후 분석입니다."),
+ ("Layer pruning의 위치 손상은", "분석 3. 이 결과가 한 모델, 한 데이터에서만 나오는지 물었습니다. 데이터를 새 seed로 다시 만들고, Qwen3-14B, Qwen2.5, Granite, Hermes에서도 Δplacement를 쟀습니다. seed를 바꿔도 크기가 거의 같았고, 이것은 실행 전에 적은 예측대로입니다. 14B에서 Map-2가 가장 크고 Granite에서도 Map 블록 하나로 나타납니다. 반면 BI로 고른 블록은 다른 모델에서 거의 손상이 없습니다."),
+ ("Pilot에서 만든", "분석 4. 어느 층이 관련되는지 물었습니다. pilot 4개 유형에서 블록을 하나씩 빼 보며 지도를 만들고, 지도 상위 블록의 attention과 MLP를 하나씩 끄는 실험을 지도에 쓰지 않은 유형에서 했습니다. 점들이 대각선 근처에 있고, 실행 전에 정한 지표 기준 순위 상관은 0.89입니다. 다만 손상은 한 곳에 모여 있지 않고 블록 5에서 20 사이에 퍼져 있습니다. 그래서 처음 세웠던 '한 곳에 국소화됐다'는 주장은 철회했고, 남은 주장은 '지도로 예측할 수 있다'입니다."),
+]
+def _renote(b, note):
+    i = b.index("slide(") + len("slide(")
+    dec = json.JSONDecoder()
+    t, j = dec.raw_decode(b, i)
+    k = b.index('"', j)
+    _, e = dec.raw_decode(b, k)
+    end = b.index(");", e) + 2
+    return b[:b.index("slide(")] + "slide(" + json.dumps(t, ensure_ascii=False) + ", " + json.dumps(note, ensure_ascii=False) + ");\n  text(s, \"Ablation\", { x: 0.7, y: 0.18, w: 10, h: 0.5, fontSize: 28, bold: true, color: INK });" + b[end:]
+_rb = [i for i, (_s, _b) in enumerate(main) if "유형 단위 CI" in _b][0]
+for _n, (_key, _note) in enumerate(_ABL):
+    main.insert(_rb + _n, ("Ablation", _renote(find(_key), _note)))
+    SECS_ORDER.insert(_rb + _n, 45)
+backup_titles = [t for t in backup_titles if t not in [k for k, _ in _ABL]]
 backup = backup_extra + [find(t) for t in backup_titles]
 backup = [b.replace("다른 slot의 비슷한 숫자(distractor)", "같은 숫자가 다른 slot 이름으로 나온 문장(distractor)") for b in backup]
 for k in blocks:
@@ -373,4 +393,4 @@ for i, (sec, blk) in enumerate(main, 1):
     md += [f"## {i}. {t.group(1)}  (약 {SECS_ORDER[i-1]}초)", "", json.loads(n.group(1)).split("\n\n[")[0], ""]
 md += [f"합계 약 {sum(SECS_ORDER)}초 ({sum(SECS_ORDER)/60:.1f}분)", ""]
 md += ["## 예상 질문과 답", ""] + [f"**Q. {q}**\n\nA. {a}\n" for q, a in QA]
-open("talk/SCRIPT_v16.md", "w").write("\n".join(md))
+open("talk/SCRIPT_v17.md", "w").write("\n".join(md))

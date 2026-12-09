@@ -265,6 +265,45 @@ sec("Experiments");
 }
 sec("Ablation");
 {
+  const s = slide("압축 모델은 '가장 최근 숫자'를 고르는 쪽으로 더 기운다", "분석 1. 압축 모델이 그냥 가장 최근 숫자를 베끼는 것은 아닌지 물었습니다. 그래서 요청 직전에 다른 이름표의 숫자를 하나 더 넣어, 가장 최근 숫자를 베끼면 틀리게 만든 시험을 따로 만들었습니다. 원본도 near는 91% 맞히지만 far는 37%만 맞힙니다. 원본부터 최근 숫자에 끌린다는 뜻이고, 압축 모델은 더 심해서 Wanda 50%는 far가 11%, BI-4는 6%까지 떨어집니다.");
+  text(s, "Ablation", { x: 0.7, y: 0.18, w: 10, h: 0.5, fontSize: 28, bold: true, color: INK });
+  fig(s, P("p06_probe.png"), "recency probe accuracy", { y: 1.45, h: 4.7 });
+  caption(s, "Recency probe: valid value 뒤에 더 최근의 다른 숫자를 넣어 '최근 숫자' 규칙이 틀리게 만든 과제. Qwen3-8B, 체크인 유형 제외, 95% CI.");
+}
+{
+  const s = slide("손상은 처음 1,000 토큰 안에서 생기고, 그 뒤로는 거의 평평하다", "분석 2. 멀수록 계속 나빠지는지, 한 번에 떨어지는지 물었습니다. valid value 위치를 여덟 군데로 옮겨 가며 margin을 쟀습니다. 압축 모델의 margin은 처음 천 토큰 안에서 크게 떨어지고, 그 뒤로는 거의 평평합니다. 그러니까 '최근 구간을 벗어나면 한 번 크게 떨어진다'에 가깝습니다. 3천 토큰 이상은 두 값이 붙어 버려 점선으로 표시했고, 이 분석은 사후 분석입니다.");
+  text(s, "Ablation", { x: 0.7, y: 0.18, w: 10, h: 0.5, fontSize: 28, bold: true, color: INK });
+  fig(s, P("p07_distance.png"), "margin vs distance", { y: 1.45, h: 4.7 });
+  caption(s, "Qwen3-8B, 96 scenarios × 8 positions, 사후 분석. 500 토큰 구간별 평균 (구간당 96–133). 3,000 토큰 이상(점선)은 V가 S와 붙어 해석하지 않는다.");
+}
+{
+  const s = slide("Layer pruning의 위치 손상은 다른 모델과 두 번째 seed에서도 나타난다", "분석 3. 이 결과가 한 모델, 한 데이터에서만 나오는지 물었습니다. 데이터를 새 seed로 다시 만들고, Qwen3-14B, Qwen2.5, Granite, Hermes에서도 Δplacement를 쟀습니다. seed를 바꿔도 크기가 거의 같았고, 이것은 실행 전에 적은 예측대로입니다. 14B에서 Map-2가 가장 크고 Granite에서도 Map 블록 하나로 나타납니다. 반면 BI로 고른 블록은 다른 모델에서 거의 손상이 없습니다.");
+  text(s, "Ablation", { x: 0.7, y: 0.18, w: 10, h: 0.5, fontSize: 28, bold: true, color: INK });
+  fig(s, P("p05_models.png"), "Delta placement across models and seeds", { x: 0.6, y: 1.4, w: 8.4, h: 5.0 });
+  text(s, [
+    { text: "Δplacement > 0", options: { bold: true, breakLine: true } },
+    { text: "far에서 margin을 더 많이 잃음", options: { breakLine: true } },
+    { text: " ", options: { breakLine: true } },
+    { text: "seed 2", options: { bold: true, breakLine: true } },
+    { text: "새로 생성한 256 시나리오. 예측(부호 유지, 크기 50% 이상, 양자화 ≤ +0.02)을 실행 전에 기록했고 모두 충족", options: { breakLine: true } },
+    { text: " ", options: { breakLine: true } },
+    { text: "색: BI 파랑, Map 보라, Wanda 빨강, AWQ 초록, NF4 주황", options: {} },
+  ], { x: 9.4, y: 1.8, w: 3.4, h: 4.4, fontSize: 15, color: "444444" });
+}
+{
+  const s = slide("Pilot에서 만든 블록 지도가 held-out 유형의 sublayer 민감도를 예측한다", "분석 4. 어느 층이 관련되는지 물었습니다. pilot 4개 유형에서 블록을 하나씩 빼 보며 지도를 만들고, 지도 상위 블록의 attention과 MLP를 하나씩 끄는 실험을 지도에 쓰지 않은 유형에서 했습니다. 점들이 대각선 근처에 있고, 실행 전에 정한 지표 기준 순위 상관은 0.89입니다. 다만 손상은 한 곳에 모여 있지 않고 블록 5에서 20 사이에 퍼져 있습니다. 그래서 처음 세웠던 '한 곳에 국소화됐다'는 주장은 철회했고, 남은 주장은 '지도로 예측할 수 있다'입니다.");
+  text(s, "Ablation", { x: 0.7, y: 0.18, w: 10, h: 0.5, fontSize: 28, bold: true, color: INK });
+  fig(s, P("p08_sublayer.png"), "pilot vs held-out sublayer sensitivity", { x: 0.6, y: 1.45, w: 6.6, h: 4.9 });
+  text(s, [
+    { text: "사전 등록 (R4)", options: { bold: true, breakLine: true } },
+    { text: "예측: 순위 상관 ≥ 0.6, 지도 상위 > 대조", options: { breakLine: true } },
+    { text: "결과: 그림의 축 기준 Spearman 0.92 (사전 등록 지표 Δplacement 기준 0.89), 상위 8개 모두 대조 4개보다 큼", options: {} },
+  ], { x: 7.6, y: 1.7, w: 5.1, h: 1.9, fontSize: 16 });
+  text(s, "축의 값:", { x: 7.6, y: 3.7, w: 5.1, h: 0.35, fontSize: 16 });
+  eq(s, "eq_rel", 7.6, 4.1, "relative far - near loss = far relative drop - near relative drop", 0.85);
+  text(s, "민감한 sublayer는 블록 5–20에 퍼져 있다", { x: 7.6, y: 5.2, w: 5.1, h: 0.4, fontSize: 16, bold: true });
+}
+{
   const s = slide("값 토큰만 재고 유형 단위 CI를 써도 far 손실은 남는다",
     "이 결과가 측정 방식 탓은 아닌지 다시 확인했습니다. 원래 margin에는 값 뒤 닫는 따옴표 토큰이 들어가 있었습니다. 이걸 빼고 값 토큰만으로 다시 쟀습니다. 그리고 신뢰구간을 대화 유형 단위로 다시 뽑았습니다. 앞 그림은 처음 잰 값이고 이 표는 다시 잰 값이라, 숫자가 조금 다르지만 방향은 같습니다. 빨간 far 열을 보시면, 손상 모델은 모두 far가 near보다 크게 줄었습니다. 실행 전에 적은 예측대로입니다. AWQ의 양수는 near가 오른 탓이고, NF4는 0 근처입니다.");
   text(s, "Ablation", { x: 0.7, y: 0.18, w: 10, h: 0.5, fontSize: 28, bold: true, color: INK });
@@ -349,45 +388,6 @@ sec("Backup");
     ["사전 등록", "예측과 성공 조건을 실행 전에 docs/LOG.md에 기록: R1–R6, G1, Granite 블록 대조 (부록 A3)"],
   ], { y: 3.5, colW: [1.8, 10.3], fontSize: 15 });
   caption(s, "Granite와 Hermes-2-Pro는 호출 형식이 달라 생성 error rate로 평가할 수 없어 margin만 쓴다 (부록 A5).", 5.9);
-}
-{
-  const s = slide("Layer pruning의 위치 손상은 다른 모델과 두 번째 seed에서도 나타난다",
-    "규모, 세대, 계열, 데이터 seed를 바꿔도 남는지 봤습니다. Δplacement와 95% 신뢰구간입니다. 위 줄 왼쪽 두 칸이 Qwen3-8B의 원래 데이터와 새로 생성한 두 번째 seed입니다. seed를 바꿔도 크기가 거의 같고, 이건 실행 전에 적은 예측대로입니다. Qwen3-14B에서 Map-2는 +8.8로 가장 큽니다. Granite에서도 Map으로 고른 블록 하나가 +2.3입니다. 한편 BI는 14B, 2.5, Granite, Hermes에서 위치 손상이 거의 없습니다. 이건 뒤의 Map 대 BI 비교에서 다룹니다. NF4는 0 근처입니다.");
-  fig(s, P("p05_models.png"), "Delta placement across models and seeds", { x: 0.6, y: 1.4, w: 8.4, h: 5.0 });
-  text(s, [
-    { text: "Δplacement > 0", options: { bold: true, breakLine: true } },
-    { text: "far에서 margin을 더 많이 잃음", options: { breakLine: true } },
-    { text: " ", options: { breakLine: true } },
-    { text: "seed 2", options: { bold: true, breakLine: true } },
-    { text: "새로 생성한 256 시나리오. 예측(부호 유지, 크기 50% 이상, 양자화 ≤ +0.02)을 실행 전에 기록했고 모두 충족", options: { breakLine: true } },
-    { text: " ", options: { breakLine: true } },
-    { text: "색: BI 파랑, Map 보라, Wanda 빨강, AWQ 초록, NF4 주황", options: {} },
-  ], { x: 9.4, y: 1.8, w: 3.4, h: 4.4, fontSize: 15, color: "444444" });
-}
-{
-  const s = slide("압축 모델은 '가장 최근 숫자'를 고르는 쪽으로 더 기운다",
-    "그럼 무엇이 망가지는 걸까요. 하나의 가설은 압축 모델이 '가장 최근에 나온 숫자를 쓰는' 쉬운 규칙으로 물러난다는 것입니다. 그런데 2×2 과제는 '같은 slot의 최근 값'이라는 규칙으로 다 풀립니다. 그래서 그 규칙이 틀리도록, valid value 뒤에 다른 숫자를 하나 더 넣은 probe를 따로 만들었습니다. 원본도 valid value가 멀면 37%만 맞힙니다. 원본부터 최근 숫자를 선호한다는 뜻입니다. 압축 모델은 더 심합니다. AWQ는 near와 far가 비슷한 비율로 떨어지지만, Wanda 50%와 BI-4는 far가 각각 11%, 6%까지 떨어집니다.");
-  fig(s, P("p06_probe.png"), "recency probe accuracy", { y: 1.45, h: 4.7 });
-  caption(s, "Recency probe: valid value 뒤에 더 최근의 다른 숫자를 넣어 '최근 숫자' 규칙이 틀리게 만든 과제. Qwen3-8B, 체크인 유형 제외, 95% CI.");
-}
-{
-  const s = slide("손상은 처음 1,000 토큰 안에서 생기고, 그 뒤로는 거의 평평하다",
-    "거리에 따라 서서히 줄어드는지 봤습니다. valid value의 위치를 여덟 군데로 옮겨 가며 margin을 쟀습니다. 압축 모델의 margin은 처음 천 토큰 안에서 급하게 떨어지고 그 뒤로는 거의 평평합니다. 그러니까 '멀수록 계속 나빠진다'보다 '최근 구간을 벗어나면 한 번 크게 떨어진다'에 가깝습니다. 3천 토큰 이상은 valid value와 stale value가 붙어 버려서 점선으로 표시했습니다. 이 분석은 사후 분석입니다.");
-  fig(s, P("p07_distance.png"), "margin vs distance", { y: 1.45, h: 4.7 });
-  caption(s, "Qwen3-8B, 96 scenarios × 8 positions, 사후 분석. 500 토큰 구간별 평균 (구간당 96–133). 3,000 토큰 이상(점선)은 V가 S와 붙어 해석하지 않는다.");
-}
-{
-  const s = slide("Pilot에서 만든 블록 지도가 held-out 유형의 sublayer 민감도를 예측한다",
-    "어느 층이 관련되는지입니다. pilot 4개 유형에서 블록을 하나씩 빼 보며 sensitivity map을 만들었습니다. 그 지도의 상위 블록에서 attention과 MLP를 하나씩 끄는 실험을, 지도를 만들 때 쓰지 않은 held-out 유형에서 했습니다. 가로축이 pilot, 세로축이 held-out에서 잰 상대 far − near 손실입니다. 점들이 대각선 근처에 있고, 그림의 축 기준 순위 상관은 0.92, 실행 전에 정한 지표인 Δplacement 기준으로는 0.89입니다. 지도 상위 sublayer 8개가 대조 4개보다 모두 큽니다. 다만 손상은 한 곳에 모여 있지 않고 블록 5에서 20 사이에 퍼져 있습니다. 그래서 주장은 '국소화됐다'가 아니라 '지도로 예측할 수 있다'입니다.");
-  fig(s, P("p08_sublayer.png"), "pilot vs held-out sublayer sensitivity", { x: 0.6, y: 1.45, w: 6.6, h: 4.9 });
-  text(s, [
-    { text: "사전 등록 (R4)", options: { bold: true, breakLine: true } },
-    { text: "예측: 순위 상관 ≥ 0.6, 지도 상위 > 대조", options: { breakLine: true } },
-    { text: "결과: 그림의 축 기준 Spearman 0.92 (사전 등록 지표 Δplacement 기준 0.89), 상위 8개 모두 대조 4개보다 큼", options: {} },
-  ], { x: 7.6, y: 1.7, w: 5.1, h: 1.9, fontSize: 16 });
-  text(s, "축의 값:", { x: 7.6, y: 3.7, w: 5.1, h: 0.35, fontSize: 16 });
-  eq(s, "eq_rel", 7.6, 4.1, "relative far - near loss = far relative drop - near relative drop", 0.85);
-  text(s, "민감한 sublayer는 블록 5–20에 퍼져 있다", { x: 7.6, y: 5.2, w: 5.1, h: 0.4, fontSize: 16, bold: true });
 }
 {
   const s = slide("다른 계열 Granite에서도 앞쪽 블록 하나를 빼면 far margin만 잃는다",
