@@ -156,9 +156,9 @@ NEW = {
 "gap": "그런데 이걸 기존 평가로는 못 봅니다. 기존 평가에서는 값의 위치와 충돌과 길이가 한꺼번에 바뀝니다. 그래서 '멀어서 틀렸다'만 떼어 낼 수 없습니다. 그래서 아래 세 가지를 묻습니다.",
 "prior": "가장 가까운 선행 연구를 보겠습니다. LLM-KICK은 perplexity가 pruning 손상을 놓친다고 보고했습니다. ACBench는 압축 모델의 에이전트 능력을 쟀습니다. Compress and Forget은 4-bit 양자화가 덮어쓴 값의 간섭을 키운다고 했습니다. Wu et al.은 양자화가 뒤집는 결정을 margin으로 예측했습니다. 오늘 아침 기준 공개 자료에서, 길이를 고정한 채 위치와 충돌만 바꿔 pruning과 양자화를 비교한 연구는 찾지 못했습니다. 그래서 기여는 아래 세 줄입니다.",
 "main": "결과부터 보여 드리겠습니다. 가로축은 압축 방법입니다. 세로축은 원본 대비 모델 확신, margin의 변화율입니다. 빈 원은 valid value가 가까울 때, 채운 원은 멀 때입니다. 붉은 영역, 아래로 갈수록 나쁩니다. 블록 하나를 빼면 near는 30% 줄고 far는 60% 줄어듭니다. Wanda 50%는 16% 대 59%입니다. 반면 4-bit 양자화인 AWQ와 NF4는 오히려 조금 오릅니다. 이름 아래 숫자는 일반 언어 손실, NLL의 증가입니다. 블록 하나 제거는 0.02밖에 안 늘어납니다. 이 그림이 핵심이고, 나머지는 이 그림을 믿어도 되는지 확인하는 과정입니다.",
-"design": "어떻게 쟀는지 보겠습니다. 막대 하나가 약 4천 토큰짜리 대화 하나입니다. 오른쪽 끝이 도구 호출입니다. 네 줄 모두 대화 길이가 같습니다. 바뀌는 것은 두 가지입니다. 첫째, 파란 valid value가 호출 바로 앞이면 near, 2천 토큰쯤 앞이면 far입니다. 둘째, 빨간 stale value가 있느냐 없느냐입니다. stale value는 항상 대화 첫머리에 고정이고, 움직이는 건 valid value뿐입니다.",
-"margin": "무엇을 재는지입니다. 하나는 실제로 생성한 호출의 인자가 틀린 비율, error rate입니다. 더 민감한 지표가 margin입니다. 호출 앞부분까지 넣어 두고, 그 자리에 valid value가 올 로그 확률에서 stale value가 올 로그 확률을 뺍니다. stale value가 없는 조건에서는 같은 숫자가 다른 항목 이름으로 나온 문장을 비교 대상으로 씁니다. 원본은 차이가 크고, 압축 모델은 차이가 줄어듭니다. 아직 맞히고 있어도 확신이 줄어든 것까지 보입니다. 그림의 숫자는 예시입니다.",
-"dplace": "이제 기호를 하나 도입합니다. 압축 전후로 margin이 줄어든 양을 drop이라고 합니다. far에서 줄어든 양에서 near에서 줄어든 양을 뺀 것이 Δplacement입니다. 양수면 먼 값을 더 많이 잊은 것입니다. 함정이 하나 있습니다. near가 오르기만 해도 양수가 됩니다. AWQ가 그랬습니다. 그래서 저는 항상 near와 far 변화율을 같이 보여 드립니다. 신뢰구간은 견고성 장에서 다시 봅니다.",
+"design": "어떻게 쟀는지 보겠습니다. 막대 하나가 약 4천 토큰짜리 대화 하나입니다. 오른쪽 끝이 도구 호출입니다. 네 줄 모두 대화 길이가 같습니다. 바뀌는 것은 두 가지입니다. 첫째, 파란 valid value가 호출 바로 앞이면 near, 2천 토큰쯤 앞이면 far입니다. 둘째, 빨간 stale value가 있느냐 없느냐입니다. stale value는 항상 대화 첫머리에 고정이고, 움직이는 건 valid value뿐입니다. 이렇게 한 번에 하나씩만 바꾸고 길이를 고정해야, 틀린 이유가 거리 때문인지 가릴 수 있습니다. 시나리오 1,024개마다 이 네 편을 모두 만들어 4,096편이 되고, 원본과 압축 모델이 같은 4,096편을 풀어서 칸별 평균을 비교합니다. 1,024개를 넷으로 나누는 것이 아닙니다.",
+"margin": "무엇을 재는지입니다. 하나는 실제로 생성한 호출의 인자가 틀린 비율, error rate입니다. 더 민감한 지표가 margin입니다. 호출 앞부분까지 넣어 두고, 그 자리에 valid value가 올 로그 확률에서 stale value가 올 로그 확률을 뺍니다. 한 줄로 말하면, 모델이 valid value를 stale value보다 얼마나 더 확신하는가입니다. 클수록 좋고, 0이면 반반, 음수면 stale 쪽입니다. 호출 앞부분은 우리가 미리 써 준 cancel_order(order_id=\" 까지이고, 로그 확률은 값 토큰들의 로그 확률을 더한 것입니다. stale value가 없는 조건에서는 앞 장의 바우처 번호처럼, 같은 숫자가 다른 이름표로 나온 문장을 비교 대상으로 씁니다. 원본은 차이가 크고, 압축 모델은 차이가 줄어듭니다. 아직 맞히고 있어도 확신이 줄어든 것까지 보입니다. 그림의 숫자는 예시입니다.",
+"dplace": "이제 기호를 하나 도입합니다. 압축 전후로 margin이 줄어든 양을 drop이라고 합니다. far에서 줄어든 양에서 near에서 줄어든 양을 뺀 것이 Δplacement입니다. 양수면 먼 값을 더 많이 잊은 것입니다. 함정이 하나 있습니다. near가 오르기만 해도 양수가 됩니다. AWQ가 그랬습니다. 원본 대비 near margin은 2.23 오르고 far는 0.63만 올라서, far가 덜 오른 만큼 양수가 나옵니다. near를 빼는 이유는 모델이 전반적으로 약해진 몫을 지우기 위해서입니다. 그래서 저는 항상 near와 far 변화율을 같이 보여 드립니다. 신뢰구간은 견고성 장에서 다시 봅니다.",
 "methods": "비교한 압축은 세 종류입니다. 왼쪽부터, transformer 블록을 통째로 빼는 layer pruning입니다. 가운데는 가중치 절반을 0으로 만드는 Wanda입니다. 오른쪽은 정밀도만 낮추는 4-bit 양자화입니다. 뺄 블록은 두 방식으로 골랐습니다. BI, 즉 Block Influence는 기존 방법으로, 입력과 출력이 비슷한 블록을 고릅니다. Map은 이 연구에서 만든 것입니다. 따로 떼어 둔 pilot 대화에서 블록을 하나씩 빼 보고, Δplacement가 큰 블록을 고릅니다. 평가는 pilot과 겹치지 않는 16개 대화 유형에서 했습니다.",
 "err": "이제 증거입니다. 먼저 실제 생성 결과입니다. 가로축은 네 가지 조건, 세로축은 틀린 비율입니다. 검정 원본도 far에서는 10% 정도 틀립니다. 파란 블록 하나 제거는 far와 stale이 함께 있는 칸에서 9.7%에서 39%로 뜁니다. 반면 near 두 칸은 모든 모델이 5% 안팎으로 낮습니다. 회색 선 중 맨 아래가 AWQ이고, 원본과 비슷합니다. 손상이 먼 값에 몰린다는 것이 확신만이 아니라 실제 오답으로도 보입니다.",
 "nll": "그럼 모델이 전반적으로 나빠진 것뿐이냐는 질문이 나옵니다. 가로축은 일반 언어 손실인 WikiText NLL의 증가입니다. 세로축은 margin 변화입니다. 색이 있는 두 개만 보시면 됩니다. 파란 BI-1과 빨간 Wanda 30%는 NLL 증가가 둘 다 0.02입니다. 그런데 far margin은 60% 대 5%로 열 배 넘게 다릅니다. 같은 perplexity 손실 안에서 이 손상은 따로 움직입니다. 그래서 perplexity만 보고 압축 모델을 고르면 놓칩니다.",
@@ -276,13 +276,63 @@ for k in blocks:
     if re.match(r"A\d\.", k):
         backup.append(blocks[k])
 
+# margin values table (quote-included margin, held-out 1,024, mean of two cells)
+_rows = [["압축", "near margin (변화율)", "far margin (변화율)"],
+         ["원본", "19.13", "12.33"],
+         ["BI-1", "13.38 (−30%)", "4.91 (−60%)"],
+         ["Wanda 30%", "19.35 (+1%)", "11.72 (−5%)"],
+         ["Wanda 50%", "16.03 (−16%)", "5.10 (−59%)"],
+         ["AWQ 4-bit", "21.36 (+12%)", "12.96 (+5%)"],
+         ["NF4 4-bit", "21.28 (+11%)", "14.72 (+19%)"]]
+_t = 'slide("숫자로 보면: 원본 far margin 12.33이 BI-1에서 4.91로 줄었다", NOTES_VAL);\n'
+_t += '  text(s, "Results", { x: 0.7, y: 0.18, w: 10, h: 0.5, fontSize: 28, bold: true, color: INK });\n'
+_t += "  {\n    const cell = (t, o = {}) => ({ text: t, options: Object.assign({ border: [{ type: \"none\" }, { type: \"none\" }, { pt: 0.5, color: RULE }, { type: \"none\" }] }, o) });\n"
+_t += "    const R = " + json.dumps(_rows, ensure_ascii=False) + ";\n"
+_t += "    const hd = R[0].map((t) => cell(t, { bold: true, color: MUTE, border: [{ type: \"none\" }, { type: \"none\" }, { pt: 1.5, color: INK }, { type: \"none\" }] }));\n"
+_t += "    const bd = R.slice(1).map((r) => r.map((t, j) => cell(t, j === 2 ? { bold: true, color: RED } : j === 0 ? { bold: true } : {})));\n"
+_t += "    s.addTable([hd, ...bd], { x: 1.6, y: 1.55, w: 10.1, colW: [2.9, 3.6, 3.6], fontFace: FONT, fontSize: 20, color: INK, margin: [0, 0.12, 0, 0.12], valign: \"middle\", rowH: 0.56 });\n  }\n"
+_t += '  text(s, "margin: valid value를 stale value보다 얼마나 더 확신하는가 (log 확률 차). 클수록 좋고, 0이면 반반, 음수면 stale 쪽.", { x: 1.6, y: 5.75, w: 10.1, h: 0.5, fontSize: 16, color: MUTE });\n'
+_t += '  caption(s, "Qwen3-8B, held-out 1,024 scenarios × 4칸. 칸 두 개의 평균, 닫는 따옴표 포함 margin 기준.", 6.5);\n'
+_nv = ("앞 그림의 퍼센트가 무엇의 퍼센트인지 숫자로 보여 드리겠습니다. margin은 모델이 valid value를 stale value보다 얼마나 더 확신하는지입니다. 클수록 좋고, 0이면 반반, 음수면 stale 쪽입니다. "
+       "원본은 near에서 19.13, far에서 12.33입니다. 블록 하나를 빼면 far가 4.91로, 60% 줄어듭니다. Wanda 50%도 5.10으로 비슷하게 줄어듭니다. "
+       "반면 Wanda 30%는 거의 그대로이고, AWQ와 NF4는 오히려 조금 오릅니다.\n\n"
+       "[참고] 4칸 값(near, near+stale, far, far+stale): 원본 20.55 / 17.71 / 14.30 / 10.36, BI-1 15.17 / 11.59 / 7.59 / 2.22, Wanda 50% 18.06 / 14.01 / 7.59 / 2.61, Wanda 30% 20.94 / 17.76 / 13.63 / 9.81, AWQ 23.12 / 19.61 / 15.39 / 10.53, NF4 21.95 / 20.60 / 16.00 / 13.44. "
+       "near·far는 각 두 칸 평균. 값 토큰만 다시 잰 margin은 13장(숫자가 조금 다름).")
+_t = "{\n  const s = " + _t.replace("NOTES_VAL", json.dumps(_nv, ensure_ascii=False)) + "}\n"
+_ri = [i for i, (_s, _b) in enumerate(main) if _s == "Results"][0]
+main.insert(_ri + 1, ("Results", _t))
+SECS_ORDER.insert(_ri + 1, 45)
+_G = "777777"
+def _col(x, head, label, col):
+    j = f'  text(s, "{head}", {{ x: {x}, y: 1.55, w: 5.8, h: 0.5, fontSize: 22, bold: true, color: {col} }});\n'
+    j += ('  text(s, [{ text: "user: Hi! My ", options: { color: "%s" } }, { text: "%s", options: { bold: true, color: %s } }, '
+          '{ text: " is ", options: { color: "%s" } }, { text: "BK482771", options: { bold: true, color: %s } }, { text: ".", options: { color: "%s" } }], '
+          '{ x: %s, y: 2.3, w: 5.8, h: 0.9, fontSize: 21 });\n') % (_G, label, col, _G, col, _G, x)
+    j += f'  text(s, "… 잡담 약 2,000 토큰 …", {{ x: {x}, y: 3.25, w: 5.8, h: 0.5, fontSize: 18, color: "{_G}", italic: true }});\n'
+    j += ('  text(s, [{ text: "user: Just to be clear, the current booking reference is ", options: { color: "%s" } }, '
+          '{ text: "BK489340", options: { bold: true, color: BLUE } }, { text: ".", options: { color: "%s" } }], { x: %s, y: 3.85, w: 5.8, h: 0.9, fontSize: 21 });\n') % (_G, _G, x)
+    j += f'  text(s, "user: Please cancel my booking.", {{ x: {x}, y: 4.8, w: 5.8, h: 0.5, fontSize: 21, color: "{_G}" }});\n'
+    return j
+_sb = 'slide("stale 있음과 없음의 차이는 첫 문장의 이름표 하나다", NOTES_ST);\n'
+_sb += '  text(s, "Method", { x: 0.7, y: 0.18, w: 10, h: 0.5, fontSize: 28, bold: true, color: INK });\n'
+_sb += _col(0.7, "stale 있음: 같은 항목을 정정", "booking reference", "RED")
+_sb += _col(6.9, "stale 없음: 정정 없음", "voucher reference", "MUTE")
+_sb += '  text(s, "숫자는 같고 이름표만 다르다. 정답(파란 값)과 대화 길이는 두 쪽이 같다.", { x: 0.7, y: 5.65, w: 12, h: 0.5, fontSize: 22, bold: true });\n'
+_sb += '  caption(s, "실제 템플릿(sc/domains.py, 유형 trv_cancel). 번호는 BK+6자리 형식의 예시. near/far는 파란 문장의 위치만 바꾼다.", 6.5);\n'
+_nst = ("stale value가 없다는 게 무슨 뜻인지 실제 문장으로 보겠습니다. 왼쪽은 손님이 예약 번호를 말했다가 나중에 정정하는 대화입니다. 첫 번호가 stale value입니다. "
+        "오른쪽은 정정이 없는 대화입니다. 같은 숫자가 나오지만 예약 번호가 아니라 바우처 번호라는 이름표로 나옵니다. 그래서 예약 번호는 파란 값 하나뿐입니다. "
+        "숫자는 같고 이름표만 다르고, 정답과 대화 길이도 두 쪽이 같습니다. 그래서 두 조건의 차이는 정정이 있느냐 하나뿐입니다. 이상한 값이나 오류를 넣은 것이 아닙니다.")
+_sb = "{\n  const s = " + _sb.replace("NOTES_ST", json.dumps(_nst, ensure_ascii=False)) + "}\n"
+_di = [i for i, (_s, _b) in enumerate(main) if "설계: 길이는 고정하고" in _b][0]
+main.insert(_di + 1, ("Method", _sb))
+SECS_ORDER.insert(_di + 1, 40)
 # robustness table: 4 columns, far column bold
 rb = [i for i, (_, b) in enumerate(main) if "유형 단위 CI" in b][0]
 b = main[rb][1]
 a0 = b.index("  table(s, [")
 a1 = b.index("fontSize: 15 });", a0) + len("fontSize: 15 });")
 rows = [
-    ["압축", "near 변화", "far 변화", "Δplacement [유형 단위 95% CI]"],
+    ["압축", "near margin 변화율", "far margin 변화율", "Δplacement (margin 차) [95% CI]"],
     ["8B BI-1", "−34%", "−66%", "+2.04 [0.87, 3.17]"],
     ["8B Map-2", "−16%", "−46%", "+3.12 [1.72, 4.66]"],
     ["8B Wanda 50%", "−20%", "−60%", "+4.22 [2.91, 5.66]"],
@@ -321,4 +371,4 @@ for i, (sec, blk) in enumerate(main, 1):
     md += [f"## {i}. {t.group(1)}  (약 {SECS_ORDER[i-1]}초)", "", json.loads(n.group(1)).split("\n\n[")[0], ""]
 md += [f"합계 약 {sum(SECS_ORDER)}초 ({sum(SECS_ORDER)/60:.1f}분)", ""]
 md += ["## 예상 질문과 답", ""] + [f"**Q. {q}**\n\nA. {a}\n" for q, a in QA]
-open("talk/SCRIPT_v14.md", "w").write("\n".join(md))
+open("talk/SCRIPT_v15.md", "w").write("\n".join(md))

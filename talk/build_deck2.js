@@ -175,17 +175,46 @@ sec("Results");
   fig(s, P("p01w_teaser.png"), "Qwen3-8B near/far margin change by compression method", { y: 1.4, h: 5.0 });
   caption(s, "Qwen3-8B, held-out 1,024 scenarios. 처음 잰 margin(닫는 따옴표 포함) 기준, 값 토큰만 다시 잰 결과는 13장.", 6.5);
 }
+{
+  const s = slide("숫자로 보면: 원본 far margin 12.33이 BI-1에서 4.91로 줄었다", "앞 그림의 퍼센트가 무엇의 퍼센트인지 숫자로 보여 드리겠습니다. margin은 모델이 valid value를 stale value보다 얼마나 더 확신하는지입니다. 클수록 좋고, 0이면 반반, 음수면 stale 쪽입니다. 원본은 near에서 19.13, far에서 12.33입니다. 블록 하나를 빼면 far가 4.91로, 60% 줄어듭니다. Wanda 50%도 5.10으로 비슷하게 줄어듭니다. 반면 Wanda 30%는 거의 그대로이고, AWQ와 NF4는 오히려 조금 오릅니다.\n\n[참고] 4칸 값(near, near+stale, far, far+stale): 원본 20.55 / 17.71 / 14.30 / 10.36, BI-1 15.17 / 11.59 / 7.59 / 2.22, Wanda 50% 18.06 / 14.01 / 7.59 / 2.61, Wanda 30% 20.94 / 17.76 / 13.63 / 9.81, AWQ 23.12 / 19.61 / 15.39 / 10.53, NF4 21.95 / 20.60 / 16.00 / 13.44. near·far는 각 두 칸 평균. 값 토큰만 다시 잰 margin은 13장(숫자가 조금 다름).");
+  text(s, "Results", { x: 0.7, y: 0.18, w: 10, h: 0.5, fontSize: 28, bold: true, color: INK });
+  {
+    const cell = (t, o = {}) => ({ text: t, options: Object.assign({ border: [{ type: "none" }, { type: "none" }, { pt: 0.5, color: RULE }, { type: "none" }] }, o) });
+    const R = [["압축", "near margin (변화율)", "far margin (변화율)"], ["원본", "19.13", "12.33"], ["BI-1", "13.38 (−30%)", "4.91 (−60%)"], ["Wanda 30%", "19.35 (+1%)", "11.72 (−5%)"], ["Wanda 50%", "16.03 (−16%)", "5.10 (−59%)"], ["AWQ 4-bit", "21.36 (+12%)", "12.96 (+5%)"], ["NF4 4-bit", "21.28 (+11%)", "14.72 (+19%)"]];
+    const hd = R[0].map((t) => cell(t, { bold: true, color: MUTE, border: [{ type: "none" }, { type: "none" }, { pt: 1.5, color: INK }, { type: "none" }] }));
+    const bd = R.slice(1).map((r) => r.map((t, j) => cell(t, j === 2 ? { bold: true, color: RED } : j === 0 ? { bold: true } : {})));
+    s.addTable([hd, ...bd], { x: 1.6, y: 1.55, w: 10.1, colW: [2.9, 3.6, 3.6], fontFace: FONT, fontSize: 20, color: INK, margin: [0, 0.12, 0, 0.12], valign: "middle", rowH: 0.56 });
+  }
+  text(s, "margin: valid value를 stale value보다 얼마나 더 확신하는가 (log 확률 차). 클수록 좋고, 0이면 반반, 음수면 stale 쪽.", { x: 1.6, y: 5.75, w: 10.1, h: 0.5, fontSize: 16, color: MUTE });
+  caption(s, "Qwen3-8B, held-out 1,024 scenarios × 4칸. 칸 두 개의 평균, 닫는 따옴표 포함 margin 기준.", 6.5);
+}
 sec("Method");
 {
   const s = slide("설계: 길이는 고정하고 valid value의 위치와 stale value의 유무만 바꾼다",
-    "어떻게 쟀는지 보겠습니다. 막대 하나가 약 4천 토큰짜리 대화 하나입니다. 오른쪽 끝이 도구 호출입니다. 네 줄 모두 대화 길이가 같습니다. 바뀌는 것은 두 가지입니다. 첫째, 파란 valid value가 호출 바로 앞이면 near, 2천 토큰쯤 앞이면 far입니다. 둘째, 빨간 stale value가 있느냐 없느냐입니다. stale value는 항상 대화 첫머리에 고정이고, 움직이는 건 valid value뿐입니다.\n\n[참고] 참고: held-out 기준 near는 호출 93–164 토큰 앞, far는 2,013–2,080 토큰 앞. 따옴표 포함 margin 기준 S–V 간격 대조에서 BI-4의 압축×간격 효과 −0.003 [−0.040, +0.036].");
+    "어떻게 쟀는지 보겠습니다. 막대 하나가 약 4천 토큰짜리 대화 하나입니다. 오른쪽 끝이 도구 호출입니다. 네 줄 모두 대화 길이가 같습니다. 바뀌는 것은 두 가지입니다. 첫째, 파란 valid value가 호출 바로 앞이면 near, 2천 토큰쯤 앞이면 far입니다. 둘째, 빨간 stale value가 있느냐 없느냐입니다. stale value는 항상 대화 첫머리에 고정이고, 움직이는 건 valid value뿐입니다. 이렇게 한 번에 하나씩만 바꾸고 길이를 고정해야, 틀린 이유가 거리 때문인지 가릴 수 있습니다. 시나리오 1,024개마다 이 네 편을 모두 만들어 4,096편이 되고, 원본과 압축 모델이 같은 4,096편을 풀어서 칸별 평균을 비교합니다. 1,024개를 넷으로 나누는 것이 아닙니다.\n\n[참고] 참고: held-out 기준 near는 호출 93–164 토큰 앞, far는 2,013–2,080 토큰 앞. 따옴표 포함 margin 기준 S–V 간격 대조에서 BI-4의 압축×간격 효과 −0.003 [−0.040, +0.036].");
   text(s, "Method", { x: 0.7, y: 0.18, w: 10, h: 0.5, fontSize: 28, bold: true, color: INK });
   fig(s, P("k1_design.png"), "2x2 design: near/far x with/without stale value", { y: 1.4, h: 5.0 });
   caption(s, "near: V가 호출 약 130 토큰 앞 · far: 약 2,050 토큰 앞. S는 첫 교환에 고정.", 6.5);
 }
 {
+  const s = slide("stale 있음과 없음의 차이는 첫 문장의 이름표 하나다", "stale value가 없다는 게 무슨 뜻인지 실제 문장으로 보겠습니다. 왼쪽은 손님이 예약 번호를 말했다가 나중에 정정하는 대화입니다. 첫 번호가 stale value입니다. 오른쪽은 정정이 없는 대화입니다. 같은 숫자가 나오지만 예약 번호가 아니라 바우처 번호라는 이름표로 나옵니다. 그래서 예약 번호는 파란 값 하나뿐입니다. 숫자는 같고 이름표만 다르고, 정답과 대화 길이도 두 쪽이 같습니다. 그래서 두 조건의 차이는 정정이 있느냐 하나뿐입니다. 이상한 값이나 오류를 넣은 것이 아닙니다.");
+  text(s, "Method", { x: 0.7, y: 0.18, w: 10, h: 0.5, fontSize: 28, bold: true, color: INK });
+  text(s, "stale 있음: 같은 항목을 정정", { x: 0.7, y: 1.55, w: 5.8, h: 0.5, fontSize: 22, bold: true, color: RED });
+  text(s, [{ text: "user: Hi! My ", options: { color: "777777" } }, { text: "booking reference", options: { bold: true, color: RED } }, { text: " is ", options: { color: "777777" } }, { text: "BK482771", options: { bold: true, color: RED } }, { text: ".", options: { color: "777777" } }], { x: 0.7, y: 2.3, w: 5.8, h: 0.9, fontSize: 21 });
+  text(s, "… 잡담 약 2,000 토큰 …", { x: 0.7, y: 3.25, w: 5.8, h: 0.5, fontSize: 18, color: "777777", italic: true });
+  text(s, [{ text: "user: Just to be clear, the current booking reference is ", options: { color: "777777" } }, { text: "BK489340", options: { bold: true, color: BLUE } }, { text: ".", options: { color: "777777" } }], { x: 0.7, y: 3.85, w: 5.8, h: 0.9, fontSize: 21 });
+  text(s, "user: Please cancel my booking.", { x: 0.7, y: 4.8, w: 5.8, h: 0.5, fontSize: 21, color: "777777" });
+  text(s, "stale 없음: 정정 없음", { x: 6.9, y: 1.55, w: 5.8, h: 0.5, fontSize: 22, bold: true, color: MUTE });
+  text(s, [{ text: "user: Hi! My ", options: { color: "777777" } }, { text: "voucher reference", options: { bold: true, color: MUTE } }, { text: " is ", options: { color: "777777" } }, { text: "BK482771", options: { bold: true, color: MUTE } }, { text: ".", options: { color: "777777" } }], { x: 6.9, y: 2.3, w: 5.8, h: 0.9, fontSize: 21 });
+  text(s, "… 잡담 약 2,000 토큰 …", { x: 6.9, y: 3.25, w: 5.8, h: 0.5, fontSize: 18, color: "777777", italic: true });
+  text(s, [{ text: "user: Just to be clear, the current booking reference is ", options: { color: "777777" } }, { text: "BK489340", options: { bold: true, color: BLUE } }, { text: ".", options: { color: "777777" } }], { x: 6.9, y: 3.85, w: 5.8, h: 0.9, fontSize: 21 });
+  text(s, "user: Please cancel my booking.", { x: 6.9, y: 4.8, w: 5.8, h: 0.5, fontSize: 21, color: "777777" });
+  text(s, "숫자는 같고 이름표만 다르다. 정답(파란 값)과 대화 길이는 두 쪽이 같다.", { x: 0.7, y: 5.65, w: 12, h: 0.5, fontSize: 22, bold: true });
+  caption(s, "실제 템플릿(sc/domains.py, 유형 trv_cancel). 번호는 BK+6자리 형식의 예시. near/far는 파란 문장의 위치만 바꾼다.", 6.5);
+}
+{
   const s = slide("지표: margin은 맞고 틀림 아래의 확신까지 잰다",
-    "무엇을 재는지입니다. 하나는 실제로 생성한 호출의 인자가 틀린 비율, error rate입니다. 더 민감한 지표가 margin입니다. 호출 앞부분까지 넣어 두고, 그 자리에 valid value가 올 로그 확률에서 stale value가 올 로그 확률을 뺍니다. stale value가 없는 조건에서는 같은 숫자가 다른 항목 이름으로 나온 문장을 비교 대상으로 씁니다. 원본은 차이가 크고, 압축 모델은 차이가 줄어듭니다. 아직 맞히고 있어도 확신이 줄어든 것까지 보입니다. 그림의 숫자는 예시입니다.");
+    "무엇을 재는지입니다. 하나는 실제로 생성한 호출의 인자가 틀린 비율, error rate입니다. 더 민감한 지표가 margin입니다. 호출 앞부분까지 넣어 두고, 그 자리에 valid value가 올 로그 확률에서 stale value가 올 로그 확률을 뺍니다. 한 줄로 말하면, 모델이 valid value를 stale value보다 얼마나 더 확신하는가입니다. 클수록 좋고, 0이면 반반, 음수면 stale 쪽입니다. 호출 앞부분은 우리가 미리 써 준 cancel_order(order_id=\" 까지이고, 로그 확률은 값 토큰들의 로그 확률을 더한 것입니다. stale value가 없는 조건에서는 앞 장의 바우처 번호처럼, 같은 숫자가 다른 이름표로 나온 문장을 비교 대상으로 씁니다. 원본은 차이가 크고, 압축 모델은 차이가 줄어듭니다. 아직 맞히고 있어도 확신이 줄어든 것까지 보입니다. 그림의 숫자는 예시입니다.");
   text(s, "Method", { x: 0.7, y: 0.18, w: 10, h: 0.5, fontSize: 28, bold: true, color: INK });
   fig(s, P("k2_margin.png"), "illustration of the margin", { x: 0.4, y: 1.6, w: 7.2, h: 5.0 });
   eq(s, "eq_margin", 7.8, 2.9, "m = log P(V | prefix) - log P(S | prefix)", 0.95);
@@ -194,7 +223,7 @@ sec("Method");
 }
 {
   const s = slide("Δplacement > 0이면 먼 값을 더 많이 잊은 것이다",
-    "이제 기호를 하나 도입합니다. 압축 전후로 margin이 줄어든 양을 drop이라고 합니다. far에서 줄어든 양에서 near에서 줄어든 양을 뺀 것이 Δplacement입니다. 양수면 먼 값을 더 많이 잊은 것입니다. 함정이 하나 있습니다. near가 오르기만 해도 양수가 됩니다. AWQ가 그랬습니다. 그래서 저는 항상 near와 far 변화율을 같이 보여 드립니다. 신뢰구간은 견고성 장에서 다시 봅니다.\n\n[참고] 참고: 변화율 = (압축 후 평균 margin − 원본 평균) / 원본 평균. CI는 scenario bootstrap 2,000회, 유형별 층화.");
+    "이제 기호를 하나 도입합니다. 압축 전후로 margin이 줄어든 양을 drop이라고 합니다. far에서 줄어든 양에서 near에서 줄어든 양을 뺀 것이 Δplacement입니다. 양수면 먼 값을 더 많이 잊은 것입니다. 함정이 하나 있습니다. near가 오르기만 해도 양수가 됩니다. AWQ가 그랬습니다. 원본 대비 near margin은 2.23 오르고 far는 0.63만 올라서, far가 덜 오른 만큼 양수가 나옵니다. near를 빼는 이유는 모델이 전반적으로 약해진 몫을 지우기 위해서입니다. 그래서 저는 항상 near와 far 변화율을 같이 보여 드립니다. 신뢰구간은 견고성 장에서 다시 봅니다.\n\n[참고] 참고: 변화율 = (압축 후 평균 margin − 원본 평균) / 원본 평균. CI는 scenario bootstrap 2,000회, 유형별 층화.");
   text(s, "Method", { x: 0.7, y: 0.18, w: 10, h: 0.5, fontSize: 28, bold: true, color: INK });
   eq(s, "eq_dplace", 0.9, 2.0, "Delta placement = 1/2 [(drop far - drop near) + (drop far+stale - drop near+stale)]");
   const box = (x, w, t, fill, col) => s.addText(t, { shape: pres.shapes.ROUNDED_RECTANGLE, rectRadius: 0.1, x, y: 3.5, w, h: 1.6, fill: { color: fill }, line: { color: fill }, fontFace: FONT, fontSize: 20, bold: true, color: col, align: "center", valign: "middle" });
@@ -241,7 +270,7 @@ sec("Ablation");
   text(s, "Ablation", { x: 0.7, y: 0.18, w: 10, h: 0.5, fontSize: 28, bold: true, color: INK });
   {
     const cell = (t, o = {}) => ({ text: t, options: Object.assign({ border: [{ type: "none" }, { type: "none" }, { pt: 0.5, color: RULE }, { type: "none" }] }, o) });
-    const R = [["압축", "near 변화", "far 변화", "Δplacement [유형 단위 95% CI]"], ["8B BI-1", "−34%", "−66%", "+2.04 [0.87, 3.17]"], ["8B Map-2", "−16%", "−46%", "+3.12 [1.72, 4.66]"], ["8B Wanda 50%", "−20%", "−60%", "+4.22 [2.91, 5.66]"], ["8B AWQ / NF4", "+10% / +10%", "+2% / +16%", "+1.97 (near 상승) / −0.10"], ["14B Map-2", "−10%", "−59%", "+10.14 [6.91, 13.61]"], ["Granite Map-1", "−5%", "−89%", "+2.48 [1.95, 3.02]"]];
+    const R = [["압축", "near margin 변화율", "far margin 변화율", "Δplacement (margin 차) [95% CI]"], ["8B BI-1", "−34%", "−66%", "+2.04 [0.87, 3.17]"], ["8B Map-2", "−16%", "−46%", "+3.12 [1.72, 4.66]"], ["8B Wanda 50%", "−20%", "−60%", "+4.22 [2.91, 5.66]"], ["8B AWQ / NF4", "+10% / +10%", "+2% / +16%", "+1.97 (near 상승) / −0.10"], ["14B Map-2", "−10%", "−59%", "+10.14 [6.91, 13.61]"], ["Granite Map-1", "−5%", "−89%", "+2.48 [1.95, 3.02]"]];
     const hd = R[0].map((t) => cell(t, { bold: true, color: MUTE, border: [{ type: "none" }, { type: "none" }, { pt: 1.5, color: INK }, { type: "none" }] }));
     const bd = R.slice(1).map((r) => r.map((t, j) => cell(t, j === 2 ? { bold: true, color: RED } : j === 0 ? { bold: true } : {})));
     s.addTable([hd, ...bd], { x: 1.2, y: 1.55, w: 10.9, colW: [2.6, 1.9, 1.9, 4.5], fontFace: FONT, fontSize: 18, color: INK, margin: [0, 0.12, 0, 0.12], valign: "middle", rowH: 0.52 });
