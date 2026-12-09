@@ -194,7 +194,7 @@ sec("Method");
     "어떻게 쟀는지 보겠습니다. 막대 하나가 약 4천 토큰짜리 대화 하나입니다. 오른쪽 끝이 도구 호출입니다. 네 줄 모두 대화 길이가 같습니다. 바뀌는 것은 두 가지입니다. 첫째, 파란 valid value가 호출 바로 앞이면 near, 2천 토큰쯤 앞이면 far입니다. 둘째, 빨간 stale value가 있느냐 없느냐입니다. stale value는 항상 대화 첫머리에 고정이고, 움직이는 건 valid value뿐입니다. 이렇게 한 번에 하나씩만 바꾸고 길이를 고정해야, 틀린 이유가 거리 때문인지 가릴 수 있습니다. 시나리오 1,024개마다 이 네 편을 모두 만들어 4,096편이 되고, 원본과 압축 모델이 같은 4,096편을 풀어서 칸별 평균을 비교합니다. 1,024개를 넷으로 나누는 것이 아닙니다.\n\n[참고] 참고: held-out 기준 near는 호출 93–164 토큰 앞, far는 2,013–2,080 토큰 앞. 따옴표 포함 margin 기준 S–V 간격 대조에서 BI-4의 압축×간격 효과 −0.003 [−0.040, +0.036].");
   text(s, "Method", { x: 0.7, y: 0.18, w: 10, h: 0.5, fontSize: 28, bold: true, color: INK });
   fig(s, P("k1_design.png"), "2x2 design: near/far x with/without stale value", { y: 1.4, h: 5.0 });
-  caption(s, "near: V가 호출 약 130 토큰 앞 · far: 약 2,050 토큰 앞. S는 첫 교환에 고정.", 6.5);
+  caption(s, "near: V가 호출 약 130 토큰 앞 · far: 약 2,050 토큰 앞. S는 첫 교환에 고정. 시나리오 1,024개 × 대화 4편 = 4,096편.", 6.5);
 }
 {
   const s = slide("stale 있음과 없음의 차이는 첫 문장의 이름표 하나다", "stale value가 없다는 게 무슨 뜻인지 실제 문장으로 보겠습니다. 왼쪽은 손님이 예약 번호를 말했다가 나중에 정정하는 대화입니다. 첫 번호가 stale value입니다. 오른쪽은 정정이 없는 대화입니다. 같은 숫자가 나오지만 예약 번호가 아니라 바우처 번호라는 이름표로 나옵니다. 그래서 예약 번호는 파란 값 하나뿐입니다. 숫자는 같고 이름표만 다르고, 정답과 대화 길이도 두 쪽이 같습니다. 그래서 두 조건의 차이는 정정이 있느냐 하나뿐입니다. 이상한 값이나 오류를 넣은 것이 아닙니다.");
@@ -204,8 +204,8 @@ sec("Method");
   text(s, "… 잡담 약 2,000 토큰 …", { x: 0.7, y: 3.25, w: 5.8, h: 0.5, fontSize: 18, color: "777777", italic: true });
   text(s, [{ text: "user: Just to be clear, the current booking reference is ", options: { color: "777777" } }, { text: "BK489340", options: { bold: true, color: BLUE } }, { text: ".", options: { color: "777777" } }], { x: 0.7, y: 3.85, w: 5.8, h: 0.9, fontSize: 21 });
   text(s, "user: Please cancel my booking.", { x: 0.7, y: 4.8, w: 5.8, h: 0.5, fontSize: 21, color: "777777" });
-  text(s, "stale 없음: 정정 없음", { x: 6.9, y: 1.55, w: 5.8, h: 0.5, fontSize: 22, bold: true, color: MUTE });
-  text(s, [{ text: "user: Hi! My ", options: { color: "777777" } }, { text: "voucher reference", options: { bold: true, color: MUTE } }, { text: " is ", options: { color: "777777" } }, { text: "BK482771", options: { bold: true, color: MUTE } }, { text: ".", options: { color: "777777" } }], { x: 6.9, y: 2.3, w: 5.8, h: 0.9, fontSize: 21 });
+  text(s, "stale 없음: 정정 없음", { x: 6.9, y: 1.55, w: 5.8, h: 0.5, fontSize: 22, bold: true, color: "7B4FA0" });
+  text(s, [{ text: "user: Hi! My ", options: { color: "777777" } }, { text: "voucher reference", options: { bold: true, color: "7B4FA0" } }, { text: " is ", options: { color: "777777" } }, { text: "BK482771", options: { bold: true, color: "7B4FA0" } }, { text: ".", options: { color: "777777" } }], { x: 6.9, y: 2.3, w: 5.8, h: 0.9, fontSize: 21 });
   text(s, "… 잡담 약 2,000 토큰 …", { x: 6.9, y: 3.25, w: 5.8, h: 0.5, fontSize: 18, color: "777777", italic: true });
   text(s, [{ text: "user: Just to be clear, the current booking reference is ", options: { color: "777777" } }, { text: "BK489340", options: { bold: true, color: BLUE } }, { text: ".", options: { color: "777777" } }], { x: 6.9, y: 3.85, w: 5.8, h: 0.9, fontSize: 21 });
   text(s, "user: Please cancel my booking.", { x: 6.9, y: 4.8, w: 5.8, h: 0.5, fontSize: 21, color: "777777" });
@@ -237,7 +237,7 @@ sec("Method");
 sec("Experiments");
 {
   const s = slide("비교한 압축: 블록을 빼거나, 가중치를 0으로 만들거나, 정밀도를 낮춘다",
-    "비교한 압축은 세 종류입니다. 왼쪽부터, transformer 블록을 통째로 빼는 layer pruning입니다. 가운데는 가중치 절반을 0으로 만드는 Wanda입니다. 오른쪽은 정밀도만 낮추는 4-bit 양자화입니다. 뺄 블록은 두 방식으로 골랐습니다. BI, 즉 Block Influence는 기존 방법으로, 입력과 출력이 비슷한 블록을 고릅니다. Map은 이 연구에서 만든 것입니다. 따로 떼어 둔 pilot 대화에서 블록을 하나씩 빼 보고, Δplacement가 큰 블록을 고릅니다. 평가는 pilot과 겹치지 않는 16개 대화 유형에서 했습니다.");
+    "비교한 압축은 세 종류입니다. 왼쪽부터, transformer 블록을 통째로 빼는 layer pruning입니다. 가운데는 Wanda입니다. 각 행에서 가중치 크기 곱하기 입력 크기로 점수를 매기고, 점수 하위 일정 비율을 0으로 만듭니다. 50%면 절반, 30%면 30%입니다. 고정된 문턱값이 아니라 비율입니다. 오른쪽은 4-bit 양자화로, 가중치를 16단계로 반올림해 정밀도만 낮춥니다. 뺄 블록은 두 방식으로 골랐습니다. BI, 즉 Block Influence는 기존 방법으로, 입력을 거의 바꾸지 않는 블록부터 뺍니다. Map은 이 연구에서 만든 것입니다. 따로 떼어 둔 pilot 대화에서 블록을 하나씩 빼 보고, Δplacement가 큰 블록을 고릅니다. 하나씩만 빼 보므로 여러 블록을 함께 뺄 때의 효과는 못 봅니다. 그래서 지도는 진단 도구입니다. 평가는 pilot과 겹치지 않는 16개 대화 유형에서 했습니다.");
   text(s, "Experiments", { x: 0.7, y: 0.18, w: 10, h: 0.5, fontSize: 28, bold: true, color: INK });
   fig(s, P("k3_methods.png"), "three compression families", { y: 1.4, h: 4.3 });
   text(s, [{ text: "BI-k", options: { bold: true } }, { text: ": 입력·출력이 가장 비슷한 블록 k개 (기존)      ", options: {} }, { text: "Map-k", options: { bold: true, color: "7B3FA0" } }, { text: ": pilot에서 Δplacement가 큰 블록 k개 (이 연구)", options: {} }], { x: 0.6, y: 5.95, w: 12.1, h: 0.5, fontSize: 18, align: "center" });
@@ -251,7 +251,7 @@ sec("Experiments");
 }
 {
   const s = slide("같은 NLL 손실에서도 far 손실은 열 배 넘게 다르다",
-    "그럼 모델이 전반적으로 나빠진 것뿐이냐는 질문이 나옵니다. 가로축은 일반 언어 손실인 WikiText NLL의 증가입니다. 세로축은 margin 변화입니다. 색이 있는 두 개만 보시면 됩니다. 파란 BI-1과 빨간 Wanda 30%는 NLL 증가가 둘 다 0.02입니다. 그런데 far margin은 60% 대 5%로 열 배 넘게 다릅니다. 같은 perplexity 손실 안에서 이 손상은 따로 움직입니다. 그래서 perplexity만 보고 압축 모델을 고르면 놓칩니다.");
+    "그럼 모델이 전반적으로 나빠진 것뿐이냐는 질문이 나옵니다. 가로축은 WikiText NLL의 증가입니다. NLL은 일반 글에서 다음 단어를 얼마나 못 맞히는지이고, 낮을수록 좋습니다. 세로축은 margin 변화입니다. 색이 있는 두 개만 보시면 됩니다. 파란 BI-1과 빨간 Wanda 30%는 NLL 증가가 둘 다 0.02입니다. 그런데 far margin은 60% 대 5%로 열 배 넘게 다릅니다. 같은 perplexity 손실 안에서 이 손상은 따로 움직입니다. 반대 방향도 있습니다. Wanda 50%는 NLL이 0.22 올라 BI-1의 약 10배인데, far 변화는 59% 대 60%로 거의 같습니다. 그래서 perplexity만 보고 압축 모델을 고르면 놓칩니다.");
   text(s, "Experiments", { x: 0.7, y: 0.18, w: 10, h: 0.5, fontSize: 28, bold: true, color: INK });
   fig(s, P("p03w_nll.png"), "NLL increase vs margin change", { y: 1.4, h: 5.0 });
   caption(s, "Qwen3-8B, held-out 1,024 scenarios. 회색: 나머지 압축 (BI-2–4, Map, Wanda 50·60%, AWQ, NF4).", 6.5);
@@ -309,7 +309,7 @@ sec("Conclusion");
   const s = pres.addSlide({ masterName: "TITLE", sectionTitle: section });
   s.addText("압축 모델은 perplexity로 안 보이게, 대화 앞쪽 값부터 잊는다", { placeholder: "title" });
   s.addText("Qwen3-8B: BI-1 far −60% vs near −30%, ΔNLL +0.02 · 다른 모델: 민감한 블록 제거 시 · 4-bit quantization: 없음\n질문 받겠습니다 · docs/LOG.md, docs/PAPER_DRAFT.md", { placeholder: "body" });
-  s.addNotes("한 문장으로 다시 말하면, 압축된 모델은 perplexity로는 안 보이게 대화 앞쪽의 값을 잘 못 쓰게 됩니다. 이 장을 띄워 둔 채로 질문 받겠습니다.\n\n[예상 질문]\nQ. BI-1은 위치가 아니라 S와 V 사이 간격 때문 아닌가?\nA. 부분적으로 맞습니다. S–V 간격만 바꾼 대조(gap96)에서 BI-1은 간격 효과가 +2.03 [1.68, 2.40]으로 0이 아니었고, 간격 효과가 없을 거라는 제 사전 예측은 틀렸습니다. 다만 같은 데이터에서 위치 효과는 +4.59로 그 두 배이고, Map-2(간격 −0.26)와 Wanda 50%(+0.12)는 간격 효과가 0 근처입니다.\nQ. 결국 Qwen3-8B 하나의 이야기 아닌가?\nA. Wanda가 강한 것은 8B뿐입니다(값 토큰 기준 14B +2.32, Qwen2.5 +0.59). 하지만 layer pruning은 Map으로 고른 블록을 빼면 Qwen3-14B(+10.14), Qwen2.5-7B, 다른 계열 Granite(far −89%)에서도 나타납니다. 그래서 주장 범위를 '8B, 그리고 다른 모델에서는 민감한 블록 제거'로 좁혀 말했습니다.\nQ. margin에 닫는 따옴표 토큰이 섞여 있지 않나?\nA. 맞는 지적이라 값 토큰만으로 다시 쟀습니다. 견고성 장의 표가 그 결과이고, 대화 유형 단위 cluster CI로도 사전 등록 예측이 모두 유지됐습니다. NF4는 0 근처, AWQ의 양수는 near 상승 탓입니다.\nQ. 먼 값을 잊는 것인가, 최근 창 밖 두 값의 순서를 못 가리고 첫 언급으로 기우는 것인가?\nA. 좋은 지적입니다. S는 항상 첫 교환에 있어 V보다 더 멀고, far + stale 오류에서 가장 흔한 것은 S를 고른 경우입니다. 지금 설계로는 '먼 값을 잊음'과 '첫 언급으로 기욺'을 가르지 못합니다. V를 far에 고정하고 S 위치만 옮기는 후속 실험이 필요합니다.\nQ. 데이터가 얼마나 다양한가?\nA. 대화 유형은 24개입니다. 다만 모든 대화가 같은 잡담 문장 72개 가운데 60여 개를 순서만 바꿔 쓰는 합성 템플릿입니다. 이것은 한계로 인정하고, 자연 대화로의 확장이 후속 과제입니다.\nQ. 왜 이런 손상이 생기나?\nA. 모릅니다. 관찰된 것은 8B에서 Wanda를 attention에만 걸어도 far가 55% 줄고 MLP만으로는 그렇지 않다는 것까지이고, 이것도 사후 분석입니다. 어떤 head가 관련되는지는 다음 실험으로 남겨 두었습니다.");
+  s.addNotes("한 문장으로 다시 말하면, 압축된 모델은 perplexity로는 안 보이게 대화 앞쪽의 값을 잘 못 쓰게 됩니다. 이 장을 띄워 둔 채로 질문 받겠습니다.\n\n[예상 질문]\nQ. BI-1은 위치가 아니라 S와 V 사이 간격 때문 아닌가?\nA. 부분적으로 맞습니다. S–V 간격만 바꾼 대조(gap96)에서 BI-1은 간격 효과가 +2.03 [1.68, 2.40]으로 0이 아니었고, 간격 효과가 없을 거라는 제 사전 예측은 틀렸습니다. 다만 같은 데이터에서 위치 효과는 +4.59로 그 두 배이고, Map-2(간격 −0.26)와 Wanda 50%(+0.12)는 간격 효과가 0 근처입니다.\nQ. 결국 Qwen3-8B 하나의 이야기 아닌가?\nA. Wanda가 강한 것은 8B뿐입니다(값 토큰 기준 14B +2.32, Qwen2.5 +0.59). 하지만 layer pruning은 Map으로 고른 블록을 빼면 Qwen3-14B(+10.14), Qwen2.5-7B, 다른 계열 Granite(far −89%)에서도 나타납니다. 그래서 주장 범위를 '8B, 그리고 다른 모델에서는 민감한 블록 제거'로 좁혀 말했습니다.\nQ. margin에 닫는 따옴표 토큰이 섞여 있지 않나?\nA. 맞는 지적이라 값 토큰만으로 다시 쟀습니다. 견고성 장의 표가 그 결과이고, 대화 유형 단위 cluster CI로도 사전 등록 예측이 모두 유지됐습니다. NF4는 0 근처, AWQ의 양수는 near 상승 탓입니다.\nQ. 먼 값을 잊는 것인가, 최근 창 밖 두 값의 순서를 못 가리고 첫 언급으로 기우는 것인가?\nA. 좋은 지적입니다. S는 항상 첫 교환에 있어 V보다 더 멀고, far + stale 오류에서 가장 흔한 것은 S를 고른 경우입니다. 지금 설계로는 '먼 값을 잊음'과 '첫 언급으로 기욺'을 가르지 못합니다. V를 far에 고정하고 S 위치만 옮기는 후속 실험이 필요합니다.\nQ. 데이터가 얼마나 다양한가?\nA. 대화 유형은 24개입니다. 다만 모든 대화가 같은 잡담 문장 72개 가운데 60여 개를 순서만 바꿔 쓰는 합성 템플릿입니다. 이것은 한계로 인정하고, 자연 대화로의 확장이 후속 과제입니다.\nQ. 압축 모델이 그냥 가장 최근 숫자를 베끼는 것 아닌가?\nA. 그래서 따로 시험을 만들었습니다. 요청 직전에 다른 이름표의 숫자를 하나 더 넣어서, 가장 최근 숫자를 베끼면 틀리게 했습니다. 원본도 near는 91% 맞히지만 far는 37%만 맞힙니다. 원본부터 최근 숫자에 끌린다는 뜻입니다. 압축 모델은 더 낮아서, Wanda 50%는 far 11%입니다. 백업 장에 있습니다.\nQ. 왜 이런 손상이 생기나?\nA. 모릅니다. 관찰된 것은 8B에서 Wanda를 attention에만 걸어도 far가 55% 줄고 MLP만으로는 그렇지 않다는 것까지이고, 이것도 사후 분석입니다. 어떤 head가 관련되는지는 다음 실험으로 남겨 두었습니다.");
 }
 sec("Backup");
 {
