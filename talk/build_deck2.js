@@ -85,16 +85,41 @@ function table(s, rows, o) {
 }
 
 // =====================================================================
-sec("Introduction");
+sec("Title");
 {
   const s = pres.addSlide({ masterName: "TITLE", sectionTitle: section });
   s.addText("압축된 모델은 대화 앞쪽에서 들은 값부터 잊는다", { placeholder: "title" });
   s.addText("Perplexity로는 보이지 않는 위치 손상: layer pruning과 Wanda, Qwen3-8B 중심\n여주경 · ECE714 차세대컴퓨팅특론 기말 발표 · 2026-12-09", { placeholder: "body" });
   s.addNotes("안녕하세요, 여주경입니다. 오늘 할 이야기는 한 문장입니다. 모델을 압축하면 perplexity로는 거의 티가 안 나는데, 대화 앞쪽에서 들은 값을 다시 써야 할 때만 골라서 틀리는 손상이 생깁니다. 이 손상이 무엇이고, 어떤 압축에서 생기고, 어디까지 알았는지를 보여 드리겠습니다.");
 }
+sec("Outline");
+{
+  const s = slide("오늘의 순서", "순서는 이렇습니다. 왜 이 질문을 하게 됐는지 말씀드리고, 결과를 한 장으로 먼저 보여 드린 뒤, 방법과 실험, 견고성 확인, 결론 순으로 가겠습니다.");
+  text(s, "Outline", { x: 0.6, y: 0.06, w: 8, h: 0.36, fontSize: 18, bold: true, color: BLUE });
+  ["Motivation", "Results (one-slide summary)", "Method", "Experiments", "Ablation", "Conclusion"].forEach((t, i) => {
+    text(s, [{ text: String(i + 1) + "   ", options: { bold: true, color: BLUE } }, { text: t, options: { bold: i === 1 } }], { x: 1.2, y: 1.7 + i * 0.75, w: 10.5, h: 0.6, fontSize: 26 });
+  });
+}
+sec("Motivation");
+{
+  const s = slide("수업은 압축 뒤 quality를 공정하게 재라고 했다. agent에서 quality란 무엇인가?", "이 질문은 수업에서 출발했습니다. 오리엔테이션에서 수업의 질문은 자원 제약 아래에서 쓸 만한 AI를 어떻게 만드느냐였습니다. 그리고 압축한 뒤에는 quality를 공정한 조건에서 재라고 했습니다. 3주부터 7주까지 pruning과 quantization, LLM 효율을 배우고, 12주에 agentic AI를 배우면서 궁금해졌습니다. agent에게 quality란 무엇일까요. 앞에서 들은 값을 나중에 정확히 다시 쓰는 능력이 핵심입니다. 그렇다면 perplexity가 같으면 이 능력도 같을까요. 이 질문이 오늘 발표의 출발점입니다.");
+  text(s, "Motivation", { x: 0.6, y: 0.06, w: 8, h: 0.36, fontSize: 18, bold: true, color: BLUE });
+  text(s, [{ text: "“How do we build capable AI under resource constraints?”", options: { italic: true, breakLine: true } },
+           { text: "“… measure quality, latency, throughput, memory, energy, and cost under fair conditions.”", options: { italic: true, color: MUTE } }],
+       { x: 0.6, y: 1.55, w: 12.1, h: 1.1, fontSize: 18 });
+  const box = (x, w, t, fill, col) => s.addText(t, { shape: pres.shapes.ROUNDED_RECTANGLE, rectRadius: 0.1, x, y: 3.0, w, h: 1.3, fill: { color: fill }, line: { color: fill }, fontFace: FONT, fontSize: 18, bold: true, color: col, align: "center", valign: "middle" });
+  box(0.6, 3.6, "Weeks 3–7\npruning, quantization,\nLLM efficiency", "EEEEEE", INK);
+  text(s, "+", { x: 4.3, y: 3.3, w: 0.6, h: 0.7, fontSize: 32, align: "center" });
+  box(4.9, 3.0, "Week 12\nAgentic AI", "EEEEEE", INK);
+  text(s, "→", { x: 8.0, y: 3.3, w: 0.7, h: 0.7, fontSize: 32, align: "center" });
+  box(8.8, 3.9, "압축된 agent의 quality는\n무엇으로 재야 하나?", "EEF4FA", BLUE);
+  text(s, "perplexity가 같으면, 앞에서 들은 값을 나중에 다시 쓰는 능력도 같은가?", { x: 0.6, y: 5.0, w: 12.1, h: 0.6, fontSize: 22, bold: true });
+  caption(s, "인용: ECE714 Lecture 1 Orientation (course overview).", 6.5);
+}
 {
   const s = slide("에이전트는 대화 앞쪽에서 들은 값을 나중에 그대로 다시 써야 한다",
     "먼저 상황 하나를 보겠습니다. 고객지원 에이전트입니다. 손님이 주문 번호를 말하고, 곧바로 정정합니다. 그 뒤로 2천 토큰쯤 다른 이야기가 오갑니다. 마지막에 손님이 그 주문을 취소해 달라고 합니다. 모델은 도구 호출에 정정된 번호, 파란색 489340을 넣어야 합니다. 지금 써야 하는 이 값을 valid value라고 부르겠습니다. 빨간색 예전 값은 stale value입니다. 질문은 간단합니다. 압축한 모델은 valid value가 멀리 있을 때 더 많이 틀리는가.");
+  text(s, "Motivation", { x: 0.6, y: 0.06, w: 8, h: 0.36, fontSize: 18, bold: true, color: BLUE });
   const L = (t, o = {}) => ({ text: t, options: Object.assign({}, o) });
   const BR = { breakLine: true };
   text(s, [
@@ -114,6 +139,7 @@ sec("Introduction");
 {
   const s = slide("Perplexity와 기존 벤치마크로는 '멀어서 틀렸다'를 떼어 낼 수 없다",
     "그런데 이걸 기존 평가로는 못 봅니다. 기존 평가에서는 값의 위치와 충돌과 길이가 한꺼번에 바뀝니다. 그래서 '멀어서 틀렸다'만 떼어 낼 수 없습니다. 그래서 아래 세 가지를 묻습니다.");
+  text(s, "Motivation", { x: 0.6, y: 0.06, w: 8, h: 0.36, fontSize: 18, bold: true, color: BLUE });
   const cell = (t, o = {}) => ({ text: t, options: Object.assign({ border: [{ type: "none" }, { type: "none" }, { pt: 0.5, color: RULE }, { type: "none" }] }, o) });
   const thick = [{ type: "none" }, { type: "none" }, { pt: 1.5, color: INK }, { type: "none" }];
   const head = ["", "무엇을 재나", "valid value의 위치"].map((t) => cell(t, { bold: true, color: MUTE, fontSize: 16, border: thick }));
@@ -127,6 +153,7 @@ sec("Introduction");
 {
   const s = slide("가까운 선행 연구도 길이를 고정한 채 위치·충돌만 바꿔 재지는 않았다",
     "가장 가까운 선행 연구를 보겠습니다. LLM-KICK은 perplexity가 pruning 손상을 놓친다고 보고했습니다. ACBench는 압축 모델의 에이전트 능력을 쟀습니다. Compress and Forget은 4-bit 양자화가 덮어쓴 값의 간섭을 키운다고 했습니다. Wu et al.은 양자화가 뒤집는 결정을 margin으로 예측했습니다. 오늘 아침 기준 공개 자료에서, 길이를 고정한 채 위치와 충돌만 바꿔 pruning과 양자화를 비교한 연구는 찾지 못했습니다. 그래서 기여는 아래 세 줄입니다.");
+  text(s, "Motivation", { x: 0.6, y: 0.06, w: 8, h: 0.36, fontSize: 18, bold: true, color: BLUE });
   const cell = (t, o = {}) => ({ text: t, options: Object.assign({ border: [{ type: "none" }, { type: "none" }, { pt: 0.5, color: RULE }, { type: "none" }] }, o) });
   const thick = [{ type: "none" }, { type: "none" }, { pt: 1.5, color: INK }, { type: "none" }];
   const head = ["연구", "무엇을 봤나", "다루지 않은 것"].map((t) => cell(t, { bold: true, color: MUTE, fontSize: 16, border: thick }));
@@ -144,9 +171,11 @@ sec("Introduction");
   });
   caption(s, "'다루지 않은 것'은 2026-12-09 기준 공개 자료(초록)에서 찾지 못했다는 뜻이다.", 6.4);
 }
+sec("Results");
 {
   const s = slide("핵심 결과: pruning은 far margin을 near의 두 배 넘게 깎는다",
     "결과부터 보여 드리겠습니다. 가로축은 압축 방법입니다. 세로축은 원본 대비 모델 확신, margin의 변화율입니다. 빈 원은 valid value가 가까울 때, 채운 원은 멀 때입니다. 붉은 영역, 아래로 갈수록 나쁩니다. 블록 하나를 빼면 near는 30% 줄고 far는 60% 줄어듭니다. Wanda 50%는 16% 대 59%입니다. 반면 4-bit 양자화인 AWQ와 NF4는 오히려 조금 오릅니다. 이름 아래 숫자는 일반 언어 손실, NLL의 증가입니다. 블록 하나 제거는 0.02밖에 안 늘어납니다. 이 그림이 핵심이고, 나머지는 이 그림을 믿어도 되는지 확인하는 과정입니다.");
+  text(s, "Results", { x: 0.6, y: 0.06, w: 8, h: 0.36, fontSize: 18, bold: true, color: BLUE });
   fig(s, P("p01w_teaser.png"), "Qwen3-8B near/far margin change by compression method", { y: 1.4, h: 5.0 });
   caption(s, "Qwen3-8B, held-out 1,024 scenarios. 처음 잰 margin(닫는 따옴표 포함) 기준, 값 토큰만 다시 잰 결과는 13장.", 6.5);
 }
@@ -154,12 +183,14 @@ sec("Method");
 {
   const s = slide("설계: 길이는 고정하고 valid value의 위치와 stale value의 유무만 바꾼다",
     "어떻게 쟀는지 보겠습니다. 막대 하나가 약 4천 토큰짜리 대화 하나입니다. 오른쪽 끝이 도구 호출입니다. 네 줄 모두 대화 길이가 같습니다. 바뀌는 것은 두 가지입니다. 첫째, 파란 valid value가 호출 바로 앞이면 near, 2천 토큰쯤 앞이면 far입니다. 둘째, 빨간 stale value가 있느냐 없느냐입니다. stale value는 항상 대화 첫머리에 고정이고, 움직이는 건 valid value뿐입니다.\n\n[참고] 참고: held-out 기준 near는 호출 93–164 토큰 앞, far는 2,013–2,080 토큰 앞. 따옴표 포함 margin 기준 S–V 간격 대조에서 BI-4의 압축×간격 효과 −0.003 [−0.040, +0.036].");
+  text(s, "Method", { x: 0.6, y: 0.06, w: 8, h: 0.36, fontSize: 18, bold: true, color: BLUE });
   fig(s, P("k1_design.png"), "2x2 design: near/far x with/without stale value", { y: 1.4, h: 5.0 });
   caption(s, "near: V가 호출 약 130 토큰 앞 · far: 약 2,050 토큰 앞. S는 첫 교환에 고정.", 6.5);
 }
 {
   const s = slide("지표: margin은 맞고 틀림 아래의 확신까지 잰다",
     "무엇을 재는지입니다. 하나는 실제로 생성한 호출의 인자가 틀린 비율, error rate입니다. 더 민감한 지표가 margin입니다. 호출 앞부분까지 넣어 두고, 그 자리에 valid value가 올 로그 확률에서 stale value가 올 로그 확률을 뺍니다. stale value가 없는 조건에서는 같은 숫자가 다른 항목 이름으로 나온 문장을 비교 대상으로 씁니다. 원본은 차이가 크고, 압축 모델은 차이가 줄어듭니다. 아직 맞히고 있어도 확신이 줄어든 것까지 보입니다. 그림의 숫자는 예시입니다.");
+  text(s, "Method", { x: 0.6, y: 0.06, w: 8, h: 0.36, fontSize: 18, bold: true, color: BLUE });
   fig(s, P("k2_margin.png"), "illustration of the margin", { x: 0.4, y: 1.6, w: 7.2, h: 5.0 });
   eq(s, "eq_margin", 7.8, 2.9, "m = log P(V | prefix) - log P(S | prefix)", 0.95);
   text(s, "m > 0이면 valid value 쪽으로 기운다", { x: 7.8, y: 4.0, w: 4.5, h: 1.0, fontSize: 21, bold: true });
@@ -168,6 +199,7 @@ sec("Method");
 {
   const s = slide("Δplacement > 0이면 먼 값을 더 많이 잊은 것이다",
     "이제 기호를 하나 도입합니다. 압축 전후로 margin이 줄어든 양을 drop이라고 합니다. far에서 줄어든 양에서 near에서 줄어든 양을 뺀 것이 Δplacement입니다. 양수면 먼 값을 더 많이 잊은 것입니다. 함정이 하나 있습니다. near가 오르기만 해도 양수가 됩니다. AWQ가 그랬습니다. 그래서 저는 항상 near와 far 변화율을 같이 보여 드립니다. 신뢰구간은 견고성 장에서 다시 봅니다.\n\n[참고] 참고: 변화율 = (압축 후 평균 margin − 원본 평균) / 원본 평균. CI는 scenario bootstrap 2,000회, 유형별 층화.");
+  text(s, "Method", { x: 0.6, y: 0.06, w: 8, h: 0.36, fontSize: 18, bold: true, color: BLUE });
   eq(s, "eq_dplace", 0.9, 2.0, "Delta placement = 1/2 [(drop far - drop near) + (drop far+stale - drop near+stale)]");
   const box = (x, w, t, fill, col) => s.addText(t, { shape: pres.shapes.ROUNDED_RECTANGLE, rectRadius: 0.1, x, y: 3.5, w, h: 1.6, fill: { color: fill }, line: { color: fill }, fontFace: FONT, fontSize: 20, bold: true, color: col, align: "center", valign: "middle" });
   box(0.9, 3.4, "far에서 잃은 margin", "FBE9E9", "A02020");
@@ -177,34 +209,40 @@ sec("Method");
   box(9.1, 3.5, "Δplacement\n> 0: 먼 값을 더 잊음", "EEF4FA", BLUE);
   text(s, "주의: near가 오르기만 해도 양수가 된다. 그래서 near·far 변화율을 항상 같이 보여 준다.", { x: 0.9, y: 5.75, w: 11.7, h: 0.5, fontSize: 19, color: MUTE });
 }
+sec("Experiments");
 {
   const s = slide("비교한 압축: 블록을 빼거나, 가중치를 0으로 만들거나, 정밀도를 낮춘다",
     "비교한 압축은 세 종류입니다. 왼쪽부터, transformer 블록을 통째로 빼는 layer pruning입니다. 가운데는 가중치 절반을 0으로 만드는 Wanda입니다. 오른쪽은 정밀도만 낮추는 4-bit 양자화입니다. 뺄 블록은 두 방식으로 골랐습니다. BI는 기존 방법으로, 입력과 출력이 비슷한 블록을 고릅니다. Map은 이 연구에서 만든 것입니다. 따로 떼어 둔 pilot 대화에서 블록을 하나씩 빼 보고, Δplacement가 큰 블록을 고릅니다. 평가는 pilot과 겹치지 않는 16개 대화 유형에서 했습니다.");
+  text(s, "Experiments", { x: 0.6, y: 0.06, w: 8, h: 0.36, fontSize: 18, bold: true, color: BLUE });
   fig(s, P("k3_methods.png"), "three compression families", { y: 1.4, h: 4.3 });
   text(s, [{ text: "BI-k", options: { bold: true } }, { text: ": 입력·출력이 가장 비슷한 블록 k개 (기존)      ", options: {} }, { text: "Map-k", options: { bold: true, color: "7B3FA0" } }, { text: ": pilot에서 Δplacement가 큰 블록 k개 (이 연구)", options: {} }], { x: 0.6, y: 5.95, w: 12.1, h: 0.5, fontSize: 18, align: "center" });
 }
-sec("Evidence");
 {
   const s = slide("실제 오답도 far에 몰린다: 블록 하나 제거로 far + stale 오답률 9.7% → 39%",
     "이제 증거입니다. 먼저 실제 생성 결과입니다. 가로축은 네 가지 조건, 세로축은 틀린 비율입니다. 검정 원본도 far에서는 10% 정도 틀립니다. 파란 블록 하나 제거는 far와 stale이 함께 있는 칸에서 9.7%에서 39%로 뜁니다. 반면 near 두 칸은 모든 모델이 5% 안팎으로 낮습니다. 회색 선 중 맨 아래가 AWQ이고, 원본과 비슷합니다. 손상이 먼 값에 몰린다는 것이 확신만이 아니라 실제 오답으로도 보입니다.");
+  text(s, "Experiments", { x: 0.6, y: 0.06, w: 8, h: 0.36, fontSize: 18, bold: true, color: BLUE });
   fig(s, P("p02w_error_cells.png"), "error rate per cell", { y: 1.4, h: 5.0 });
   caption(s, "Qwen3-8B, held-out 1,024 scenarios, scenario bootstrap 95% CI.", 6.5);
 }
 {
   const s = slide("같은 NLL 손실에서도 far 손실은 열 배 넘게 다르다",
     "그럼 모델이 전반적으로 나빠진 것뿐이냐는 질문이 나옵니다. 가로축은 일반 언어 손실인 WikiText NLL의 증가입니다. 세로축은 margin 변화입니다. 색이 있는 두 개만 보시면 됩니다. 파란 BI-1과 빨간 Wanda 30%는 NLL 증가가 둘 다 0.02입니다. 그런데 far margin은 60% 대 5%로 열 배 넘게 다릅니다. 같은 perplexity 손실 안에서 이 손상은 따로 움직입니다. 그래서 perplexity만 보고 압축 모델을 고르면 놓칩니다.");
+  text(s, "Experiments", { x: 0.6, y: 0.06, w: 8, h: 0.36, fontSize: 18, bold: true, color: BLUE });
   fig(s, P("p03w_nll.png"), "NLL increase vs margin change", { y: 1.4, h: 5.0 });
   caption(s, "Qwen3-8B, held-out 1,024 scenarios. 회색: 나머지 압축 (BI-2–4, Map, Wanda 50·60%, AWQ, NF4).", 6.5);
 }
 {
   const s = slide("다른 모델에서는 민감한 블록(Map)을 뺄 때만 far 손실이 나타난다",
     "이게 Qwen3-8B만의 이야기인지 봤습니다. 가로축은 모델과 뺀 블록 수입니다. 회색이 기존 BI로 고른 블록, 보라색이 Map으로 고른 블록입니다. Qwen3-14B와 Qwen2.5에서는 BI 블록을 빼도 거의 안 깨집니다. Map 블록을 빼면 far만 크게 떨어집니다. 14B는 58%입니다. 그림에는 없지만, 다른 계열인 Granite에서도 Map 블록 하나로 far가 89% 줄었습니다. 그래서 정확한 주장은 '압축하면 항상'이 아니라 '민감한 블록을 건드리면'입니다. 8B에서는 BI가 마침 그 민감한 블록을 골랐습니다.\n\n[참고] 참고(질문용): 8B Map-1은 near가 8% 올라 위치 대비가 커 보인다. 그래서 near를 바꾸지 않는 블록 13 제거를 따로 사전 등록했고 far −60%.");
+  text(s, "Experiments", { x: 0.6, y: 0.06, w: 8, h: 0.36, fontSize: 18, bold: true, color: BLUE });
   fig(s, P("p09w_map.png"), "BI vs Map in Qwen3-14B and Qwen2.5-7B", { y: 1.4, h: 5.0 });
   caption(s, "다른 계열 Granite에서도 Map 블록 하나로 far −89% (백업). 8B는 BI가 민감한 블록을 골라 둘 다 깨진다.", 6.5);
 }
+sec("Ablation");
 {
   const s = slide("값 토큰만 재고 유형 단위 CI를 써도 far 손실은 남는다",
     "이 결과가 측정 방식 탓은 아닌지 다시 확인했습니다. 원래 margin에는 값 뒤 닫는 따옴표 토큰이 들어가 있었습니다. 이걸 빼고 값 토큰만으로 다시 쟀습니다. 그리고 신뢰구간을 대화 유형 단위로 다시 뽑았습니다. 앞 그림은 처음 잰 값이고 이 표는 다시 잰 값이라, 숫자가 조금 다르지만 방향은 같습니다. 빨간 far 열을 보시면, 손상 모델은 모두 far가 near보다 크게 줄었습니다. 실행 전에 적은 예측대로입니다. AWQ의 양수는 near가 오른 탓이고, NF4는 0 근처입니다.");
+  text(s, "Ablation", { x: 0.6, y: 0.06, w: 8, h: 0.36, fontSize: 18, bold: true, color: BLUE });
   {
     const cell = (t, o = {}) => ({ text: t, options: Object.assign({ border: [{ type: "none" }, { type: "none" }, { pt: 0.5, color: RULE }, { type: "none" }] }, o) });
     const R = [["압축", "near 변화", "far 변화", "Δplacement [유형 단위 95% CI]"], ["8B BI-1", "−34%", "−66%", "+2.04 [0.87, 3.17]"], ["8B Map-2", "−16%", "−46%", "+3.12 [1.72, 4.66]"], ["8B Wanda 50%", "−20%", "−60%", "+4.22 [2.91, 5.66]"], ["8B AWQ / NF4", "+10% / +10%", "+2% / +16%", "+1.97 (near 상승) / −0.10"], ["14B Map-2", "−10%", "−59%", "+10.14 [6.91, 13.61]"], ["Granite Map-1", "−5%", "−89%", "+2.48 [1.95, 3.02]"]];
@@ -214,10 +252,10 @@ sec("Evidence");
   }
   caption(s, "값 토큰만 잰 margin (닫는 따옴표 제외), held-out (8B 1,024, 14B·Granite 256 scenarios). 빨간 열이 far. 전체 표는 백업. 무작위 4블록은 재측정 중.", 5.75);
 }
-sec("Why");
 {
   const s = slide("관찰: 8B의 차이는 attention에서 난다. 왜 그런지는 아직 모른다",
     "그럼 왜 그런가. 여기까지가 관찰이고, 그 뒤는 모른다는 것을 분명히 하겠습니다. Wanda를 attention에만, 또는 MLP에만 걸어 봤습니다. 패널마다 왼쪽부터 전체, attention만, MLP만입니다. 빨간 한 쌍만 보시면 됩니다. 8B는 attention만 깎아도 far가 55% 줄어듭니다. 그때 NLL은 0.01밖에 안 오릅니다. 14B와 Qwen2.5는 그렇지 않습니다. 왜 8B의 attention만 이런지는 아직 모릅니다. 그리고 이 분석은 결과를 본 뒤에 한 사후 분석입니다.");
+  text(s, "Ablation", { x: 0.6, y: 0.06, w: 8, h: 0.36, fontSize: 18, bold: true, color: BLUE });
   fig(s, P("p11w_wanda.png"), "Wanda all / attention-only / MLP-only", { y: 1.4, h: 5.0 });
   caption(s, "사후 분석, 한 가지 설정. 8B attention only: ΔNLL +0.01, far −55%.", 6.5);
 }
@@ -225,6 +263,7 @@ sec("Conclusion");
 {
   const s = slide("결론: perplexity와 별도로 먼 값을 다시 쓰는 평가가 필요하다",
     "정리하겠습니다. 첫째, Qwen3-8B에서 pruning은 먼 값을 먼저 잊게 합니다. 다른 모델에서는 민감한 블록을 뺄 때 나타납니다. 둘째, 이 손상은 NLL로 예측되지 않습니다. 셋째, 4-bit 양자화에는 없고, 관련 블록은 pilot에서 만든 지도로 예측할 수 있습니다. 실무적으로는, 에이전트에 쓸 압축 모델은 perplexity와 따로 먼 위치의 값을 다시 쓰는 평가를 해야 합니다.");
+  text(s, "Conclusion", { x: 0.6, y: 0.06, w: 8, h: 0.36, fontSize: 18, bold: true, color: BLUE });
   [["RQ1", "Qwen3-8B에서 pruning은 먼 값을 먼저 잊는다. 다른 모델은 민감한 블록 제거 시"], ["RQ2", "이 손상은 WikiText NLL로 예측되지 않는다"], ["RQ3", "4-bit quantization에는 없고, 관련 블록은 pilot 지도로 예측된다"]].forEach((r, i) => {
     const y = 1.75 + i * 1.4;
     text(s, r[0], { x: 0.7, y, w: 0.9, h: 0.5, fontSize: 21, bold: true, color: BLUE });
@@ -235,6 +274,7 @@ sec("Conclusion");
 {
   const s = slide("한계: 판정은 Qwen 계열 중심, 기제는 sublayer 수준까지",
     "한계는 세 가지입니다. 생성 오답률로 판정한 것은 Qwen 계열뿐입니다. Granite의 민감한 블록은 Qwen보다 훨씬 앞쪽이라 같은 기제인지 모릅니다. 과제는 합성 대화, 숫자 slot 한 형식입니다. 다음 실험은 두 가지만 말씀드리면, stale value 위치만 옮기는 대조와 자연 대화·문자열 slot으로의 확장입니다.\n\n[참고] 참고: 다른 다음 실험은 Granite 호출 형식을 맞춘 생성 평가, 8B attention head 직접 비교, Map 블록을 피하는 pruning 검증.");
+  text(s, "Conclusion", { x: 0.6, y: 0.06, w: 8, h: 0.36, fontSize: 18, bold: true, color: BLUE });
   ["생성 오답률로 판정한 것은 Qwen 계열뿐, 다른 계열은 margin만", "Granite의 민감한 블록(1–4)은 Qwen(5–20)보다 훨씬 앞: 같은 기제인지 모른다", "과제는 합성 고객지원 대화, 숫자 slot 한 형식"].forEach((t, i) => {
     text(s, String(i + 1), { x: 0.8, y: 1.9 + i * 1.3, w: 0.6, h: 0.8, fontSize: 30, bold: true, color: BLUE });
     text(s, t, { x: 1.5, y: 2.0 + i * 1.3, w: 11.0, h: 0.9, fontSize: 22 });

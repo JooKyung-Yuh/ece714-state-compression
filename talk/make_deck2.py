@@ -226,7 +226,43 @@ prior = """{
 }
 """.replace("NOTES_PRIOR", json.dumps(N["prior"], ensure_ascii=False))
 main.insert(3, ("Introduction", prior))
-SECS_ORDER = [SECS[k] for k in ["title","ex","gap","prior","main","design","margin","dplace","methods","err","nll","map","robust","why","concl","limit","end"]]
+outline = """{
+  const s = slide("오늘의 순서", NOTES_OUTLINE);
+  ["Motivation", "Results (one-slide summary)", "Method", "Experiments", "Ablation", "Conclusion"].forEach((t, i) => {
+    text(s, [{ text: String(i + 1) + "   ", options: { bold: true, color: BLUE } }, { text: t, options: { bold: i === 1 } }], { x: 1.2, y: 1.7 + i * 0.75, w: 10.5, h: 0.6, fontSize: 26 });
+  });
+}
+""".replace("NOTES_OUTLINE", json.dumps("순서는 이렇습니다. 왜 이 질문을 하게 됐는지 말씀드리고, 결과를 한 장으로 먼저 보여 드린 뒤, 방법과 실험, 견고성 확인, 결론 순으로 가겠습니다.", ensure_ascii=False))
+course = """{
+  const s = slide("수업은 압축 뒤 quality를 공정하게 재라고 했다. agent에서 quality란 무엇인가?", NOTES_COURSE);
+  text(s, [{ text: "“How do we build capable AI under resource constraints?”", options: { italic: true, breakLine: true } },
+           { text: "“… measure quality, latency, throughput, memory, energy, and cost under fair conditions.”", options: { italic: true, color: MUTE } }],
+       { x: 0.6, y: 1.55, w: 12.1, h: 1.1, fontSize: 18 });
+  const box = (x, w, t, fill, col) => s.addText(t, { shape: pres.shapes.ROUNDED_RECTANGLE, rectRadius: 0.1, x, y: 3.0, w, h: 1.3, fill: { color: fill }, line: { color: fill }, fontFace: FONT, fontSize: 18, bold: true, color: col, align: "center", valign: "middle" });
+  box(0.6, 3.6, "Weeks 3–7\\npruning, quantization,\\nLLM efficiency", "EEEEEE", INK);
+  text(s, "+", { x: 4.3, y: 3.3, w: 0.6, h: 0.7, fontSize: 32, align: "center" });
+  box(4.9, 3.0, "Week 12\\nAgentic AI", "EEEEEE", INK);
+  text(s, "→", { x: 8.0, y: 3.3, w: 0.7, h: 0.7, fontSize: 32, align: "center" });
+  box(8.8, 3.9, "압축된 agent의 quality는\\n무엇으로 재야 하나?", "EEF4FA", BLUE);
+  text(s, "perplexity가 같으면, 앞에서 들은 값을 나중에 다시 쓰는 능력도 같은가?", { x: 0.6, y: 5.0, w: 12.1, h: 0.6, fontSize: 22, bold: true });
+  caption(s, "인용: ECE714 Lecture 1 Orientation (course overview).", 6.5);
+}
+""".replace("NOTES_COURSE", json.dumps("이 질문은 수업에서 출발했습니다. 오리엔테이션에서 수업의 질문은 자원 제약 아래에서 쓸 만한 AI를 어떻게 만드느냐였습니다. 그리고 압축한 뒤에는 quality를 공정한 조건에서 재라고 했습니다. 3주부터 7주까지 pruning과 quantization, LLM 효율을 배우고, 12주에 agentic AI를 배우면서 궁금해졌습니다. agent에게 quality란 무엇일까요. 앞에서 들은 값을 나중에 정확히 다시 쓰는 능력이 핵심입니다. 그렇다면 perplexity가 같으면 이 능력도 같을까요. 이 질문이 오늘 발표의 출발점입니다.", ensure_ascii=False))
+main.insert(1, ("Motivation", course))
+main.insert(1, ("Outline", outline))
+SECMAP = ["Title", "Outline", "Motivation", "Motivation", "Motivation", "Motivation", "Results", "Method", "Method", "Method",
+          "Experiments", "Experiments", "Experiments", "Experiments", "Ablation", "Ablation", "Conclusion", "Conclusion"]
+assert len(SECMAP) == len(main), len(main)
+_new = []
+for (_s, _b), _name in zip(main, SECMAP):
+    if 'slide("' in _b and _name != "Title":
+        _m = re.search(r'slide\(.*?\);\n', _b, re.S)
+        _b = _b[:_m.end()] + f'  text(s, "{_name}", {{ x: 0.6, y: 0.06, w: 8, h: 0.36, fontSize: 18, bold: true, color: BLUE }});\n' + _b[_m.end():]
+    _new.append((_name, _b))
+main = _new
+SECS["outline"] = 15
+SECS["course"] = 35
+SECS_ORDER = [SECS[k] for k in ["title","outline","course","ex","gap","prior","main","design","margin","dplace","methods","err","nll","map","robust","why","concl","limit","end"]]
 backup_extra = [find("Δplacement:"), find("비교한 압축:")]
 end = '''{
   const s = pres.addSlide({ masterName: "TITLE", sectionTitle: section });
@@ -279,11 +315,11 @@ out += 'sec("Backup");\n' + "".join(backup) + "\n" + tail
 out = out.replace("다른 slot의 비슷한 숫자(distractor)", "같은 숫자가 다른 slot 이름으로 나온 문장(distractor)")
 open("talk/build_deck2.js", "w").write(out)
 print(len(main), "main,", len(backup), "backup")
-md = ["# ECE714 발표 대본 (15분, 본편 17장)", "", "그래프 장은 축과 점의 뜻을 먼저 말하고 결론을 말한다. 각 장 첫 문장이 앞 장과 잇는 전환 문장이다.", ""]
+md = ["# ECE714 발표 대본 (본편 19장)", "", "그래프 장은 축과 점의 뜻을 먼저 말하고 결론을 말한다. 각 장 첫 문장이 앞 장과 잇는 전환 문장이다.", ""]
 for i, (sec, blk) in enumerate(main, 1):
     t = re.search(r'slide\("([^"]*)"', blk) or re.search(r'addText\("([^"]*)", \{ placeholder: "title"', blk)
     n = re.search(r'addNotes\((".*?")\);', blk, re.S) or re.search(r'slide\("[^"]*",\s*("(?:[^"\\]|\\.)*")\)', blk, re.S)
     md += [f"## {i}. {t.group(1)}  (약 {SECS_ORDER[i-1]}초)", "", json.loads(n.group(1)).split("\n\n[")[0], ""]
 md += [f"합계 약 {sum(SECS_ORDER)}초 ({sum(SECS_ORDER)/60:.1f}분)", ""]
 md += ["## 예상 질문과 답", ""] + [f"**Q. {q}**\n\nA. {a}\n" for q, a in QA]
-open("talk/SCRIPT_v8.md", "w").write("\n".join(md))
+open("talk/SCRIPT_v9.md", "w").write("\n".join(md))
