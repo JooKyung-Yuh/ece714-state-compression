@@ -102,20 +102,16 @@ sec("Outline");
 }
 sec("Motivation");
 {
-  const s = slide("수업은 압축 뒤 quality를 공정하게 재라고 했다. agent에서 quality란 무엇인가?", "이 프로젝트는 수업에서 pruning과 quantization을 배우면서, 압축한 모델을 agent로 쓰면 quality를 무엇으로 재야 하나라는 질문에서 시작했습니다. 중간 제안서에서는 세 가지를 물었습니다. 첫째, 압축이 대화 앞쪽 값을 쓸 때 오류를 더 늘리는가. 둘째, calibration을 바꿔 줄일 수 있는가. 셋째, 비용까지 따지면 이득이 남는가. 오늘은 첫째 질문에 집중한 결과를 말씀드립니다. 둘째는 효과를 확인하지 못했고, 셋째는 범위에서 뺐습니다. 대신 제안서에 없던 perplexity와의 비교를 추가했습니다. 주장이 어떻게 나왔는지 뒤에서 하나씩 보여드리겠습니다.");
+  const s = slide("pruning·quantization을 agent에 쓰면, quality는 무엇으로 재야 하나?", "이 프로젝트는 수업에서 pruning과 quantization을 배우면서, 압축한 모델을 agent로 쓰면 quality를 무엇으로 재야 하나라는 질문에서 시작했습니다. 중간 제안서에서는 세 가지를 물었습니다. 첫째, 압축이 대화 앞쪽 값을 쓸 때 오류를 더 늘리는가. 둘째, calibration을 바꿔 줄일 수 있는가. 셋째, 비용까지 따지면 이득이 남는가. 오늘은 첫째 질문에 집중한 결과를 말씀드립니다. 둘째는 효과를 확인하지 못했고, 셋째는 범위에서 뺐습니다. 대신 제안서에 없던 perplexity와의 비교를 추가했습니다. 주장이 어떻게 나왔는지 뒤에서 하나씩 보여드리겠습니다.");
   text(s, "Motivation", { x: 0.6, y: 0.02, w: 10, h: 0.55, fontSize: 30, bold: true, color: INK });
-  text(s, [{ text: "“How do we build capable AI under resource constraints?”", options: { italic: true, breakLine: true } },
-           { text: "“… measure quality, latency, throughput, memory, energy, and cost under fair conditions.”", options: { italic: true, color: MUTE } }],
-       { x: 0.6, y: 1.55, w: 12.1, h: 1.1, fontSize: 18 });
-  const box = (x, w, t, fill, col) => s.addText(t, { shape: pres.shapes.ROUNDED_RECTANGLE, rectRadius: 0.1, x, y: 3.0, w, h: 1.3, fill: { color: fill }, line: { color: fill }, fontFace: FONT, fontSize: 18, bold: true, color: col, align: "center", valign: "middle" });
+  const box = (x, w, t, fill, col) => s.addText(t, { shape: pres.shapes.ROUNDED_RECTANGLE, rectRadius: 0.1, x, y: 2.3, w, h: 1.3, fill: { color: fill }, line: { color: fill }, fontFace: FONT, fontSize: 18, bold: true, color: col, align: "center", valign: "middle" });
   box(0.6, 3.6, "Weeks 3–7\npruning, quantization,\nLLM efficiency", "EEEEEE", INK);
-  text(s, "+", { x: 4.3, y: 3.3, w: 0.6, h: 0.7, fontSize: 32, align: "center" });
+  text(s, "+", { x: 4.3, y: 2.6, w: 0.6, h: 0.7, fontSize: 32, align: "center" });
   box(4.9, 3.0, "Week 12\nAgentic AI", "EEEEEE", INK);
-  text(s, "→", { x: 8.0, y: 3.3, w: 0.7, h: 0.7, fontSize: 32, align: "center" });
+  text(s, "→", { x: 8.0, y: 2.6, w: 0.7, h: 0.7, fontSize: 32, align: "center" });
   box(8.8, 3.9, "압축된 agent의 quality는\n무엇으로 재야 하나?", "EEF4FA", BLUE);
-  text(s, "perplexity가 같으면, 앞에서 들은 값을 나중에 다시 쓰는 능력도 같은가?", { x: 0.6, y: 5.0, w: 12.1, h: 0.6, fontSize: 22, bold: true });
-  caption(s, "인용: ECE714 Lecture 1 Orientation (course overview).", 6.5);
-}
+  text(s, "perplexity가 같으면, 앞에서 들은 값을 나중에 다시 쓰는 능력도 같은가?", { x: 0.6, y: 4.5, w: 12.1, h: 0.6, fontSize: 24, bold: true });
+  }
 {
   const s = slide("에이전트는 대화 앞쪽에서 들은 값을 나중에 그대로 다시 써야 한다",
     "먼저 상황 하나를 보겠습니다. 고객지원 에이전트입니다. 손님이 주문 번호를 말하고, 곧바로 정정합니다. 그 뒤로 2천 토큰쯤 다른 이야기가 오갑니다. 마지막에 손님이 그 주문을 취소해 달라고 합니다. 모델은 도구 호출에 정정된 번호, 파란색 489340을 넣어야 합니다. 지금 써야 하는 이 값을 valid value라고 부르겠습니다. 빨간색 예전 값은 stale value입니다. 질문은 간단합니다. 압축한 모델은 valid value가 멀리 있을 때 더 많이 틀리는가.");

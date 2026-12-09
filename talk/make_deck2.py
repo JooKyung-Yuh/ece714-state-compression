@@ -234,19 +234,15 @@ outline = """{
 }
 """.replace("NOTES_OUTLINE", json.dumps("순서는 이렇습니다. 왜 이 질문을 하게 됐는지 말씀드리고, 결과를 한 장으로 먼저 보여 드린 뒤, 방법과 실험, 견고성 확인, 결론 순으로 가겠습니다.", ensure_ascii=False))
 course = """{
-  const s = slide("수업은 압축 뒤 quality를 공정하게 재라고 했다. agent에서 quality란 무엇인가?", NOTES_COURSE);
-  text(s, [{ text: "“How do we build capable AI under resource constraints?”", options: { italic: true, breakLine: true } },
-           { text: "“… measure quality, latency, throughput, memory, energy, and cost under fair conditions.”", options: { italic: true, color: MUTE } }],
-       { x: 0.6, y: 1.55, w: 12.1, h: 1.1, fontSize: 18 });
-  const box = (x, w, t, fill, col) => s.addText(t, { shape: pres.shapes.ROUNDED_RECTANGLE, rectRadius: 0.1, x, y: 3.0, w, h: 1.3, fill: { color: fill }, line: { color: fill }, fontFace: FONT, fontSize: 18, bold: true, color: col, align: "center", valign: "middle" });
+  const s = slide("pruning·quantization을 agent에 쓰면, quality는 무엇으로 재야 하나?", NOTES_COURSE);
+  const box = (x, w, t, fill, col) => s.addText(t, { shape: pres.shapes.ROUNDED_RECTANGLE, rectRadius: 0.1, x, y: 2.3, w, h: 1.3, fill: { color: fill }, line: { color: fill }, fontFace: FONT, fontSize: 18, bold: true, color: col, align: "center", valign: "middle" });
   box(0.6, 3.6, "Weeks 3–7\\npruning, quantization,\\nLLM efficiency", "EEEEEE", INK);
-  text(s, "+", { x: 4.3, y: 3.3, w: 0.6, h: 0.7, fontSize: 32, align: "center" });
+  text(s, "+", { x: 4.3, y: 2.6, w: 0.6, h: 0.7, fontSize: 32, align: "center" });
   box(4.9, 3.0, "Week 12\\nAgentic AI", "EEEEEE", INK);
-  text(s, "→", { x: 8.0, y: 3.3, w: 0.7, h: 0.7, fontSize: 32, align: "center" });
+  text(s, "→", { x: 8.0, y: 2.6, w: 0.7, h: 0.7, fontSize: 32, align: "center" });
   box(8.8, 3.9, "압축된 agent의 quality는\\n무엇으로 재야 하나?", "EEF4FA", BLUE);
-  text(s, "perplexity가 같으면, 앞에서 들은 값을 나중에 다시 쓰는 능력도 같은가?", { x: 0.6, y: 5.0, w: 12.1, h: 0.6, fontSize: 22, bold: true });
-  caption(s, "인용: ECE714 Lecture 1 Orientation (course overview).", 6.5);
-}
+  text(s, "perplexity가 같으면, 앞에서 들은 값을 나중에 다시 쓰는 능력도 같은가?", { x: 0.6, y: 4.5, w: 12.1, h: 0.6, fontSize: 24, bold: true });
+  }
 """.replace("NOTES_COURSE", json.dumps("이 프로젝트는 수업에서 pruning과 quantization을 배우면서, 압축한 모델을 agent로 쓰면 quality를 무엇으로 재야 하나라는 질문에서 시작했습니다. 중간 제안서에서는 세 가지를 물었습니다. 첫째, 압축이 대화 앞쪽 값을 쓸 때 오류를 더 늘리는가. 둘째, calibration을 바꿔 줄일 수 있는가. 셋째, 비용까지 따지면 이득이 남는가. 오늘은 첫째 질문에 집중한 결과를 말씀드립니다. 둘째는 효과를 확인하지 못했고, 셋째는 범위에서 뺐습니다. 대신 제안서에 없던 perplexity와의 비교를 추가했습니다. 주장이 어떻게 나왔는지 뒤에서 하나씩 보여드리겠습니다.", ensure_ascii=False))
 main.insert(1, ("Motivation", course))
 main.insert(1, ("Outline", outline))
@@ -323,4 +319,4 @@ for i, (sec, blk) in enumerate(main, 1):
     md += [f"## {i}. {t.group(1)}  (약 {SECS_ORDER[i-1]}초)", "", json.loads(n.group(1)).split("\n\n[")[0], ""]
 md += [f"합계 약 {sum(SECS_ORDER)}초 ({sum(SECS_ORDER)/60:.1f}분)", ""]
 md += ["## 예상 질문과 답", ""] + [f"**Q. {q}**\n\nA. {a}\n" for q, a in QA]
-open("talk/SCRIPT_v10.md", "w").write("\n".join(md))
+open("talk/SCRIPT_v11.md", "w").write("\n".join(md))
