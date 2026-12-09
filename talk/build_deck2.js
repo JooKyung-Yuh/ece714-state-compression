@@ -208,7 +208,7 @@ sec("Method");
 sec("Experiments");
 {
   const s = slide("비교한 압축: 블록을 빼거나, 가중치를 0으로 만들거나, 정밀도를 낮춘다",
-    "비교한 압축은 세 종류입니다. 왼쪽부터, transformer 블록을 통째로 빼는 layer pruning입니다. 가운데는 가중치 절반을 0으로 만드는 Wanda입니다. 오른쪽은 정밀도만 낮추는 4-bit 양자화입니다. 뺄 블록은 두 방식으로 골랐습니다. BI는 기존 방법으로, 입력과 출력이 비슷한 블록을 고릅니다. Map은 이 연구에서 만든 것입니다. 따로 떼어 둔 pilot 대화에서 블록을 하나씩 빼 보고, Δplacement가 큰 블록을 고릅니다. 평가는 pilot과 겹치지 않는 16개 대화 유형에서 했습니다.");
+    "비교한 압축은 세 종류입니다. 왼쪽부터, transformer 블록을 통째로 빼는 layer pruning입니다. 가운데는 가중치 절반을 0으로 만드는 Wanda입니다. 오른쪽은 정밀도만 낮추는 4-bit 양자화입니다. 뺄 블록은 두 방식으로 골랐습니다. BI, 즉 Block Influence는 기존 방법으로, 입력과 출력이 비슷한 블록을 고릅니다. Map은 이 연구에서 만든 것입니다. 따로 떼어 둔 pilot 대화에서 블록을 하나씩 빼 보고, Δplacement가 큰 블록을 고릅니다. 평가는 pilot과 겹치지 않는 16개 대화 유형에서 했습니다.");
   text(s, "Experiments", { x: 0.7, y: 0.18, w: 10, h: 0.5, fontSize: 28, bold: true, color: INK });
   fig(s, P("k3_methods.png"), "three compression families", { y: 1.4, h: 4.3 });
   text(s, [{ text: "BI-k", options: { bold: true } }, { text: ": 입력·출력이 가장 비슷한 블록 k개 (기존)      ", options: {} }, { text: "Map-k", options: { bold: true, color: "7B3FA0" } }, { text: ": pilot에서 Δplacement가 큰 블록 k개 (이 연구)", options: {} }], { x: 0.6, y: 5.95, w: 12.1, h: 0.5, fontSize: 18, align: "center" });
@@ -229,7 +229,7 @@ sec("Experiments");
 }
 {
   const s = slide("다른 모델에서는 민감한 블록(Map)을 뺄 때만 far 손실이 나타난다",
-    "이게 Qwen3-8B만의 이야기인지 봤습니다. 가로축은 모델과 뺀 블록 수입니다. 회색이 기존 BI로 고른 블록, 보라색이 Map으로 고른 블록입니다. Qwen3-14B와 Qwen2.5에서는 BI 블록을 빼도 거의 안 깨집니다. Map 블록을 빼면 far만 크게 떨어집니다. 14B는 58%입니다. 그림에는 없지만, 다른 계열인 Granite에서도 Map 블록 하나로 far가 89% 줄었습니다. 그래서 정확한 주장은 '압축하면 항상'이 아니라 '민감한 블록을 건드리면'입니다. 8B에서는 BI가 마침 그 민감한 블록을 골랐습니다.\n\n[참고] 참고(질문용): 8B Map-1은 near가 8% 올라 위치 대비가 커 보인다. 그래서 near를 바꾸지 않는 블록 13 제거를 따로 사전 등록했고 far −60%.");
+    "이게 Qwen3-8B만의 이야기인지 봤습니다. 가로축은 모델과 뺀 블록 수입니다. 회색이 기존 BI, Block Influence로 고른 블록, 보라색이 Map으로 고른 블록입니다. Qwen3-14B와 Qwen2.5에서는 BI 블록을 빼도 거의 안 깨집니다. Map 블록을 빼면 far만 크게 떨어집니다. 14B는 58%입니다. 그림에는 없지만, 다른 계열인 Granite에서도 Map 블록 하나로 far가 89% 줄었습니다. 그래서 정확한 주장은 '압축하면 항상'이 아니라 '민감한 블록을 건드리면'입니다. 8B에서는 BI가 마침 그 민감한 블록을 골랐습니다.\n\n[참고] 참고(질문용): 8B Map-1은 near가 8% 올라 위치 대비가 커 보인다. 그래서 near를 바꾸지 않는 블록 13 제거를 따로 사전 등록했고 far −60%.");
   text(s, "Experiments", { x: 0.7, y: 0.18, w: 10, h: 0.5, fontSize: 28, bold: true, color: INK });
   fig(s, P("p09w_map.png"), "BI vs Map in Qwen3-14B and Qwen2.5-7B", { y: 1.4, h: 5.0 });
   caption(s, "다른 계열 Granite에서도 Map 블록 하나로 far −89% (백업). 8B는 BI가 민감한 블록을 골라 둘 다 깨진다.", 6.5);
