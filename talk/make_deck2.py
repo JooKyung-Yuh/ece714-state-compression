@@ -253,7 +253,7 @@ _new = []
 for (_s, _b), _name in zip(main, SECMAP):
     if 'slide("' in _b and _name != "Title":
         _m = re.search(r'slide\(.*?\);\n', _b, re.S)
-        _b = _b[:_m.end()] + f'  text(s, "{_name}", {{ x: 0.6, y: 0.02, w: 10, h: 0.55, fontSize: 30, bold: true, color: INK }});\n' + _b[_m.end():]
+        _b = _b[:_m.end()] + f'  text(s, "{_name}", {{ x: 0.7, y: 0.18, w: 10, h: 0.5, fontSize: 28, bold: true, color: INK }});\n' + _b[_m.end():]
     _new.append((_name, _b))
 main = _new
 SECS["outline"] = 15
@@ -309,7 +309,8 @@ for sec, blk in main:
     out += blk
 out += 'sec("Backup");\n' + "".join(backup) + "\n" + tail
 out = out.replace("다른 slot의 비슷한 숫자(distractor)", "같은 숫자가 다른 slot 이름으로 나온 문장(distractor)")
-out = out.replace('s.addText(title, { placeholder: "title" });', 's.addText(title, { placeholder: "title", fontSize: 20, bold: false, color: "333333" });', 1)
+out = out.replace('s.addText(title, { placeholder: "title" });', 's.addText(title, { placeholder: "title", fontSize: 17, bold: false, color: "333333", valign: "bottom" });', 1)
+out = out.replace('name: "title", type: "title", x: 0.6, y: 0.35, w: 12.1, h: 0.9, fontSize: 26, bold: true, color: INK, valign: "middle"', 'name: "title", type: "title", x: 0.6, y: 0.55, w: 12.1, h: 0.7, fontSize: 18, bold: false, color: "333333", valign: "bottom"', 1)
 open("talk/build_deck2.js", "w").write(out)
 print(len(main), "main,", len(backup), "backup")
 md = ["# ECE714 발표 대본 (본편 19장)", "", "그래프 장은 축과 점의 뜻을 먼저 말하고 결론을 말한다. 각 장 첫 문장이 앞 장과 잇는 전환 문장이다.", ""]
@@ -319,4 +320,4 @@ for i, (sec, blk) in enumerate(main, 1):
     md += [f"## {i}. {t.group(1)}  (약 {SECS_ORDER[i-1]}초)", "", json.loads(n.group(1)).split("\n\n[")[0], ""]
 md += [f"합계 약 {sum(SECS_ORDER)}초 ({sum(SECS_ORDER)/60:.1f}분)", ""]
 md += ["## 예상 질문과 답", ""] + [f"**Q. {q}**\n\nA. {a}\n" for q, a in QA]
-open("talk/SCRIPT_v11.md", "w").write("\n".join(md))
+open("talk/SCRIPT_v12.md", "w").write("\n".join(md))
