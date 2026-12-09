@@ -59,6 +59,7 @@ QA = [
     ("결국 Qwen3-8B 하나의 이야기 아닌가?", "Wanda가 강한 것은 8B뿐입니다(값 토큰 기준 14B +2.32, Qwen2.5 +0.59). 하지만 layer pruning은 Map으로 고른 블록을 빼면 Qwen3-14B(+10.14), Qwen2.5-7B, 다른 계열 Granite(far −89%)에서도 나타납니다. 그래서 주장 범위를 '8B, 그리고 다른 모델에서는 민감한 블록 제거'로 좁혀 말했습니다."),
     ("margin에 닫는 따옴표 토큰이 섞여 있지 않나?", "맞는 지적이라 값 토큰만으로 다시 쟀습니다. 견고성 장의 표가 그 결과이고, 대화 유형 단위 cluster CI로도 사전 등록 예측이 모두 유지됐습니다. NF4는 0 근처, AWQ의 양수는 near 상승 탓입니다."),
     ("먼 값을 잊는 것인가, 최근 창 밖 두 값의 순서를 못 가리고 첫 언급으로 기우는 것인가?", "좋은 지적입니다. S는 항상 첫 교환에 있어 V보다 더 멀고, far + stale 오류에서 가장 흔한 것은 S를 고른 경우입니다. 지금 설계로는 '먼 값을 잊음'과 '첫 언급으로 기욺'을 가르지 못합니다. V를 far에 고정하고 S 위치만 옮기는 후속 실험이 필요합니다."),
+    ("데이터가 얼마나 다양한가?", "대화 유형은 24개입니다. 다만 모든 대화가 같은 잡담 문장 72개 가운데 60여 개를 순서만 바꿔 쓰는 합성 템플릿입니다. 이것은 한계로 인정하고, 자연 대화로의 확장이 후속 과제입니다."),
     ("왜 이런 손상이 생기나?", "모릅니다. 관찰된 것은 8B에서 Wanda를 attention에만 걸어도 far가 55% 줄고 MLP만으로는 그렇지 않다는 것까지이고, 이것도 사후 분석입니다. 어떤 head가 관련되는지는 다음 실험으로 남겨 두었습니다."),
 ]
 
@@ -98,7 +99,7 @@ OV["에이전트는"] = '''  const L = (t, o = {}) => ({ text: t, options: Objec
   text(s, "질문: 압축 모델은 valid value가 멀리 있을 때 더 많이 틀리는가?", { x: 0.6, y: 6.0, w: 12.1, h: 0.5, fontSize: 21, bold: true });
 '''
 OV["핵심 결과"] = '''  fig(s, P("p01w_teaser.png"), "Qwen3-8B near/far margin change by compression method", { y: 1.4, h: 5.0 });
-  caption(s, "Qwen3-8B, held-out 1,024 scenarios. BI-1: BI로 고른 블록 1개, Map-2: sensitivity map으로 고른 블록 2개 제거.", 6.5);
+  caption(s, "Qwen3-8B, held-out 1,024 scenarios. 처음 잰 margin(닫는 따옴표 포함) 기준, 값 토큰만 다시 잰 결과는 13장.", 6.5);
 '''
 OV["실제 오답도"] = '''  fig(s, P("p02w_error_cells.png"), "error rate per cell", { y: 1.4, h: 5.0 });
   caption(s, "Qwen3-8B, held-out 1,024 scenarios, scenario bootstrap 95% CI.", 6.5);
@@ -147,6 +148,35 @@ OV["한계:"] = '''  ["생성 오답률로 판정한 것은 Qwen 계열뿐, 다�
 
 for _k, _v in EXTRA.items():
     N[_k] += _v
+SECS = {"title": 20, "ex": 50, "gap": 25, "prior": 40, "main": 70, "design": 50, "margin": 45, "dplace": 45,
+        "methods": 50, "err": 55, "nll": 55, "map": 60, "robust": 55, "why": 55, "concl": 50, "limit": 35, "end": 20}
+NEW = {
+"title": "안녕하세요, 여주경입니다. 오늘 할 이야기는 한 문장입니다. 모델을 압축하면 perplexity로는 거의 티가 안 나는데, 대화 앞쪽에서 들은 값을 다시 써야 할 때만 골라서 틀리는 손상이 생깁니다. 이 손상이 무엇이고, 어떤 압축에서 생기고, 어디까지 알았는지를 보여 드리겠습니다.",
+"ex": "먼저 상황 하나를 보겠습니다. 고객지원 에이전트입니다. 손님이 주문 번호를 말하고, 곧바로 정정합니다. 그 뒤로 2천 토큰쯤 다른 이야기가 오갑니다. 마지막에 손님이 그 주문을 취소해 달라고 합니다. 모델은 도구 호출에 정정된 번호, 파란색 489340을 넣어야 합니다. 지금 써야 하는 이 값을 valid value라고 부르겠습니다. 빨간색 예전 값은 stale value입니다. 질문은 간단합니다. 압축한 모델은 valid value가 멀리 있을 때 더 많이 틀리는가.",
+"gap": "그런데 이걸 기존 평가로는 못 봅니다. 기존 평가에서는 값의 위치와 충돌과 길이가 한꺼번에 바뀝니다. 그래서 '멀어서 틀렸다'만 떼어 낼 수 없습니다. 그래서 아래 세 가지를 묻습니다.",
+"prior": "가장 가까운 선행 연구를 보겠습니다. LLM-KICK은 perplexity가 pruning 손상을 놓친다고 보고했습니다. ACBench는 압축 모델의 에이전트 능력을 쟀습니다. Compress and Forget은 4-bit 양자화가 덮어쓴 값의 간섭을 키운다고 했습니다. Wu et al.은 양자화가 뒤집는 결정을 margin으로 예측했습니다. 오늘 아침 기준 공개 자료에서, 길이를 고정한 채 위치와 충돌만 바꿔 pruning과 양자화를 비교한 연구는 찾지 못했습니다. 그래서 기여는 아래 세 줄입니다.",
+"main": "결과부터 보여 드리겠습니다. 가로축은 압축 방법입니다. 세로축은 원본 대비 모델 확신, margin의 변화율입니다. 빈 원은 valid value가 가까울 때, 채운 원은 멀 때입니다. 붉은 영역, 아래로 갈수록 나쁩니다. 블록 하나를 빼면 near는 30% 줄고 far는 60% 줄어듭니다. Wanda 50%는 16% 대 59%입니다. 반면 4-bit 양자화인 AWQ와 NF4는 오히려 조금 오릅니다. 이름 아래 숫자는 일반 언어 손실, NLL의 증가입니다. 블록 하나 제거는 0.02밖에 안 늘어납니다. 이 그림이 핵심이고, 나머지는 이 그림을 믿어도 되는지 확인하는 과정입니다.",
+"design": "어떻게 쟀는지 보겠습니다. 막대 하나가 약 4천 토큰짜리 대화 하나입니다. 오른쪽 끝이 도구 호출입니다. 네 줄 모두 대화 길이가 같습니다. 바뀌는 것은 두 가지입니다. 첫째, 파란 valid value가 호출 바로 앞이면 near, 2천 토큰쯤 앞이면 far입니다. 둘째, 빨간 stale value가 있느냐 없느냐입니다. stale value는 항상 대화 첫머리에 고정이고, 움직이는 건 valid value뿐입니다.",
+"margin": "무엇을 재는지입니다. 하나는 실제로 생성한 호출의 인자가 틀린 비율, error rate입니다. 더 민감한 지표가 margin입니다. 호출 앞부분까지 넣어 두고, 그 자리에 valid value가 올 로그 확률에서 stale value가 올 로그 확률을 뺍니다. stale value가 없는 조건에서는 같은 숫자가 다른 항목 이름으로 나온 문장을 비교 대상으로 씁니다. 원본은 차이가 크고, 압축 모델은 차이가 줄어듭니다. 아직 맞히고 있어도 확신이 줄어든 것까지 보입니다. 그림의 숫자는 예시입니다.",
+"dplace": "이제 기호를 하나 도입합니다. 압축 전후로 margin이 줄어든 양을 drop이라고 합니다. far에서 줄어든 양에서 near에서 줄어든 양을 뺀 것이 Δplacement입니다. 양수면 먼 값을 더 많이 잊은 것입니다. 함정이 하나 있습니다. near가 오르기만 해도 양수가 됩니다. AWQ가 그랬습니다. 그래서 저는 항상 near와 far 변화율을 같이 보여 드립니다. 신뢰구간은 견고성 장에서 다시 봅니다.",
+"methods": "비교한 압축은 세 종류입니다. 왼쪽부터, transformer 블록을 통째로 빼는 layer pruning입니다. 가운데는 가중치 절반을 0으로 만드는 Wanda입니다. 오른쪽은 정밀도만 낮추는 4-bit 양자화입니다. 뺄 블록은 두 방식으로 골랐습니다. BI는 기존 방법으로, 입력과 출력이 비슷한 블록을 고릅니다. Map은 이 연구에서 만든 것입니다. 따로 떼어 둔 pilot 대화에서 블록을 하나씩 빼 보고, Δplacement가 큰 블록을 고릅니다. 평가는 pilot과 겹치지 않는 16개 대화 유형에서 했습니다.",
+"err": "이제 증거입니다. 먼저 실제 생성 결과입니다. 가로축은 네 가지 조건, 세로축은 틀린 비율입니다. 검정 원본도 far에서는 10% 정도 틀립니다. 파란 블록 하나 제거는 far와 stale이 함께 있는 칸에서 9.7%에서 39%로 뜁니다. 반면 near 두 칸은 모든 모델이 5% 안팎으로 낮습니다. 회색 선 중 맨 아래가 AWQ이고, 원본과 비슷합니다. 손상이 먼 값에 몰린다는 것이 확신만이 아니라 실제 오답으로도 보입니다.",
+"nll": "그럼 모델이 전반적으로 나빠진 것뿐이냐는 질문이 나옵니다. 가로축은 일반 언어 손실인 WikiText NLL의 증가입니다. 세로축은 margin 변화입니다. 색이 있는 두 개만 보시면 됩니다. 파란 BI-1과 빨간 Wanda 30%는 NLL 증가가 둘 다 0.02입니다. 그런데 far margin은 60% 대 5%로 열 배 넘게 다릅니다. 같은 perplexity 손실 안에서 이 손상은 따로 움직입니다. 그래서 perplexity만 보고 압축 모델을 고르면 놓칩니다.",
+"map": "이게 Qwen3-8B만의 이야기인지 봤습니다. 가로축은 모델과 뺀 블록 수입니다. 회색이 기존 BI로 고른 블록, 보라색이 Map으로 고른 블록입니다. Qwen3-14B와 Qwen2.5에서는 BI 블록을 빼도 거의 안 깨집니다. Map 블록을 빼면 far만 크게 떨어집니다. 14B는 58%입니다. 그림에는 없지만, 다른 계열인 Granite에서도 Map 블록 하나로 far가 89% 줄었습니다. 그래서 정확한 주장은 '압축하면 항상'이 아니라 '민감한 블록을 건드리면'입니다. 8B에서는 BI가 마침 그 민감한 블록을 골랐습니다.",
+"robust": "이 결과가 측정 방식 탓은 아닌지 다시 확인했습니다. 원래 margin에는 값 뒤 닫는 따옴표 토큰이 들어가 있었습니다. 이걸 빼고 값 토큰만으로 다시 쟀습니다. 그리고 신뢰구간을 대화 유형 단위로 다시 뽑았습니다. 앞 그림은 처음 잰 값이고 이 표는 다시 잰 값이라, 숫자가 조금 다르지만 방향은 같습니다. 빨간 far 열을 보시면, 손상 모델은 모두 far가 near보다 크게 줄었습니다. 실행 전에 적은 예측대로입니다. AWQ의 양수는 near가 오른 탓이고, NF4는 0 근처입니다.",
+"why": "그럼 왜 그런가. 여기까지가 관찰이고, 그 뒤는 모른다는 것을 분명히 하겠습니다. Wanda를 attention에만, 또는 MLP에만 걸어 봤습니다. 패널마다 왼쪽부터 전체, attention만, MLP만입니다. 빨간 한 쌍만 보시면 됩니다. 8B는 attention만 깎아도 far가 55% 줄어듭니다. 그때 NLL은 0.01밖에 안 오릅니다. 14B와 Qwen2.5는 그렇지 않습니다. 왜 8B의 attention만 이런지는 아직 모릅니다. 그리고 이 분석은 결과를 본 뒤에 한 사후 분석입니다.",
+"concl": "정리하겠습니다. 첫째, Qwen3-8B에서 pruning은 먼 값을 먼저 잊게 합니다. 다른 모델에서는 민감한 블록을 뺄 때 나타납니다. 둘째, 이 손상은 NLL로 예측되지 않습니다. 셋째, 4-bit 양자화에는 없고, 관련 블록은 pilot에서 만든 지도로 예측할 수 있습니다. 실무적으로는, 에이전트에 쓸 압축 모델은 perplexity와 따로 먼 위치의 값을 다시 쓰는 평가를 해야 합니다.",
+"limit": "한계는 세 가지입니다. 생성 오답률로 판정한 것은 Qwen 계열뿐입니다. Granite의 민감한 블록은 Qwen보다 훨씬 앞쪽이라 같은 기제인지 모릅니다. 과제는 합성 대화, 숫자 slot 한 형식입니다. 다음 실험은 두 가지만 말씀드리면, stale value 위치만 옮기는 대조와 자연 대화·문자열 slot으로의 확장입니다.",
+"end": "한 문장으로 다시 말하면, 압축된 모델은 perplexity로는 안 보이게 대화 앞쪽의 값을 잘 못 쓰게 됩니다. 이 장을 띄워 둔 채로 질문 받겠습니다.",
+}
+REF = {
+"design": "참고: held-out 기준 near는 호출 93–164 토큰 앞, far는 2,013–2,080 토큰 앞. 따옴표 포함 margin 기준 S–V 간격 대조에서 BI-4의 압축×간격 효과 −0.003 [−0.040, +0.036].",
+"dplace": "참고: 변화율 = (압축 후 평균 margin − 원본 평균) / 원본 평균. CI는 scenario bootstrap 2,000회, 유형별 층화.",
+"map": "참고(질문용): 8B Map-1은 near가 8% 올라 위치 대비가 커 보인다. 그래서 near를 바꾸지 않는 블록 13 제거를 따로 사전 등록했고 far −60%.",
+"limit": "참고: 다른 다음 실험은 Granite 호출 형식을 맞춘 생성 평가, 8B attention head 직접 비교, Map 블록을 피하는 pruning 검증.",
+}
+for _k in NEW:
+    N[_k] = NEW[_k] + (f"\n\n[참고] {REF[_k]}" if _k in REF else "")
 
 
 def mk(prefix, key, title=None):
@@ -194,8 +224,9 @@ prior = """{
   });
   caption(s, "'다루지 않은 것'은 2026-12-09 기준 공개 자료(초록)에서 찾지 못했다는 뜻이다.", 6.4);
 }
-""".replace("NOTES_PRIOR", json.dumps("그럼 가장 가까운 선행 연구는 무엇을 했는지 보겠습니다. LLM-KICK은 perplexity가 pruning 손상을 놓친다고 보고했고, ACBench는 압축 모델의 에이전트 능력을 쟀습니다. Compress and Forget은 4-bit 양자화가 덮어쓴 값의 간섭을 키운다고 했고, Wu et al.은 양자화가 어떤 결정을 뒤집는지 margin으로 예측했습니다. 제가 오늘 아침 기준 공개 자료에서 찾아본 범위에서는, 대화 길이를 고정한 채 값의 위치와 충돌만 바꿔 pruning과 양자화를 비교한 연구는 찾지 못했습니다. 그래서 이 연구의 기여는 아래 세 줄입니다. 2×2 설계, 같은 NLL에서 갈리는 위치 손상, 그리고 pruning과 양자화의 대비입니다.", ensure_ascii=False))
+""".replace("NOTES_PRIOR", json.dumps(N["prior"], ensure_ascii=False))
 main.insert(3, ("Introduction", prior))
+SECS_ORDER = [SECS[k] for k in ["title","ex","gap","prior","main","design","margin","dplace","methods","err","nll","map","robust","why","concl","limit","end"]]
 backup_extra = [find("Δplacement:"), find("비교한 압축:")]
 end = '''{
   const s = pres.addSlide({ masterName: "TITLE", sectionTitle: section });
@@ -208,6 +239,7 @@ main.append(("Conclusion", end))
 
 backup_titles = ["실험 구성:", "Layer pruning의 위치 손상은", "압축 모델은 '가장 최근", "손상은 처음 1,000", "Pilot에서 만든", "다른 계열 Granite에서도"]
 backup = backup_extra + [find(t) for t in backup_titles]
+backup = [b.replace("다른 slot의 비슷한 숫자(distractor)", "같은 숫자가 다른 slot 이름으로 나온 문장(distractor)") for b in backup]
 for k in blocks:
     if re.match(r"A\d\.", k):
         backup.append(blocks[k])
@@ -244,12 +276,14 @@ for sec, blk in main:
         cur = sec
     out += blk
 out += 'sec("Backup");\n' + "".join(backup) + "\n" + tail
+out = out.replace("다른 slot의 비슷한 숫자(distractor)", "같은 숫자가 다른 slot 이름으로 나온 문장(distractor)")
 open("talk/build_deck2.js", "w").write(out)
 print(len(main), "main,", len(backup), "backup")
 md = ["# ECE714 발표 대본 (15분, 본편 17장)", "", "그래프 장은 축과 점의 뜻을 먼저 말하고 결론을 말한다. 각 장 첫 문장이 앞 장과 잇는 전환 문장이다.", ""]
 for i, (sec, blk) in enumerate(main, 1):
     t = re.search(r'slide\("([^"]*)"', blk) or re.search(r'addText\("([^"]*)", \{ placeholder: "title"', blk)
     n = re.search(r'addNotes\((".*?")\);', blk, re.S) or re.search(r'slide\("[^"]*",\s*("(?:[^"\\]|\\.)*")\)', blk, re.S)
-    md += [f"## {i}. {t.group(1)}", "", json.loads(n.group(1)).split("\n\n[예상 질문]")[0], ""]
+    md += [f"## {i}. {t.group(1)}  (약 {SECS_ORDER[i-1]}초)", "", json.loads(n.group(1)).split("\n\n[")[0], ""]
+md += [f"합계 약 {sum(SECS_ORDER)}초 ({sum(SECS_ORDER)/60:.1f}분)", ""]
 md += ["## 예상 질문과 답", ""] + [f"**Q. {q}**\n\nA. {a}\n" for q, a in QA]
-open("talk/SCRIPT_v7.md", "w").write("\n".join(md))
+open("talk/SCRIPT_v8.md", "w").write("\n".join(md))
