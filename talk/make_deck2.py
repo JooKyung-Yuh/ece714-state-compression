@@ -166,7 +166,7 @@ NEW = {
 "robust": "이 결과가 측정 방식 탓은 아닌지 다시 확인했습니다. 원래 margin에는 값 뒤 닫는 따옴표 토큰이 들어가 있었습니다. 이걸 빼고 값 토큰만으로 다시 쟀습니다. 그리고 신뢰구간을 대화 유형 단위로 다시 뽑았습니다. 앞 그림은 처음 잰 값이고 이 표는 다시 잰 값이라, 숫자가 조금 다르지만 방향은 같습니다. 빨간 far 열을 보시면, 손상 모델은 모두 far가 near보다 크게 줄었습니다. 실행 전에 적은 예측대로입니다. AWQ의 양수는 near가 오른 탓이고, NF4는 0 근처입니다.",
 "why": "그럼 왜 그런가. 여기까지가 관찰이고, 그 뒤는 모른다는 것을 분명히 하겠습니다. Wanda를 attention에만, 또는 MLP에만 걸어 봤습니다. 패널마다 왼쪽부터 전체, attention만, MLP만입니다. 빨간 한 쌍만 보시면 됩니다. 8B는 attention만 깎아도 far가 55% 줄어듭니다. 그때 NLL은 0.01밖에 안 오릅니다. 14B와 Qwen2.5는 그렇지 않습니다. 왜 8B의 attention만 이런지는 아직 모릅니다. 그리고 이 분석은 결과를 본 뒤에 한 사후 분석입니다.",
 "concl": "정리하겠습니다. 첫째, Qwen3-8B에서 pruning은 먼 값을 먼저 잊게 합니다. 다른 모델에서는 민감한 블록을 뺄 때 나타납니다. 둘째, 이 손상은 NLL로 예측되지 않습니다. 셋째, 4-bit 양자화에는 없고, 관련 블록은 pilot에서 만든 지도로 예측할 수 있습니다. 실무적으로는, 에이전트에 쓸 압축 모델은 perplexity와 따로 먼 위치의 값을 다시 쓰는 평가를 해야 합니다.",
-"limit": "한계는 세 가지입니다. 생성 오답률로 판정한 것은 Qwen 계열뿐입니다. Granite의 민감한 블록은 Qwen보다 훨씬 앞쪽이라 같은 기제인지 모릅니다. 과제는 합성 대화, 숫자 slot 한 형식입니다. 다음 실험은 두 가지만 말씀드리면, stale value 위치만 옮기는 대조와 자연 대화·문자열 slot으로의 확장입니다.",
+"limit": "한계는 세 가지입니다. 생성 오답률로 판정한 것은 Qwen 계열뿐입니다. Granite의 민감한 블록은 Qwen보다 훨씬 앞쪽이라 같은 기제인지 모릅니다. 과제는 합성 대화, 숫자 slot 한 형식입니다. 다음 실험은 두 가지만 말씀드리면, stale value 위치만 옮기는 대조와 자연 대화·문자열 slot으로의 확장입니다. 그리고 이 진단 평가를 과제 종류와 모델 계열을 넓혀 벤치마크로 확장할 계획입니다.",
 "end": "한 문장으로 다시 말하면, 압축된 모델은 perplexity로는 안 보이게 대화 앞쪽의 값을 잘 못 쓰게 됩니다. 이 장을 띄워 둔 채로 질문 받겠습니다.",
 }
 REF = {
@@ -247,7 +247,7 @@ course = """{
   text(s, "perplexity가 같으면, 앞에서 들은 값을 나중에 다시 쓰는 능력도 같은가?", { x: 0.6, y: 5.0, w: 12.1, h: 0.6, fontSize: 22, bold: true });
   caption(s, "인용: ECE714 Lecture 1 Orientation (course overview).", 6.5);
 }
-""".replace("NOTES_COURSE", json.dumps("이 질문은 수업에서 출발했습니다. 오리엔테이션에서 수업의 질문은 자원 제약 아래에서 쓸 만한 AI를 어떻게 만드느냐였습니다. 그리고 압축한 뒤에는 quality를 공정한 조건에서 재라고 했습니다. 3주부터 7주까지 pruning과 quantization, LLM 효율을 배우고, 12주에 agentic AI를 배우면서 궁금해졌습니다. agent에게 quality란 무엇일까요. 앞에서 들은 값을 나중에 정확히 다시 쓰는 능력이 핵심입니다. 그렇다면 perplexity가 같으면 이 능력도 같을까요. 이 질문이 오늘 발표의 출발점입니다.", ensure_ascii=False))
+""".replace("NOTES_COURSE", json.dumps("이 프로젝트는 수업에서 pruning과 quantization을 배우면서, 압축한 모델을 agent로 쓰면 quality를 무엇으로 재야 하나라는 질문에서 시작했습니다. 중간 제안서에서는 세 가지를 물었습니다. 첫째, 압축이 대화 앞쪽 값을 쓸 때 오류를 더 늘리는가. 둘째, calibration을 바꿔 줄일 수 있는가. 셋째, 비용까지 따지면 이득이 남는가. 오늘은 첫째 질문에 집중한 결과를 말씀드립니다. 둘째는 효과를 확인하지 못했고, 셋째는 범위에서 뺐습니다. 대신 제안서에 없던 perplexity와의 비교를 추가했습니다. 주장이 어떻게 나왔는지 뒤에서 하나씩 보여드리겠습니다.", ensure_ascii=False))
 main.insert(1, ("Motivation", course))
 main.insert(1, ("Outline", outline))
 SECMAP = ["Title", "Outline", "Motivation", "Motivation", "Motivation", "Motivation", "Results", "Method", "Method", "Method",
@@ -323,4 +323,4 @@ for i, (sec, blk) in enumerate(main, 1):
     md += [f"## {i}. {t.group(1)}  (약 {SECS_ORDER[i-1]}초)", "", json.loads(n.group(1)).split("\n\n[")[0], ""]
 md += [f"합계 약 {sum(SECS_ORDER)}초 ({sum(SECS_ORDER)/60:.1f}분)", ""]
 md += ["## 예상 질문과 답", ""] + [f"**Q. {q}**\n\nA. {a}\n" for q, a in QA]
-open("talk/SCRIPT_v9.md", "w").write("\n".join(md))
+open("talk/SCRIPT_v10.md", "w").write("\n".join(md))

@@ -102,7 +102,7 @@ sec("Outline");
 }
 sec("Motivation");
 {
-  const s = slide("수업은 압축 뒤 quality를 공정하게 재라고 했다. agent에서 quality란 무엇인가?", "이 질문은 수업에서 출발했습니다. 오리엔테이션에서 수업의 질문은 자원 제약 아래에서 쓸 만한 AI를 어떻게 만드느냐였습니다. 그리고 압축한 뒤에는 quality를 공정한 조건에서 재라고 했습니다. 3주부터 7주까지 pruning과 quantization, LLM 효율을 배우고, 12주에 agentic AI를 배우면서 궁금해졌습니다. agent에게 quality란 무엇일까요. 앞에서 들은 값을 나중에 정확히 다시 쓰는 능력이 핵심입니다. 그렇다면 perplexity가 같으면 이 능력도 같을까요. 이 질문이 오늘 발표의 출발점입니다.");
+  const s = slide("수업은 압축 뒤 quality를 공정하게 재라고 했다. agent에서 quality란 무엇인가?", "이 프로젝트는 수업에서 pruning과 quantization을 배우면서, 압축한 모델을 agent로 쓰면 quality를 무엇으로 재야 하나라는 질문에서 시작했습니다. 중간 제안서에서는 세 가지를 물었습니다. 첫째, 압축이 대화 앞쪽 값을 쓸 때 오류를 더 늘리는가. 둘째, calibration을 바꿔 줄일 수 있는가. 셋째, 비용까지 따지면 이득이 남는가. 오늘은 첫째 질문에 집중한 결과를 말씀드립니다. 둘째는 효과를 확인하지 못했고, 셋째는 범위에서 뺐습니다. 대신 제안서에 없던 perplexity와의 비교를 추가했습니다. 주장이 어떻게 나왔는지 뒤에서 하나씩 보여드리겠습니다.");
   text(s, "Motivation", { x: 0.6, y: 0.02, w: 10, h: 0.55, fontSize: 30, bold: true, color: INK });
   text(s, [{ text: "“How do we build capable AI under resource constraints?”", options: { italic: true, breakLine: true } },
            { text: "“… measure quality, latency, throughput, memory, energy, and cost under fair conditions.”", options: { italic: true, color: MUTE } }],
@@ -273,7 +273,7 @@ sec("Conclusion");
 }
 {
   const s = slide("한계: 판정은 Qwen 계열 중심, 기제는 sublayer 수준까지",
-    "한계는 세 가지입니다. 생성 오답률로 판정한 것은 Qwen 계열뿐입니다. Granite의 민감한 블록은 Qwen보다 훨씬 앞쪽이라 같은 기제인지 모릅니다. 과제는 합성 대화, 숫자 slot 한 형식입니다. 다음 실험은 두 가지만 말씀드리면, stale value 위치만 옮기는 대조와 자연 대화·문자열 slot으로의 확장입니다.\n\n[참고] 참고: 다른 다음 실험은 Granite 호출 형식을 맞춘 생성 평가, 8B attention head 직접 비교, Map 블록을 피하는 pruning 검증.");
+    "한계는 세 가지입니다. 생성 오답률로 판정한 것은 Qwen 계열뿐입니다. Granite의 민감한 블록은 Qwen보다 훨씬 앞쪽이라 같은 기제인지 모릅니다. 과제는 합성 대화, 숫자 slot 한 형식입니다. 다음 실험은 두 가지만 말씀드리면, stale value 위치만 옮기는 대조와 자연 대화·문자열 slot으로의 확장입니다. 그리고 이 진단 평가를 과제 종류와 모델 계열을 넓혀 벤치마크로 확장할 계획입니다.\n\n[참고] 참고: 다른 다음 실험은 Granite 호출 형식을 맞춘 생성 평가, 8B attention head 직접 비교, Map 블록을 피하는 pruning 검증.");
   text(s, "Conclusion", { x: 0.6, y: 0.02, w: 10, h: 0.55, fontSize: 30, bold: true, color: INK });
   ["생성 오답률로 판정한 것은 Qwen 계열뿐, 다른 계열은 margin만", "Granite의 민감한 블록(1–4)은 Qwen(5–20)보다 훨씬 앞: 같은 기제인지 모른다", "과제는 합성 고객지원 대화, 숫자 slot 한 형식"].forEach((t, i) => {
     text(s, String(i + 1), { x: 0.8, y: 1.9 + i * 1.3, w: 0.6, h: 0.8, fontSize: 30, bold: true, color: BLUE });
