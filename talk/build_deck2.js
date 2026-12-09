@@ -161,7 +161,7 @@ sec("Motivation");
   ].map((r) => [cell(r[0], { bold: true }), cell(r[1]), cell(r[2])]);
   s.addTable([head, ...rows], { x: 0.6, y: 1.5, w: 12.1, colW: [3.6, 5.0, 3.5], rowH: [0.5, 0.6, 0.6, 0.6, 0.6], fontFace: FONT, fontSize: 17, color: INK, margin: [0, 0.12, 0, 0.12], valign: "middle" });
   [["기여 1", "길이 고정 위치 × 충돌 2×2 설계로 압축 손상을 잼"],
-   ["기여 2", "같은 NLL에서 위치 손상이 갈림: BI-1과 Wanda 30%, 둘 다 ΔNLL +0.02, far −60% 대 −5%"],
+   ["기여 2", "같은 NLL(+0.02)에서도 far 감소는 BI-1 60%, Wanda 30% 5%로 약 12배 차이"],
    ["기여 3", "pruning과 4-bit quantization을 같은 통제 과제에서 대비"]].forEach(([k, t], i) => {
     text(s, [{ text: k + "   ", options: { bold: true, color: BLUE } }, { text: t, options: {} }], { x: 0.6, y: 4.75 + i * 0.5, w: 12.1, h: 0.45, fontSize: 18 });
   });

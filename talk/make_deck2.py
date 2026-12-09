@@ -218,7 +218,7 @@ prior = """{
   ].map((r) => [cell(r[0], { bold: true }), cell(r[1]), cell(r[2])]);
   s.addTable([head, ...rows], { x: 0.6, y: 1.5, w: 12.1, colW: [3.6, 5.0, 3.5], rowH: [0.5, 0.6, 0.6, 0.6, 0.6], fontFace: FONT, fontSize: 17, color: INK, margin: [0, 0.12, 0, 0.12], valign: "middle" });
   [["기여 1", "길이 고정 위치 × 충돌 2×2 설계로 압축 손상을 잼"],
-   ["기여 2", "같은 NLL에서 위치 손상이 갈림: BI-1과 Wanda 30%, 둘 다 ΔNLL +0.02, far −60% 대 −5%"],
+   ["기여 2", "같은 NLL(+0.02)에서도 far 감소는 BI-1 60%, Wanda 30% 5%로 약 12배 차이"],
    ["기여 3", "pruning과 4-bit quantization을 같은 통제 과제에서 대비"]].forEach(([k, t], i) => {
     text(s, [{ text: k + "   ", options: { bold: true, color: BLUE } }, { text: t, options: {} }], { x: 0.6, y: 4.75 + i * 0.5, w: 12.1, h: 0.45, fontSize: 18 });
   });
@@ -311,6 +311,7 @@ out += 'sec("Backup");\n' + "".join(backup) + "\n" + tail
 out = out.replace("다른 slot의 비슷한 숫자(distractor)", "같은 숫자가 다른 slot 이름으로 나온 문장(distractor)")
 out = out.replace('s.addText(title, { placeholder: "title" });', 's.addText(title, { placeholder: "title", fontSize: 17, bold: false, color: "333333", valign: "bottom" });', 1)
 out = out.replace('name: "title", type: "title", x: 0.6, y: 0.35, w: 12.1, h: 0.9, fontSize: 26, bold: true, color: INK, valign: "middle"', 'name: "title", type: "title", x: 0.6, y: 0.55, w: 12.1, h: 0.7, fontSize: 18, bold: false, color: "333333", valign: "bottom"', 1)
+out = out.replace("far margin −60% 대 −5%", "far 감소 60% 대 5% (약 12배)").replace("far −60% 대 −5%", "far 감소 60% 대 5% (약 12배)")
 open("talk/build_deck2.js", "w").write(out)
 print(len(main), "main,", len(backup), "backup")
 md = ["# ECE714 발표 대본 (본편 19장)", "", "그래프 장은 축과 점의 뜻을 먼저 말하고 결론을 말한다. 각 장 첫 문장이 앞 장과 잇는 전환 문장이다.", ""]
@@ -320,4 +321,4 @@ for i, (sec, blk) in enumerate(main, 1):
     md += [f"## {i}. {t.group(1)}  (약 {SECS_ORDER[i-1]}초)", "", json.loads(n.group(1)).split("\n\n[")[0], ""]
 md += [f"합계 약 {sum(SECS_ORDER)}초 ({sum(SECS_ORDER)/60:.1f}분)", ""]
 md += ["## 예상 질문과 답", ""] + [f"**Q. {q}**\n\nA. {a}\n" for q, a in QA]
-open("talk/SCRIPT_v12.md", "w").write("\n".join(md))
+open("talk/SCRIPT_v13.md", "w").write("\n".join(md))
