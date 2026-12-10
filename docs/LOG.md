@@ -1193,3 +1193,39 @@ Re-measurements queued now (all post hoc with respect to the original analyses; 
 - Prediction (damage models: CI above 0 and far loses more in % than near): holds for sim1, sim4, map2, wanda50,
   14B map1, map2, Granite relmap1, blk2. Prediction (awq, nf4: far change not below −10%): holds (+2%, +16%).
   rand4_3 still running. The quote term does not drive the placement result.
+
+## 2026-12-10
+
+### Pre-registration (13:50 KST, before running): two cheap re-analyses of the quote-included hold margins
+Data: held-out 1,024 scenarios, `margin_<model>.jsonl` (closing quote scored). Models: sim1 (BI-1), map2, wanda50,
+wanda30, awq, nf4. Scenario bootstrap B=2,000. Script: `scripts/analyze_matched.py`.
+1. **P(m>0) placement.** For each cell, P = share of scenarios with margin > 0. near = mean of d0o0/d0o1, far = mean of
+   d1o0/d1o1. Δplacement_P = (P_orig,far − P_comp,far) − (P_orig,near − P_comp,near).
+   Prediction: sim1, map2, wanda50 above 0 with CI above 0; awq, nf4 CI covering 0 or |Δ| < 0.03; wanda30 |Δ| < 0.03.
+2. **Baseline-matched bins.** Near and far cells differ in original margin (near ~19, far ~12). Pool scenario-cells,
+   bin by original margin (bins of width 4 from 0 to 28), and inside each bin compare the mean drop (orig − comp)
+   of far cells with that of near cells; average the per-bin differences weighted by the smaller cell count.
+   Prediction: sim1, map2, wanda50 matched Δ > 0 with CI above 0; awq, nf4 CI covering 0 or below 0.
+   If the matched Δ for a damage model is under half its unmatched Δplacement, write "much of the placement gap
+   follows from the lower baseline margin of far cells".
+
+### Result (14:05 KST): P(m>0) placement and baseline-matched bins (`scripts/analyze_matched.py`, hold, quote-included)
+
+  | model | P(m>0) near orig→comp | P(m>0) far orig→comp | Δplacement_P [95% CI] | unmatched Δplace | matched Δplace [95% CI] |
+  |---|---|---|---|---|---|
+  | sim1 | 1.000 → 0.964 | 0.946 → 0.719 | +0.191 [+0.171, +0.212] | +1.67 | +2.51 [+2.13, +2.90] |
+  | map2 | 1.000 → 0.976 | 0.946 → 0.768 | +0.155 [+0.136, +0.175] | +2.50 | +4.80 [+4.34, +5.26] |
+  | wanda50 | 1.000 → 0.985 | 0.946 → 0.761 | +0.170 [+0.153, +0.189] | +4.13 | +6.47 [+6.11, +6.85] |
+  | wanda30 | 1.000 → 1.000 | 0.946 → 0.938 | +0.009 [+0.001, +0.017] | +0.83 | +1.37 [+1.19, +1.54] |
+  | awq | 1.000 → 1.000 | 0.946 → 0.962 | −0.016 [−0.025, −0.006] | +1.60 | +2.49 [+2.27, +2.72] |
+  | nf4 | 1.000 → 1.000 | 0.946 → 0.966 | −0.020 [−0.028, −0.011] | −0.24 | +0.75 [+0.57, +0.96] |
+
+- Prediction 1 (P(m>0)): **holds** for all six. On the "is the valid value still preferred" scale, the three damage
+  models lose 15–19 points of far scenarios and at most 4 points of near ones; wanda30, AWQ and NF4 move by under 2 points.
+- Prediction 2 (matched bins): damage models above 0 with CI above 0, **holds**. AWQ and NF4 CI covering 0 or below,
+  **fails**: AWQ +2.49, NF4 +0.75, both with CI above 0. Matching raises every model's Δ by 0.8–2.5 (wanda30 too), so
+  the matched contrast carries an offset of its own (low-margin near cells are rare and atypical). Within that scale,
+  wanda50 and map2 stay well above AWQ, but **sim1 (+2.51) is not separable from AWQ (+2.49)** in margin units.
+  The "under half" sentence is not triggered (matched ≥ unmatched for every damage model).
+- Reading: the P(m>0) result is the cleaner baseline-free check and supports the placement claim; the margin-unit
+  comparison of BI-1 against AWQ should not be stated without the P(m>0) or %-change framing.
