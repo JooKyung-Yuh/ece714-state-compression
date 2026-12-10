@@ -6,12 +6,13 @@ Code and analysis for the paper. We ask whether compressing a language model dam
 tool-calling agents depend on: using, in a later tool call, a value the user gave much earlier in the conversation.
 
 <p align="center">
-  <img src="talk/figs/p01w_teaser.png" width="820" alt="Near and far margin change after compressing Qwen3-8B">
+  <img src="figs/teaser.png" width="760" alt="Mean near and far margin of Qwen3-8B before and after compression">
 </p>
 
-**Figure 1.** Change in margin after compressing Qwen3-8B. Open circles: the valid value is about 130 tokens before
-the call (near). Filled circles: about 2,050 tokens before (far). Conversation length is the same in both.
-Numbers under the axis are the increase in WikiText NLL.
+**Figure 1.** Mean margin (nats; log P(valid value) − log P(stale value)) before and after compressing Qwen3-8B,
+with the change from the original in parentheses. Open circles: the valid value is about 130 tokens before the tool
+call (near). Filled circles: about 2,050 tokens before (far). Conversation length is fixed. Numbers under each method
+are the increase in WikiText NLL. Held-out 1,024 scenarios, quote-inclusive margin.
 
 ## Summary
 
@@ -43,9 +44,27 @@ Generation error rate by cell (%) and mean margin in nats, with the change from 
 | original | – | 1.1 | 0.0 | 11.5 | 9.7 | 19.13 | 12.33 |
 | BI-1 (block 20) | +0.02 | 3.9 | 4.2 | 22.5 | **39.2** | 13.38 (−30%) | **4.91 (−60%)** |
 | Map-2 (blocks 10, 13) | +0.12 | 6.2 | 6.9 | 20.5 | 28.2 | 15.81 (−17%) | 6.51 (−47%) |
+| Wanda 30% | +0.02 | – | – | – | – | 19.35 (+1%) | 11.72 (−5%) |
 | Wanda 50% | +0.22 | 1.5 | 1.0 | 18.2 | 32.7 | 16.03 (−16%) | 5.10 (−59%) |
 | AWQ 4-bit | +0.05 | 5.3 | 0.6 | 11.2 | 12.6 | 21.36 (+12%) | 12.96 (+5%) |
 | NF4 4-bit | +0.04 | 3.8 | 0.4 | 9.7 | 10.7 | 21.28 (+11%) | 14.72 (+19%) |
+
+## Task design
+
+| | no stale value | stale value present |
+|---|---|---|
+| **near** (valid value ≈ 130 tokens back) | `d0o0` | `d0o1` |
+| **far** (valid value ≈ 2,050 tokens back) | `d1o0` | `d1o1` |
+
+Every scenario is rendered in all four cells at the same length. "No stale value" means no correction: the same
+number appears once under another slot name (for example a voucher reference instead of a booking reference).
+The held-out set has 16 conversation types × 64 scenarios; pilot and calibration use other types.
+
+- **Generation error rate**: the generated tool call is parsed and checked against the valid value (`sc/judge.py`).
+- **Margin**: the tool call is forced up to the argument; margin = log P(valid) − log P(stale), summed over the
+  value tokens. Larger is better, 0 is indifferent, negative prefers the stale value (`scripts/run_margin.py`).
+- **Δplacement**: loss at far minus loss at near, relative to the original model. Subtracting near removes the
+  general weakening of the model.
 
 ## Repository layout
 
@@ -61,7 +80,7 @@ Generation error rate by cell (%) and mean margin in nats, with the change from 
 ## Setup
 
 Experiments ran on single 48 GB GPUs (RTX 6000 Ada and RTX A6000) with PyTorch 2.9.0, vLLM 0.11.1 and
-Transformers 4.52.3.
+Transformers 4.57.1.
 
 ```bash
 pip install -r requirements.txt
@@ -72,7 +91,8 @@ Models are pulled from the Hugging Face Hub: `Qwen/Qwen3-8B`, `Qwen/Qwen3-8B-AWQ
 
 ## Reproducing the experiments
 
-Each step writes JSONL or JSON; pass your own paths. `--help` lists every option.
+Each step writes JSONL or JSON; pass your own paths. `--help` lists every option. The commands show the pipeline;
+the exact commands, flags and run order used for the paper are recorded in `docs/LOG.md`.
 
 **1. Data (§3).** Three splits with disjoint conversation types: pilot (builds the sensitivity map), calibration,
 and evaluation (held-out). Each scenario becomes four dialogues, one per cell, of equal length.
@@ -130,6 +150,12 @@ The analysis outputs in `results/` are enough to redraw most tables.
   distant valid value from failing to order two values outside the recent window.
 - Several analyses (recency probe, distance curve, attention-only Wanda) were done after seeing results and are
   marked post hoc in the paper and in `docs/LOG.md`.
+
+## Use of AI tools
+
+Code, experiment runs, statistics, figures and paper drafts were produced with Anthropic Claude (Claude Code and
+claude.ai) under the author's direction. The author set the research questions and design, reviewed every result,
+and rechecked the reported numbers. Details are in the paper's "Use of AI Tools" section.
 
 ## Citation
 
