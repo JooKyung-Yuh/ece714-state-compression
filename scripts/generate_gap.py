@@ -14,18 +14,21 @@ ap = argparse.ArgumentParser()
 ap.add_argument("--tokenizer", required=True)
 ap.add_argument("--n-per-family", type=int, default=6)   # 16 eval families x 6 = 96 scenarios
 ap.add_argument("--seed", type=int, default=0)
+ap.add_argument("--start", type=int, default=0)        # first scenario index
+ap.add_argument("--s-start", action="store_true")      # add level 2: S in the first exchange (S-only control)
 ap.add_argument("--out", required=True)
 a = ap.parse_args()
 
 tok = AutoTokenizer.from_pretrained(a.tokenizer)
 fams = [f for f in D.FAMILIES if f["split"] == "eval"]
-recs = [r for i in range(a.n_per_family) for f in fams for r in build_gap_scenario(tok, f, i, a.seed)]
+targets = {0: 256, 1: 1024, 2: None} if a.s_start else None
+recs = [r for i in range(a.start, a.n_per_family) for f in fams for r in build_gap_scenario(tok, f, i, a.seed, targets)]
 os.makedirs(os.path.dirname(a.out), exist_ok=True)
 with open(a.out, "w") as f:
     for r in recs:
         f.write(json.dumps(r) + "\n")
 print(f"{len(recs)} records")
-for c in ("d0g0", "d0g1", "d1g0", "d1g1"):
+for c in sorted({r["cond"] for r in recs}):
     sub = [r for r in recs if r["cond"] == c]
     dv = [r["dist_valid"] for r in sub]
     gp = [r["gap_old_new"] for r in sub]

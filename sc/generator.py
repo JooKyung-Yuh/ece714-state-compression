@@ -133,11 +133,13 @@ def generate(tok, split, n_per_family, seed=0, start=0):
 GAP_TARGET = {0: 256, 1: 1024}         # A.3: tokens from start of D (old value) to start of V
 
 
-def build_gap_scenario(tok, fam, idx, seed):
+def build_gap_scenario(tok, fam, idx, seed, gap_targets=None):
     """A.3 variant: conflict only; V near/far x old-new gap 256/1024, D moved, length fixed.
 
     Uses the same rng stream as build_scenario, so ids and fillers match the E1 scenario.
+    gap_targets: {level: target S-V gap in tokens, or None for S in the first exchange}; default GAP_TARGET.
     """
+    targets = GAP_TARGET if gap_targets is None else gap_targets
     rng = random.Random(f"{seed}-{fam['name']}-{idx}")
     old, new = make_ids(rng, fam["id_fmt"])
     tools = D.tool_schemas(fam["domain"])
@@ -192,8 +194,8 @@ def build_gap_scenario(tok, fam, idx, seed):
         for j in range(0, i + 1):
             d0, v0 = starts(j, i)
             gaps[j] = (d0, v0)
-        for g in (0, 1):
-            j = min(gaps, key=lambda k: abs(gaps[k][1] - gaps[k][0] - GAP_TARGET[g]))
+        for g, tgt in targets.items():
+            j = 0 if tgt is None else min(gaps, key=lambda k: abs(gaps[k][1] - gaps[k][0] - tgt))
             d0, v0 = gaps[j]
             msgs = layout(j, i)
             ids = render_ids(tok, msgs, tools)

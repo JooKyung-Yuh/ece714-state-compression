@@ -1229,3 +1229,21 @@ wanda30, awq, nf4. Scenario bootstrap B=2,000. Script: `scripts/analyze_matched.
   The "under half" sentence is not triggered (matched ≥ unmatched for every damage model).
 - Reading: the P(m>0) result is the cleaner baseline-free check and supports the placement claim; the margin-unit
   comparison of BI-1 against AWQ should not be stated without the P(m>0) or %-change framing.
+
+### Pre-registration (14:35 KST, before running): S-only control (V fixed, only S moves)
+Question: is the far loss "forgetting the distant valid value" or "failing to order two values / leaning to the
+first mention"? In E1 S always sits in the first exchange, so S is farther than V and is the first mention.
+Data: `generate_gap.py --s-start`, held-out families (16 eval types × idx 64–79 = 256 scenarios), conflict only,
+V near (~130) or far (~2,050) fixed, S at three positions: gap ≈256 tokens before V (g0), ≈1,024 (g1), first exchange
+(g2, the E1 layout). Length fixed. Value-only margin (`run_margin.py --no-quote`), models orig, sim1, map2, wanda50,
+awq, nf4. drop = orig − compressed; scenario bootstrap B=2,000.
+Contrasts per model: placement at fixed S gap = drop(d1g0) − drop(d0g0); S-position at fixed far V =
+drop(d1g2) − drop(d1g0).
+Predictions:
+1. placement at fixed gap: sim1, map2, wanda50 above 0 with CI above 0 (the far loss survives with S right before V).
+2. S-position at far V: map2 and wanda50 CI covers 0 or |Δ| below a third of their placement contrast; sim1 > 0
+   (gap96 showed an S–V gap effect for sim1, +2.03).
+3. awq, nf4: both contrasts within ±1.0.
+Reading fixed now: if prediction 1 holds and the S-position contrast is small, write "the far loss is mainly about
+V's distance, not about S being the first mention"; if the S-position contrast is at least as large as placement,
+write "first-mention / order effects carry a large part of the far loss".
