@@ -17,6 +17,7 @@ rng = np.random.default_rng(0)
 
 
 def load(path):
+    """Read a margin file into {scenario_id: [margin per cell in CONDS order]}."""
     x = defaultdict(dict)
     for r in map(json.loads, open(path)):
         x[r["scenario_id"]][r["cond"]] = r["margin"]
@@ -24,6 +25,7 @@ def load(path):
 
 
 def p_place(O, X):
+    """Placement contrast on P(margin > 0); returns (delta, P_orig per cell, P_comp per cell)."""
     po, px = (O > 0).mean(0), (X > 0).mean(0)
     near = po[:2].mean() - px[:2].mean()
     far = po[2:].mean() - px[2:].mean()
@@ -31,6 +33,7 @@ def p_place(O, X):
 
 
 def matched(O, X):
+    """Far-minus-near drop inside bins of equal original margin, weighted by the smaller bin count."""
     drop = O - X
     near_o, far_o = O[:, :2].ravel(), O[:, 2:].ravel()
     near_d, far_d = drop[:, :2].ravel(), drop[:, 2:].ravel()
@@ -46,12 +49,14 @@ def matched(O, X):
 
 
 def ci(f, O, X):
+    """Scenario bootstrap 95% interval of statistic f."""
     n = len(O)
     bs = [f(O[i], X[i]) for i in (rng.integers(0, n, n) for _ in range(B))]
     return np.percentile(bs, [2.5, 97.5])
 
 
 def main(root):
+    """Print the pre-registered table for every model in MODELS."""
     o = load(os.path.join(root, "hold", "margin_orig.jsonl"))
     print("model | P(m>0) orig->comp near / far | dplace_P [95% CI] | unmatched dplace | matched dplace [95% CI]")
     for m in MODELS:

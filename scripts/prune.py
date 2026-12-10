@@ -17,6 +17,7 @@ from safetensors.torch import load_file, save_file
 
 
 def select_sim(bi, k):
+    """Return the k block indices with the lowest Block Influence (ties broken by index)."""
     return sorted(sorted(range(len(bi)), key=lambda i: (bi[i], i))[:k])
 
 
@@ -32,6 +33,7 @@ def rls_to_k(rls):                                       # LoRP paper §5.1 poli
 
 
 def select_lorp(S, k, random_state=0):
+    """LoRP-style selection: cluster blocks by similarity matrix S, then drop redundant ones."""
     from sklearn.cluster import SpectralClustering
     S = np.array(S, dtype=np.float64)
     n = len(S)
