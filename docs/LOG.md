@@ -1247,3 +1247,14 @@ Predictions:
 Reading fixed now: if prediction 1 holds and the S-position contrast is small, write "the far loss is mainly about
 V's distance, not about S being the first mention"; if the S-position contrast is at least as large as placement,
 write "first-mention / order effects carry a large part of the far loss".
+
+### Environment check (15:20 KST)
+- bai-ada was re-created with a new image (system vLLM 0.34.0, torch 2.14, transformers 5.22; user site on
+  PYTHONPATH). First queue (7 value-only jobs, 14:28) failed at import; no results.
+- New venv `venv1210` + `env1210.sh` on the server pins the paper stack: vLLM 0.11.1, transformers 4.57.1,
+  torch 2.9.0+cu128 (paper: +cu129). Check: value-only margin of orig and sim1 on hold256 (1,024 records) against the
+  12/8 files: mean |diff| 0.0005 nats, max 0.25 (orig) / 0.50 (sim1); means 18.188 vs 18.187 and 9.554 vs 9.553.
+  New runs from this stack are treated as comparable with the paper runs.
+- S-only data `data/sonly256.jsonl` (1,536 records): far V gap g0 224–288, g1 994–1,057, g2 (S in first exchange)
+  1,201–1,400 (mean 1,309); near V g2 3,116–3,328. Note: for far V, g2 is only ~290 tokens farther than g1, so the
+  g2 − g1 step mainly tests "first exchange / first mention", and g2 − g0 the full S move.
