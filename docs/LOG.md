@@ -1294,3 +1294,6 @@ Cells: d0 = V near, d1 = V far; g0 = S ~257 tokens before V, g1 ~1,024, g2 = S i
   wanda50 the far loss is not caused by S being the first mention; it is largest when S and V both sit outside the
   recent window and close to each other, i.e. an ordering failure between two distant values; (b) for sim1 the first
   exchange adds loss, consistent with the S–V gap effect found in gap96. Neither account alone covers all three.
+- NF4 (00:15 KST 12/11): near g0/g1/g2 16.60 → 19.90 / 19.08 → 21.24 / 20.61 → 23.67; far 11.50 → 14.26 /
+  11.54 → 14.38 / 12.44 → 15.71. placement(g0) +0.54 [+0.15, +0.95]; S first − g0 −0.50 [−0.93, −0.08];
+  S first − g1 −0.43 [−0.80, −0.10]. Prediction 3 (within ±1.0): **holds** for NF4 on both contrasts.
