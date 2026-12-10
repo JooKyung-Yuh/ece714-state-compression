@@ -1308,3 +1308,23 @@ Qwen3-8B held-out 1,024 (orig value-only near 21.97, far 14.33):
 Granite hold256 (orig near 4.20, far 3.02): wanda50 near 3.57 (−15%), far 2.39 (−21%), Δplace +0.01 [−0.27, +0.28];
 blk0 near −0.16 (−104%), far −0.13 (−104%), Δplace −1.21 [−1.44, −0.96]; blk3 output missing (not yet checked why).
 - The quote-included Wanda dose and calibration results keep their direction on value tokens (far loses more in %).
+
+### Reviewer-2 checks on the S-only control (12/11 04:00 KST; margins as above, scenario bootstrap B=2,000)
+P(m>0) by cell (near g0/g1/g2 | far g0/g1/g2):
+- orig 0.992/1.000/1.000 | 0.938/0.930/0.953
+- sim1 0.988/0.996/0.965 | 0.672/0.602/0.633
+- map2 0.855/0.898/0.973 | 0.445/0.500/0.738
+- wanda50 0.918/0.949/0.988 | 0.391/0.414/0.668
+- awq 1.000/1.000/1.000 | 0.906/0.898/0.957 ; nf4 1.000/1.000/1.000 | 0.961/0.938/0.965
+Drop in nats (orig − compressed) [95% CI], near g0/g1/g2 | far g0/g1/g2:
+- sim1 3.30 [2.75, 3.82] / 4.90 [4.39, 5.38] / 8.09 [7.48, 8.68] | 7.27 [6.59, 7.91] / 9.47 [8.84, 10.07] / 10.43 [9.76, 11.08]
+- map2 8.39 [7.57, 9.25] / 7.86 [6.88, 8.88] / 4.23 [3.21, 5.31] | 12.65 [11.71, 13.65] / 11.86 [10.83, 12.87] / 7.08 [5.91, 8.23]
+- wanda50 8.28 [7.53, 9.03] / 8.17 [7.40, 8.94] / 5.07 [4.40, 5.78] | 12.84 [12.06, 13.60] / 12.66 [11.99, 13.40] / 9.09 [8.35, 9.84]
+- awq −3.43 / −3.16 / −1.94 | +0.28 [−0.22, 0.79] / +0.08 / −0.04 ; nf4 −3.30 / −2.16 / −3.07 | −2.76 / −2.83 / −3.26
+Observations (no new reading rule):
+- For map2 and wanda50, under half of far scenarios still prefer V when S sits 257 or 1,024 tokens before V
+  (P 0.39–0.50); with S in the first exchange 0.67–0.74.
+- g0 and g1 do not differ for map2 or wanda50 (CIs overlap at both near and far), so moving S from ~257 to ~1,024
+  tokens before V does not matter; only taking S out of the first exchange does. The same holds at near V.
+- For sim1 the drop grows as S moves away from V, at both near and far.
+- Generation on the same data (orig, sim1, map2, wanda50) is running (`runs/sonly/<model>.jsonl`).
