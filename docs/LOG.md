@@ -1297,3 +1297,14 @@ Cells: d0 = V near, d1 = V far; g0 = S ~257 tokens before V, g1 ~1,024, g2 = S i
 - NF4 (00:15 KST 12/11): near g0/g1/g2 16.60 → 19.90 / 19.08 → 21.24 / 20.61 → 23.67; far 11.50 → 14.26 /
   11.54 → 14.38 / 12.44 → 15.71. placement(g0) +0.54 [+0.15, +0.95]; S first − g0 −0.50 [−0.93, −0.08];
   S first − g1 −0.43 [−0.80, −0.10]. Prediction 3 (within ±1.0): **holds** for NF4 on both contrasts.
+
+### Result (12/11 early morning): value-token re-measurement, item 3 and magnitude pruning (scenario bootstrap B=2,000)
+Qwen3-8B held-out 1,024 (orig value-only near 21.97, far 14.33):
+- wanda60: near 13.89 (−37%), far 2.14 (−85%), Δplace +4.11 [+3.75, +4.47]
+- wanda50_taskcal: near 15.39 (−30%), far 4.87 (−66%), Δplace +2.88 [+2.58, +3.17]
+- wanda50_uc2: near 16.87 (−23%), far 4.18 (−71%), Δplace +5.05 [+4.78, +5.35]
+- mag50 (magnitude 50%): near 2.22 (−90%), far 0.18 (−99%), Δplace −5.61 [−5.90, −5.30]; the model is broken at
+  both positions, so Δplace in nats is not meaningful here (near has more to lose).
+Granite hold256 (orig near 4.20, far 3.02): wanda50 near 3.57 (−15%), far 2.39 (−21%), Δplace +0.01 [−0.27, +0.28];
+blk0 near −0.16 (−104%), far −0.13 (−104%), Δplace −1.21 [−1.44, −0.96]; blk3 output missing (not yet checked why).
+- The quote-included Wanda dose and calibration results keep their direction on value tokens (far loses more in %).
