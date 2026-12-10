@@ -1258,3 +1258,39 @@ write "first-mention / order effects carry a large part of the far loss".
 - S-only data `data/sonly256.jsonl` (1,536 records): far V gap g0 224–288, g1 994–1,057, g2 (S in first exchange)
   1,201–1,400 (mean 1,309); near V g2 3,116–3,328. Note: for far V, g2 is only ~290 tokens farther than g1, so the
   g2 − g1 step mainly tests "first exchange / first mention", and g2 − g0 the full S move.
+
+### Re-run note (12/10 evening)
+- The 15:19 queue (`gpu_queue.sh`) started several jobs on the same GPU before the first had allocated memory; all
+  but `sonly/orig` died at start with "Free memory on device ... less than desired GPU memory utilization". Re-run
+  22:55 KST with one sequential lane per GPU (`logs/lane_{0..3}.sh`).
+
+### Result (23:40 KST, partial: NF4 still running): S-only control, value-only margin, 256 scenarios
+Cells: d0 = V near, d1 = V far; g0 = S ~257 tokens before V, g1 ~1,024, g2 = S in the first exchange
+(far: ~1,309; near: ~3,227). Mean margin orig → compressed.
+
+  | model | near g0 | near g1 | near g2 | far g0 | far g1 | far g2 |
+  |---|---|---|---|---|---|---|
+  | sim1 | 16.60 → 13.30 | 19.08 → 14.18 | 20.61 → 12.52 | 11.50 → 4.23 | 11.54 → 2.08 | 12.44 → 2.02 |
+  | map2 | 16.60 → 8.21 | 19.08 → 11.22 | 20.61 → 16.38 | 11.50 → −1.15 | 11.54 → −0.32 | 12.44 → 5.36 |
+  | wanda50 | 16.60 → 8.32 | 19.08 → 10.91 | 20.61 → 15.54 | 11.50 → −1.34 | 11.54 → −1.12 | 12.44 → 3.35 |
+  | awq | 16.60 → 20.03 | 19.08 → 22.24 | 20.61 → 22.55 | 11.50 → 11.22 | 11.54 → 11.46 | 12.44 → 12.49 |
+
+  | model | placement at g0 [95% CI] | S first − g0, far V | S first − g1, far V |
+  |---|---|---|---|
+  | sim1 | +3.97 [+3.40, +4.58] | +3.16 [+2.64, +3.69] | +0.96 [+0.52, +1.41] |
+  | map2 | +4.27 [+3.37, +5.16] | −5.57 [−6.46, −4.72] | −4.78 [−5.58, −3.99] |
+  | wanda50 | +4.56 [+3.96, +5.19] | −3.75 [−4.39, −3.06] | −3.57 [−4.12, −3.04] |
+  | awq | +3.71 [+3.27, +4.16] | −0.32 [−0.79, +0.12] | −0.12 [−0.46, +0.20] |
+
+(contrasts are differences of drops = orig − compressed; positive S contrast = S in the first exchange hurts more.)
+- Prediction 1 (placement at fixed gap, damage models CI above 0): **holds** for sim1, map2, wanda50. The far loss
+  survives with S right before V.
+- Prediction 2: sim1 S-position > 0, **holds** (+3.16). map2 and wanda50 "S-position small": **fails**, and in the
+  opposite direction from a first-mention account: for map2 and wanda50, S in the first exchange is the *least*
+  harmful position. With S ~257–1,024 tokens before a far V, their far margin goes below 0 (they prefer S).
+- Prediction 3 (awq within ±1.0): S-position **holds**; placement **fails** (+3.71), but this is the near-rise
+  pattern seen before (near 16.60 → 20.03 while far stays at 11.50 → 11.22), not a far loss.
+- Reading: the reading rule fixed in advance assumed a positive S-position effect. What we see is: (a) for map2 and
+  wanda50 the far loss is not caused by S being the first mention; it is largest when S and V both sit outside the
+  recent window and close to each other, i.e. an ordering failure between two distant values; (b) for sim1 the first
+  exchange adds loss, consistent with the S–V gap effect found in gap96. Neither account alone covers all three.
