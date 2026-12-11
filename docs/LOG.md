@@ -1328,3 +1328,16 @@ Observations (no new reading rule):
   tokens before V does not matter; only taking S out of the first exchange does. The same holds at near V.
 - For sim1 the drop grows as S moves away from V, at both near and far.
 - Generation on the same data (orig, sim1, map2, wanda50) is running (`runs/sonly/<model>.jsonl`).
+
+### Result (12/11 14:50 KST): S-only control, generation (4 samples per record, 256 scenarios × 6 cells)
+Error rate (almost all errors are the stale value S; orig/sim1/map2/wanda50 stale-value outputs 169/1,163/1,546/1,674
+of 6,144), near g0/g1/g2 | far g0/g1/g2:
+- orig 0.007/0.000/0.000 | 0.070/0.062/0.097
+- sim1 0.011/0.006/0.037 | 0.325/0.403/0.372
+- map2 0.155/0.140/0.062 | 0.552/0.510/0.271
+- wanda50 0.082/0.051/0.010 | 0.631/0.574/0.322
+- Generation agrees with margin and P(m>0): for map2 and wanda50 more than half of far outputs are S when S sits
+  257–1,024 tokens before V, and about 0.3 when S is in the first exchange; sim1 does not show that drop.
+
+### Granite block 3 removed (value-only, hold256): near 4.20 → 4.78 (+14%), far 3.02 → 2.19 (−28%),
+Δplace +1.42 [+1.18, +1.68].
