@@ -1352,3 +1352,13 @@ Map-2 (14B) vs 14B orig, orig → comp (change), drop [95% CI], P(m>0) orig → 
 - Same direction as 8B Map-2: the far loss stays with S right before V, and S in the first exchange is the least
   harmful position. In 14B the loss also shrinks step by step from g0 to g1 to g2 (8B: g0 ≈ g1). Margin only;
   14B generation on this data was not run.
+
+### Value-only table for the paper (12/14, from existing files only; `scripts/vonly_table.py`, output `results/vonly_table_1214.txt`)
+- Recomputed near/far absolute margins and Δplacement with scenario and family-cluster bootstrap (B=2,000, seed 0) for
+  every value-only file on the server: hold (8B: sim1, sim4, map1, map2, wanda30/50/60, wanda50_taskcal, wanda50_uc2,
+  awq, nf4, rand4_3, mag50), m2_q14 (bi2, map1, map2, wanda50), m2_granite (sim1, relmap1 = block 1, blk0, blk2, blk3,
+  blk4, wanda50), and the S-only near cells. Values match the earlier audit entries; CIs can differ in the second
+  decimal from earlier runs because of the bootstrap seed.
+- rand4_3 value-only: near +6%, far −8%, Δplace +2.51 [family-cluster +1.37, +3.54] (mostly from near rising).
+- Not available as value-only: 8B Wanda attention-only / MLP-only, 14B bi1, Wanda attn/mlp, Wanda 60/70%, and every
+  Qwen2.5 run (only quote-included margins exist).
