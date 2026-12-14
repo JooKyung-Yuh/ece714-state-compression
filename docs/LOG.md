@@ -1341,3 +1341,14 @@ of 6,144), near g0/g1/g2 | far g0/g1/g2:
 
 ### Granite block 3 removed (value-only, hold256): near 4.20 → 4.78 (+14%), far 3.02 → 2.19 (−28%),
 Δplace +1.42 [+1.18, +1.68].
+
+### Result (12/11, logged 12/14): S-only control on Qwen3-14B, value-only margin, 256 scenarios
+Map-2 (14B) vs 14B orig, orig → comp (change), drop [95% CI], P(m>0) orig → comp:
+- near g0 24.64 → 19.71 (−20%), 4.93 [4.32, 5.55], 1.000 → 0.988; g1 24.85 → 21.69 (−13%), 3.16 [2.70, 3.65];
+  g2 24.83 → 21.45 (−14%), 3.38 [2.95, 3.84]
+- far g0 20.35 → 2.01 (−90%), 18.34 [17.22, 19.56], 1.000 → 0.562; g1 19.81 → 4.37 (−78%), 15.44 [14.27, 16.62],
+  1.000 → 0.660; g2 19.60 → 5.49 (−72%), 14.11 [12.91, 15.31], 0.988 → 0.688
+- placement at g0 +13.41 [+12.29, +14.57]; S first − g0 −4.23 [−5.19, −3.23]; S first − g1 −1.33 [−2.19, −0.48].
+- Same direction as 8B Map-2: the far loss stays with S right before V, and S in the first exchange is the least
+  harmful position. In 14B the loss also shrinks step by step from g0 to g1 to g2 (8B: g0 ≈ g1). Margin only;
+  14B generation on this data was not run.

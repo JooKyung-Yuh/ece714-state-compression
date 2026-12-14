@@ -138,6 +138,8 @@ python scripts/general_check.py --models models/bi1 --tokenizer Qwen/Qwen3-8B --
 | Fig. 7 (sublayer sensitivity) | `sublayer_sweep.py`, `analyze_ablation.py` |
 | Table 13, Fig. 9 (Wanda on attention or MLP only) | `wanda.py --modules attn|mlp` |
 | Fig. 10 (logit lens) | `logit_lens.py`, `lens_summary.py` |
+| P(m>0) and baseline-matched placement | `analyze_matched.py` |
+| S-only control (V fixed, S moved) | `generate_gap.py --s-start`, `analyze_sonly.py` |
 
 Model weights, generated dialogues and per-scenario outputs are not in this repository because of their size.
 The analysis outputs in `results/` are enough to redraw most tables.
