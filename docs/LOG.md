@@ -1362,3 +1362,21 @@ Map-2 (14B) vs 14B orig, orig → comp (change), drop [95% CI], P(m>0) orig → 
 - rand4_3 value-only: near +6%, far −8%, Δplace +2.51 [family-cluster +1.37, +3.54] (mostly from near rising).
 - Not available as value-only: 8B Wanda attention-only / MLP-only, 14B bi1, Wanda attn/mlp, Wanda 60/70%, and every
   Qwen2.5 run (only quote-included margins exist).
+
+### README reproduction check (12/14–12/15, bai-ada GPUs 0–1; GPUs 2–3 busy with another user job)
+Fresh GitHub tarball + new venv from `requirements.txt`, README commands in order (after the README fixes in commit
+162cc1b). Full scale unless noted.
+- Data (4 commands): prompts identical to the paper files (eval_hold 4,096, pilot 256, calib 512, gap96 384).
+- score_layers + prune sim k=1: removes block 20, as in the paper.
+- Original model: error rate 1.1 / 0.0 / 11.4 / 9.7% (all five outputs per record counted; Table 6 11.5 for far);
+  quote-included margin 20.55 / 17.71 / 14.30 / 10.36, mean |diff| to the paper file 0.0009; value-only identical.
+- BI-1: error rate 3.8 / 4.0 / 22.7 / 39.2% (Table 6: 3.9 / 4.2 / 22.5 / 39.2); value-only margin near 14.60, far 4.92,
+  mean |diff| 0.0001; quote-included margin 15.15 / 11.55 / 7.53 / 2.18 (Table 6 cells 15.17 / 11.59 / 7.59 / 2.22;
+  near 13.35 vs 13.38, far 4.85 vs 4.91, −60%). Per-scenario quote-included differences average 0.36 nats; cause not
+  checked (the value-only run of the same model matches exactly).
+- WikiText NLL: orig 2.3589 (paper 2.358), BI-1 2.3779, ΔNLL +0.019 (paper +0.02).
+- Sweep (reduced: none, 10, 13, 20 on pilot): near/far means within 0.03 nats of the paper sweep; per-scenario mean
+  |diff| 0.34–0.46.
+- map2 and NF4 checkpoints: byte-identical to the paper checkpoints. Wanda 50%: not byte-identical; on 40 checked
+  linear layers 12 identical and zero-mask agreement ≥ 99.97% (mean 99.995%).
+- Not run: the step-4 analysis scripts, full 36-block sweep, AWQ (published checkpoint).
