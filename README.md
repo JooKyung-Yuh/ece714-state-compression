@@ -94,35 +94,49 @@ Models are pulled from the Hugging Face Hub: `Qwen/Qwen3-8B`, `Qwen/Qwen3-8B-AWQ
 Each step writes JSONL or JSON; pass your own paths. `--help` lists every option. The commands show the pipeline;
 the exact commands, flags and run order used for the paper are recorded in `docs/LOG.md`.
 
+**0. Models and public data.** The compression scripts read the model from a local folder.
+
+```bash
+huggingface-cli download Qwen/Qwen3-8B --local-dir models/Qwen3-8B
+huggingface-cli download HuggingFaceH4/ultrachat_200k --repo-type dataset --include "data/test_sft-*" --local-dir data/heal
+huggingface-cli download Salesforce/wikitext --repo-type dataset --include "wikitext-103-raw-v1/test-*" --local-dir data/heal
+```
+
 **1. Data (§3).** Three splits with disjoint conversation types: pilot (builds the sensitivity map), calibration,
-and evaluation (held-out). Each scenario becomes four dialogues, one per cell, of equal length.
+and evaluation (held-out scenarios 64–127 of each type). Each scenario becomes four dialogues, one per cell, of equal
+length. Generation is deterministic: these commands reproduce the paper's prompts exactly.
 
 ```bash
-python scripts/generate.py --tokenizer Qwen/Qwen3-8B --split eval  --start 64 --n-per-family 128 --out data/eval_hold.jsonl
-python scripts/generate.py --tokenizer Qwen/Qwen3-8B --split pilot --n-per-family 16 --out data/pilot.jsonl
-python scripts/generate.py --tokenizer Qwen/Qwen3-8B --split calib --n-per-family 32 --out data/calib.jsonl
-python scripts/generate_gap.py --tokenizer Qwen/Qwen3-8B --out data/gap96.jsonl      # S–V gap control (§6.9)
+python scripts/generate.py --tokenizer models/Qwen3-8B --split eval  --start 64 --n-per-family 128 --out data/eval_hold.jsonl
+python scripts/generate.py --tokenizer models/Qwen3-8B --split pilot --n-per-family 16 --out data/pilot.jsonl
+python scripts/generate.py --tokenizer models/Qwen3-8B --split calib --n-per-family 32 --out data/calib.jsonl
+python scripts/generate_gap.py --tokenizer models/Qwen3-8B --out data/gap96.jsonl                  # S–V gap control (§6.9)
 ```
 
-**2. Compression (§5.1).**
+**2. Compression (§5.1).** Output paths must include a folder.
 
 ```bash
-python scripts/score_layers.py --model Qwen/Qwen3-8B --data data/calib.jsonl --cond COND --out scores.json
-python scripts/prune.py --src Qwen/Qwen3-8B --scores scores.json --method sim --k 1 --out models/bi1      # BI-k
-python scripts/layer_sweep.py --model Qwen/Qwen3-8B --data data/pilot.jsonl --configs CONFIGS --out sweep.jsonl
-python scripts/analyze_sweep.py --files sweep.jsonl --out results/map.json                               # sensitivity map
-python scripts/prune.py --src Qwen/Qwen3-8B --scores scores.json --method manual --layers 10,13 --k 2 --out models/map2
-python scripts/wanda.py --src Qwen/Qwen3-8B --calib CALIB.jsonl --sparsity 0.5 --out models/wanda50
-python scripts/quant_nf4.py --src Qwen/Qwen3-8B --out models/nf4
+python scripts/score_layers.py --model models/Qwen3-8B --data data/calib.jsonl --cond d0o0 --out runs/scores/calib_d0o0.json
+python scripts/prune.py --src models/Qwen3-8B --scores runs/scores/calib_d0o0.json --method sim --k 1 --out models/bi1   # BI-1
+# sensitivity map: remove each block alone on pilot data (36 blocks; split the list across GPUs)
+python scripts/layer_sweep.py --model models/Qwen3-8B --data data/pilot.jsonl --configs none,0,1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19,20,21,22,23,24,25,26,27,28,29,30,31,32,33,34,35 --out runs/sweep/part_a.jsonl
+python scripts/analyze_sweep.py --files "runs/sweep/part_*.jsonl" --out runs/analysis/map.json
+python scripts/prune.py --src models/Qwen3-8B --scores runs/scores/calib_d0o0.json --method manual --layers 10,13 --k 2 --out models/map2
+python scripts/wanda.py --src models/Qwen3-8B --calib data/heal --sparsity 0.5 --out models/wanda50   # UltraChat rows 0-127
+python scripts/quant_nf4.py --src models/Qwen3-8B --out models/nf4
 ```
 
-**3. Evaluation (§4).** Generation error rate and forced-prefix margin, plus general language-modeling loss.
+AWQ uses the published checkpoint `Qwen/Qwen3-8B-AWQ`.
+
+**3. Evaluation (§4).** Generation error rate (four samples and one greedy output per record), forced-prefix margin,
+and general language-modeling loss. Run the original model the same way with `--model models/Qwen3-8B --name orig`.
 
 ```bash
-python scripts/run_nextcmd.py --model models/bi1 --name bi1 --tokenizer Qwen/Qwen3-8B --data data/eval_hold.jsonl --out runs/hold
-python scripts/run_margin.py  --model models/bi1 --name bi1 --tokenizer Qwen/Qwen3-8B --data data/eval_hold.jsonl --out runs/hold
-python scripts/run_margin.py  ... --no-quote                     # value-token margin (§6.8)
-python scripts/general_check.py --models models/bi1 --tokenizer Qwen/Qwen3-8B --wiki WIKI --chat CHAT --out general.json
+python scripts/run_nextcmd.py --model models/bi1 --name bi1 --tokenizer models/Qwen3-8B --data data/eval_hold.jsonl --out runs/hold/bi1.jsonl
+python scripts/run_margin.py  --model models/bi1 --name bi1 --tokenizer models/Qwen3-8B --data data/eval_hold.jsonl --out runs/hold/margin_bi1.jsonl
+python scripts/run_margin.py  --model models/bi1 --name bi1 --tokenizer models/Qwen3-8B --data data/eval_hold.jsonl --out runs/hold/vmargin_bi1.jsonl --no-quote   # value tokens only (§6.8)
+python scripts/general_check.py --models orig=models/Qwen3-8B,bi1=models/bi1 --tokenizer models/Qwen3-8B \
+  --wiki data/heal/wikitext-103-raw-v1/test-00000-of-00001.parquet --chat data/heal/data --out runs/general.json
 ```
 
 **4. Analysis.**
