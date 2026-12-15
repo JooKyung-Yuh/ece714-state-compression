@@ -96,7 +96,7 @@ sec("Outline");
 {
   const s = slide("오늘의 순서", "순서는 이렇습니다. 왜 이 질문을 하게 됐는지 말씀드리고, 결과를 한 장으로 먼저 보여 드린 뒤, 방법과 실험, 견고성 확인, 결론 순으로 가겠습니다.");
   text(s, "Outline", { x: 0.7, y: 0.18, w: 10, h: 0.5, fontSize: 28, bold: true, color: INK });
-  ["Motivation", "Results (one-slide summary)", "Method", "Experiments", "Ablation", "Conclusion"].forEach((t, i) => {
+  ["Motivation", "Results (one-slide summary)", "Method", "Experiments", "Ablation (분석 1–5)", "Conclusion"].forEach((t, i) => {
     text(s, [{ text: String(i + 1) + "   ", options: { bold: true, color: BLUE } }, { text: t, options: { bold: i === 1 } }], { x: 1.2, y: 1.7 + i * 0.75, w: 10.5, h: 0.6, fontSize: 26 });
   });
 }
@@ -194,7 +194,7 @@ sec("Method");
     "어떻게 쟀는지 보겠습니다. 막대 하나가 약 4천 토큰짜리 대화 하나입니다. 오른쪽 끝이 도구 호출입니다. 네 줄 모두 대화 길이가 같습니다. 바뀌는 것은 두 가지입니다. 첫째, 파란 valid value가 호출 바로 앞이면 near, 2천 토큰쯤 앞이면 far입니다. 둘째, 빨간 stale value가 있느냐 없느냐입니다. stale value는 항상 대화 첫머리에 고정이고, 움직이는 건 valid value뿐입니다. 이렇게 한 번에 하나씩만 바꾸고 길이를 고정해야, 틀린 이유가 거리 때문인지 가릴 수 있습니다. 시나리오 1,024개마다 이 네 편을 모두 만들어 4,096편이 되고, 원본과 압축 모델이 같은 4,096편을 풀어서 칸별 평균을 비교합니다. 1,024개를 넷으로 나누는 것이 아닙니다.\n\n[참고] 참고: held-out 기준 near는 호출 93–164 토큰 앞, far는 2,013–2,080 토큰 앞. 따옴표 포함 margin 기준 S–V 간격 대조에서 BI-4의 압축×간격 효과 −0.003 [−0.040, +0.036].");
   text(s, "Method", { x: 0.7, y: 0.18, w: 10, h: 0.5, fontSize: 28, bold: true, color: INK });
   fig(s, P("k1_design.png"), "2x2 design: near/far x with/without stale value", { y: 1.4, h: 5.0 });
-  caption(s, "near: V가 호출 약 130 토큰 앞 · far: 약 2,050 토큰 앞. S는 첫 교환에 고정. 시나리오 1,024개 × 대화 4편 = 4,096편.", 6.5);
+  caption(s, "near: V가 호출 약 130 토큰 앞 · far: 약 2,050 토큰 앞. S는 첫 교환에 고정. stale 없음 칸: 같은 숫자가 다른 이름표로 나옴.", 6.5);
 }
 {
   const s = slide("stale 있음과 없음의 차이는 첫 문장의 이름표 하나다", "stale value가 없다는 게 무슨 뜻인지 실제 문장으로 보겠습니다. 왼쪽은 손님이 예약 번호를 말했다가 나중에 정정하는 대화입니다. 첫 번호가 stale value입니다. 오른쪽은 정정이 없는 대화입니다. 같은 숫자가 나오지만 예약 번호가 아니라 바우처 번호라는 이름표로 나옵니다. 그래서 예약 번호는 파란 값 하나뿐입니다. 숫자는 같고 이름표만 다르고, 정답과 대화 길이도 두 쪽이 같습니다. 그래서 두 조건의 차이는 정정이 있느냐 하나뿐입니다. 이상한 값이나 오류를 넣은 것이 아닙니다.");
@@ -279,21 +279,13 @@ sec("Ablation");
 {
   const s = slide("Layer pruning의 위치 손상은 다른 모델과 두 번째 seed에서도 나타난다", "분석 3. 이 결과가 한 모델, 한 데이터에서만 나오는지 물었습니다. 데이터를 새 seed로 다시 만들고, Qwen3-14B, Qwen2.5, Granite, Hermes에서도 Δplacement를 쟀습니다. seed를 바꿔도 크기가 거의 같았고, 이것은 실행 전에 적은 예측대로입니다. 14B에서 Map-2가 가장 크고 Granite에서도 Map 블록 하나로 나타납니다. 반면 BI로 고른 블록은 다른 모델에서 거의 손상이 없습니다.");
   text(s, "Ablation", { x: 0.7, y: 0.18, w: 10, h: 0.5, fontSize: 28, bold: true, color: INK });
-  fig(s, P("p05_models.png"), "Delta placement across models and seeds", { x: 0.6, y: 1.4, w: 8.4, h: 5.0 });
-  text(s, [
-    { text: "Δplacement > 0", options: { bold: true, breakLine: true } },
-    { text: "far에서 margin을 더 많이 잃음", options: { breakLine: true } },
-    { text: " ", options: { breakLine: true } },
-    { text: "seed 2", options: { bold: true, breakLine: true } },
-    { text: "새로 생성한 256 시나리오. 예측(부호 유지, 크기 50% 이상, 양자화 ≤ +0.02)을 실행 전에 기록했고 모두 충족", options: { breakLine: true } },
-    { text: " ", options: { breakLine: true } },
-    { text: "색: BI 파랑, Map 보라, Wanda 빨강, AWQ 초록, NF4 주황", options: {} },
-  ], { x: 9.4, y: 1.8, w: 3.4, h: 4.4, fontSize: 15, color: "444444" });
+  fig(s, P("p05w_models.png"), "Delta placement across models and seeds", { y: 1.4, h: 4.75 });
+  caption(s, "Δplacement > 0: far에서 margin을 더 많이 잃음. 보라: Map, 회색: 그 밖. 95% CI, 따옴표 포함 margin. seed 2는 새로 만든 256 시나리오, 예측을 실행 전에 기록했고 모두 충족.", 6.25);
 }
 {
   const s = slide("Pilot에서 만든 블록 지도가 held-out 유형의 sublayer 민감도를 예측한다", "분석 4. 어느 층이 관련되는지 물었습니다. pilot 4개 유형에서 블록을 하나씩 빼 보며 지도를 만들고, 지도 상위 블록의 attention과 MLP를 하나씩 끄는 실험을 지도에 쓰지 않은 유형에서 했습니다. 점들이 대각선 근처에 있고, 실행 전에 정한 지표 기준 순위 상관은 0.89입니다. 다만 손상은 한 곳에 모여 있지 않고 블록 5에서 20 사이에 퍼져 있습니다. 그래서 처음 세웠던 '한 곳에 국소화됐다'는 주장은 철회했고, 남은 주장은 '지도로 예측할 수 있다'입니다.");
   text(s, "Ablation", { x: 0.7, y: 0.18, w: 10, h: 0.5, fontSize: 28, bold: true, color: INK });
-  fig(s, P("p08_sublayer.png"), "pilot vs held-out sublayer sensitivity", { x: 0.6, y: 1.45, w: 6.6, h: 4.9 });
+  fig(s, P("p08w_sublayer.png"), "pilot vs held-out sublayer sensitivity", { x: 0.5, y: 1.4, w: 6.9, h: 4.9 });
   text(s, [
     { text: "사전 등록 (R4)", options: { bold: true, breakLine: true } },
     { text: "예측: 순위 상관 ≥ 0.6, 지도 상위 > 대조", options: { breakLine: true } },
@@ -304,17 +296,23 @@ sec("Ablation");
   text(s, "민감한 sublayer는 블록 5–20에 퍼져 있다", { x: 7.6, y: 5.2, w: 5.1, h: 0.4, fontSize: 16, bold: true });
 }
 {
+  const s = slide("분석 5. S만 옮기면: Map-2·Wanda 50%는 S가 대화 첫머리일 때 가장 덜 아프다", "분석 5. 지금 설계에서는 예전 값 S가 항상 대화 첫머리에 있습니다. 그래서 '먼 값을 잊는 것'인지 '첫 언급에 끌리는 것'인지 물었습니다. 정답 V는 far에 고정하고 S만 V 바로 앞 257 토큰, 1,024 토큰, 대화 첫머리로 옮겼습니다. 실행 전에 예측을 적었습니다. S를 V 바로 앞에 두어도 far 손실은 그대로 남았습니다. 그런데 Map-2와 Wanda 50%는 예측과 반대로, S가 첫머리에 있을 때 가장 덜 아팠습니다. S가 중간에 있으면 margin이 0 아래로 내려가, 모델이 예전 값을 더 선호합니다. 실제 생성에서도 far 호출의 51에서 63%가 틀렸고, 첫머리일 때는 27에서 32%였습니다. 그래서 이 두 방법은 첫 언급에 끌린다기보다, 최근 구간 밖에 있는 두 값의 순서를 가리지 못하는 쪽에 가깝습니다. BI-1은 이 패턴이 아니어서, 한 가지 설명으로 다 덮지는 못합니다. Qwen3-14B의 Map-2도 같은 방향이었습니다. 다만 margin만 쟀습니다.");
+  text(s, "Ablation", { x: 0.7, y: 0.18, w: 10, h: 0.5, fontSize: 28, bold: true, color: INK });
+  fig(s, P("p13w_sonly.png"), "far margin by position of S", { y: 1.4, h: 4.75 });
+  caption(s, "Qwen3-8B, 256 scenarios, 값 토큰 margin, V는 far에 고정. far 생성 오류율 (S 257 / 1,024 / 첫머리): Map-2 55 / 51 / 27%, Wanda 50% 63 / 57 / 32%, 원본 7 / 6 / 10%. 14B Map-2도 같은 방향(margin만). 사전 등록, 예측 일부 틀림.", 6.25);
+}
+{
   const s = slide("값 토큰만 재고 유형 단위 CI를 써도 far 손실은 남는다",
     "이 결과가 측정 방식 탓은 아닌지 다시 확인했습니다. 원래 margin에는 값 뒤 닫는 따옴표 토큰이 들어가 있었습니다. 이걸 빼고 값 토큰만으로 다시 쟀습니다. 그리고 신뢰구간을 대화 유형 단위로 다시 뽑았습니다. 앞 그림은 처음 잰 값이고 이 표는 다시 잰 값이라, 숫자가 조금 다르지만 방향은 같습니다. 빨간 far 열을 보시면, 손상 모델은 모두 far가 near보다 크게 줄었습니다. 실행 전에 적은 예측대로입니다. AWQ의 양수는 near가 오른 탓이고, NF4는 0 근처입니다.");
   text(s, "Ablation", { x: 0.7, y: 0.18, w: 10, h: 0.5, fontSize: 28, bold: true, color: INK });
   {
     const cell = (t, o = {}) => ({ text: t, options: Object.assign({ border: [{ type: "none" }, { type: "none" }, { pt: 0.5, color: RULE }, { type: "none" }] }, o) });
-    const R = [["압축", "near margin 변화율", "far margin 변화율", "Δplacement (margin 차) [95% CI]"], ["8B BI-1", "−34%", "−66%", "+2.04 [0.87, 3.17]"], ["8B Map-2", "−16%", "−46%", "+3.12 [1.72, 4.66]"], ["8B Wanda 50%", "−20%", "−60%", "+4.22 [2.91, 5.66]"], ["8B AWQ / NF4", "+10% / +10%", "+2% / +16%", "+1.97 (near 상승) / −0.10"], ["14B Map-2", "−10%", "−59%", "+10.14 [6.91, 13.61]"], ["Granite Map-1", "−5%", "−89%", "+2.48 [1.95, 3.02]"]];
+    const R = [["압축", "near margin 변화율", "far margin 변화율", "Δplacement (margin 차) [95% CI]"], ["8B BI-1", "−34%", "−66%", "+2.04 [0.91, 3.20]"], ["8B Map-2", "−16%", "−46%", "+3.12 [1.75, 4.57]"], ["8B Wanda 50%", "−20%", "−60%", "+4.22 [2.81, 5.60]"], ["8B AWQ / NF4", "+10% / +10%", "+2% / +16%", "+1.97 (near 상승) / −0.10"], ["14B Map-2", "−10%", "−59%", "+10.14 [7.05, 13.60]"], ["Granite Map-1", "−5%", "−89%", "+2.48 [1.97, 3.03]"]];
     const hd = R[0].map((t) => cell(t, { bold: true, color: MUTE, border: [{ type: "none" }, { type: "none" }, { pt: 1.5, color: INK }, { type: "none" }] }));
     const bd = R.slice(1).map((r) => r.map((t, j) => cell(t, j === 2 ? { bold: true, color: RED } : j === 0 ? { bold: true } : {})));
     s.addTable([hd, ...bd], { x: 1.2, y: 1.55, w: 10.9, colW: [2.6, 1.9, 1.9, 4.5], fontFace: FONT, fontSize: 18, color: INK, margin: [0, 0.12, 0, 0.12], valign: "middle", rowH: 0.52 });
   }
-  caption(s, "값 토큰만 잰 margin (닫는 따옴표 제외), held-out (8B 1,024, 14B·Granite 256 scenarios). 빨간 열이 far. 전체 표는 백업. 무작위 4블록은 재측정 중.", 5.75);
+  caption(s, "값 토큰만 잰 margin (닫는 따옴표 제외), held-out (8B 1,024, 14B·Granite 256 scenarios). 빨간 열이 far. CI는 대화 유형 16개 단위 cluster bootstrap. 무작위 4블록(rand4_3) +2.51은 near 상승 때문.", 5.75);
 }
 {
   const s = slide("관찰: 8B의 차이는 attention에서 난다. 왜 그런지는 아직 모른다",
@@ -337,18 +335,18 @@ sec("Conclusion");
 }
 {
   const s = slide("한계: 판정은 Qwen 계열 중심, 기제는 sublayer 수준까지",
-    "한계는 세 가지입니다. 생성 오답률로 판정한 것은 Qwen 계열뿐입니다. Granite의 민감한 블록은 Qwen보다 훨씬 앞쪽이라 같은 기제인지 모릅니다. 과제는 합성 대화, 숫자 slot 한 형식입니다. 다음 실험은 두 가지만 말씀드리면, stale value 위치만 옮기는 대조와 자연 대화·문자열 slot으로의 확장입니다. 그리고 이 진단 평가를 과제 종류와 모델 계열을 넓혀 벤치마크로 확장할 계획입니다.\n\n[참고] 참고: 다른 다음 실험은 Granite 호출 형식을 맞춘 생성 평가, 8B attention head 직접 비교, Map 블록을 피하는 pruning 검증.");
+    "한계는 세 가지입니다. 생성 오답률로 판정한 것은 Qwen 계열뿐입니다. Granite의 민감한 블록은 Qwen보다 훨씬 앞쪽이라 같은 기제인지 모릅니다. 과제는 합성 대화, 숫자 slot 한 형식입니다. 넷째, 먼 값을 잊는 것인지 순서를 못 가리는 것인지는 S만 옮기는 실험으로 일부만 답했습니다. Map-2와 Wanda 50%는 순서 쪽에 가깝지만 BI-1은 설명되지 않습니다. 다음 실험은 자연 대화·문자열 slot으로의 확장과, 생성 기준의 다른 계열 평가입니다. 그리고 이 진단 평가를 과제 종류와 모델 계열을 넓혀 벤치마크로 확장할 계획입니다.\n\n[참고] 참고: 다른 다음 실험은 Granite 호출 형식을 맞춘 생성 평가, 8B attention head 직접 비교, Map 블록을 피하는 pruning 검증.");
   text(s, "Conclusion", { x: 0.7, y: 0.18, w: 10, h: 0.5, fontSize: 28, bold: true, color: INK });
-  ["생성 오답률로 판정한 것은 Qwen 계열뿐, 다른 계열은 margin만", "Granite의 민감한 블록(1–4)은 Qwen(5–20)보다 훨씬 앞: 같은 기제인지 모른다", "과제는 합성 고객지원 대화, 숫자 slot 한 형식"].forEach((t, i) => {
-    text(s, String(i + 1), { x: 0.8, y: 1.9 + i * 1.3, w: 0.6, h: 0.8, fontSize: 30, bold: true, color: BLUE });
-    text(s, t, { x: 1.5, y: 2.0 + i * 1.3, w: 11.0, h: 0.9, fontSize: 22 });
+  ["생성 오답률로 판정한 것은 Qwen 계열뿐, 다른 계열은 margin만", "Granite의 민감한 블록(1–4)은 Qwen(5–20)보다 훨씬 앞: 같은 기제인지 모른다", "과제는 합성 고객지원 대화, 숫자 slot 한 형식", "먼 값 망각 대 순서 판단: S만 옮기기로 일부만 답함 (BI-1은 미해결)"].forEach((t, i) => {
+    text(s, String(i + 1), { x: 0.8, y: 1.75 + i * 1.1, w: 0.6, h: 0.8, fontSize: 30, bold: true, color: BLUE });
+    text(s, t, { x: 1.5, y: 1.85 + i * 1.1, w: 11.0, h: 0.9, fontSize: 22 });
   });
 }
 {
   const s = pres.addSlide({ masterName: "TITLE", sectionTitle: section });
   s.addText("압축 모델은 perplexity로 안 보이게, 대화 앞쪽 값부터 잊는다", { placeholder: "title" });
-  s.addText("Qwen3-8B: BI-1 far −60% vs near −30%, ΔNLL +0.02 · 다른 모델: 민감한 블록 제거 시 · 4-bit quantization: 없음\n질문 받겠습니다 · docs/LOG.md, docs/PAPER_DRAFT.md", { placeholder: "body" });
-  s.addNotes("한 문장으로 다시 말하면, 압축된 모델은 perplexity로는 안 보이게 대화 앞쪽의 값을 잘 못 쓰게 됩니다. 이 장을 띄워 둔 채로 질문 받겠습니다.\n\n[예상 질문]\nQ. BI-1은 위치가 아니라 S와 V 사이 간격 때문 아닌가?\nA. 부분적으로 맞습니다. S–V 간격만 바꾼 대조(gap96)에서 BI-1은 간격 효과가 +2.03 [1.68, 2.40]으로 0이 아니었고, 간격 효과가 없을 거라는 제 사전 예측은 틀렸습니다. 다만 같은 데이터에서 위치 효과는 +4.59로 그 두 배이고, Map-2(간격 −0.26)와 Wanda 50%(+0.12)는 간격 효과가 0 근처입니다.\nQ. 결국 Qwen3-8B 하나의 이야기 아닌가?\nA. Wanda가 강한 것은 8B뿐입니다(값 토큰 기준 14B +2.32, Qwen2.5 +0.59). 하지만 layer pruning은 Map으로 고른 블록을 빼면 Qwen3-14B(+10.14), Qwen2.5-7B, 다른 계열 Granite(far −89%)에서도 나타납니다. 그래서 주장 범위를 '8B, 그리고 다른 모델에서는 민감한 블록 제거'로 좁혀 말했습니다.\nQ. margin에 닫는 따옴표 토큰이 섞여 있지 않나?\nA. 맞는 지적이라 값 토큰만으로 다시 쟀습니다. 견고성 장의 표가 그 결과이고, 대화 유형 단위 cluster CI로도 사전 등록 예측이 모두 유지됐습니다. NF4는 0 근처, AWQ의 양수는 near 상승 탓입니다.\nQ. 먼 값을 잊는 것인가, 최근 창 밖 두 값의 순서를 못 가리고 첫 언급으로 기우는 것인가?\nA. 좋은 지적입니다. S는 항상 첫 교환에 있어 V보다 더 멀고, far + stale 오류에서 가장 흔한 것은 S를 고른 경우입니다. 지금 설계로는 '먼 값을 잊음'과 '첫 언급으로 기욺'을 가르지 못합니다. V를 far에 고정하고 S 위치만 옮기는 후속 실험이 필요합니다.\nQ. 데이터가 얼마나 다양한가?\nA. 대화 유형은 24개입니다. 다만 모든 대화가 같은 잡담 문장 72개 가운데 60여 개를 순서만 바꿔 쓰는 합성 템플릿입니다. 이것은 한계로 인정하고, 자연 대화로의 확장이 후속 과제입니다.\nQ. 압축 모델이 그냥 가장 최근 숫자를 베끼는 것 아닌가?\nA. 그래서 따로 시험을 만들었습니다. 요청 직전에 다른 이름표의 숫자를 하나 더 넣어서, 가장 최근 숫자를 베끼면 틀리게 했습니다. 원본도 near는 91% 맞히지만 far는 37%만 맞힙니다. 원본부터 최근 숫자에 끌린다는 뜻입니다. 압축 모델은 더 낮아서, Wanda 50%는 far 11%입니다. 백업 장에 있습니다.\nQ. 왜 이런 손상이 생기나?\nA. 모릅니다. 관찰된 것은 8B에서 Wanda를 attention에만 걸어도 far가 55% 줄고 MLP만으로는 그렇지 않다는 것까지이고, 이것도 사후 분석입니다. 어떤 head가 관련되는지는 다음 실험으로 남겨 두었습니다.");
+  s.addText("Qwen3-8B: BI-1 far −60% vs near −30%, ΔNLL +0.02 · 다른 모델: 민감한 블록 제거 시 · 4-bit quantization: 없음\n질문 받겠습니다 · 코드와 결과: github.com/JooKyung-Yuh/ece714-state-compression", { placeholder: "body" });
+  s.addNotes("한 문장으로 다시 말하면, 압축된 모델은 perplexity로는 안 보이게 대화 앞쪽의 값을 잘 못 쓰게 됩니다. 이 장을 띄워 둔 채로 질문 받겠습니다.\n\n[예상 질문]\nQ. BI-1은 위치가 아니라 S와 V 사이 간격 때문 아닌가?\nA. 부분적으로 맞습니다. S–V 간격만 바꾼 대조(gap96)에서 BI-1은 간격 효과가 +2.03 [1.68, 2.40]으로 0이 아니었고, 간격 효과가 없을 거라는 제 사전 예측은 틀렸습니다. 다만 같은 데이터에서 위치 효과는 +4.59로 그 두 배이고, Map-2(간격 −0.26)와 Wanda 50%(+0.12)는 간격 효과가 0 근처입니다.\nQ. 결국 Qwen3-8B 하나의 이야기 아닌가?\nA. Wanda가 강한 것은 8B뿐입니다(값 토큰 기준 14B +2.32, Qwen2.5 +0.59). 하지만 layer pruning은 Map으로 고른 블록을 빼면 Qwen3-14B(+10.14), Qwen2.5-7B, 다른 계열 Granite(far −89%)에서도 나타납니다. 그래서 주장 범위를 '8B, 그리고 다른 모델에서는 민감한 블록 제거'로 좁혀 말했습니다.\nQ. margin에 닫는 따옴표 토큰이 섞여 있지 않나?\nA. 맞는 지적이라 값 토큰만으로 다시 쟀습니다. 견고성 장의 표가 그 결과이고, 대화 유형 단위 cluster CI로도 사전 등록 예측이 모두 유지됐습니다. NF4는 0 근처, AWQ의 양수는 near 상승 탓입니다.\nQ. 먼 값을 잊는 것인가, 최근 창 밖 두 값의 순서를 못 가리고 첫 언급으로 기우는 것인가?\nA. 좋은 지적입니다. S는 항상 첫 교환에 있어 V보다 더 멀고, far + stale 오류에서 가장 흔한 것은 S를 고른 경우입니다. 그래서 V를 far에 고정하고 S 위치만 옮기는 실험을 사전 등록하고 돌렸습니다(분석 5). Map-2와 Wanda 50%는 S가 첫머리일 때 오히려 가장 덜 아파서, 첫 언급 편향보다는 최근 구간 밖 두 값의 순서 판단 실패에 가깝습니다. BI-1은 첫머리일 때 더 아파서 한 가지로 설명되지 않습니다.\nQ. 데이터가 얼마나 다양한가?\nA. 대화 유형은 24개입니다. 다만 모든 대화가 같은 잡담 문장 72개 가운데 60여 개를 순서만 바꿔 쓰는 합성 템플릿입니다. 이것은 한계로 인정하고, 자연 대화로의 확장이 후속 과제입니다.\nQ. 압축 모델이 그냥 가장 최근 숫자를 베끼는 것 아닌가?\nA. 그래서 따로 시험을 만들었습니다. 요청 직전에 다른 이름표의 숫자를 하나 더 넣어서, 가장 최근 숫자를 베끼면 틀리게 했습니다. 원본도 near는 91% 맞히지만 far는 37%만 맞힙니다. 원본부터 최근 숫자에 끌린다는 뜻입니다. 압축 모델은 더 낮아서, Wanda 50%는 far 11%입니다. 백업 장에 있습니다.\nQ. 왜 이런 손상이 생기나?\nA. 모릅니다. 관찰된 것은 8B에서 Wanda를 attention에만 걸어도 far가 55% 줄고 MLP만으로는 그렇지 않다는 것까지이고, 이것도 사후 분석입니다. 어떤 head가 관련되는지는 다음 실험으로 남겨 두었습니다.");
 }
 sec("Backup");
 {

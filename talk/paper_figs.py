@@ -568,3 +568,86 @@ if __name__ == "__main__":
     for f in (fig_teaser, fig_error_cells, fig_nll, fig_resid, fig_models, fig_probe, fig_distance, fig_sublayer,
               fig_map_vs_bi, fig_granite, fig_wanda_split, fig_lens, fig_teaser_wide, fig_error_wide, fig_nll_wide, fig_map_wide, fig_wanda_wide):
         f()
+
+
+def fig_sonly_wide():
+    """S-only control: far margin by position of S (V fixed far), value-token margin, 256 scenarios."""
+    C6 = ["d0g0", "d0g1", "d0g2", "d1g0", "d1g1", "d1g2"]
+
+    def load6(m):
+        x = defaultdict(dict)
+        for r in map(json.loads, open(os.path.join(DATA, "sonly", f"vmargin_{m}.jsonl"))):
+            x[r["scenario_id"]][r["cond"]] = r["margin"]
+        return np.array([[v[c] for c in C6] for v in x.values() if all(c in v for c in C6)])
+
+    items = [("original", "orig", C_ORIG), ("BI-1", "sim1", C_BI), ("Map-2", "map2", C_MAP),
+             ("Wanda 50%", "wanda50", C_WANDA), ("AWQ 4-bit", "awq", "#9a9a9a")]
+    xs = ["S 257 tokens\nbefore V", "S 1,024 tokens\nbefore V", "S in the\nfirst exchange"]
+    fig, ax = plt.subplots(figsize=(12.0, 6.0))
+    for lab, m, col in items:
+        M = load6(m)
+        far = M[:, 3:].mean(0)
+        key = m in ("map2", "wanda50")
+        ax.plot(range(3), far, "-o", color=col, lw=3.0 if key else 2.0, ms=10 if key else 7,
+                alpha=1.0 if key or m == "orig" else 0.8, zorder=3 if key else 2)
+        dy = {"orig": 12, "awq": -14}.get(m, 0)
+        ax.annotate(lab, (2, far[2]), xytext=(14, dy), textcoords="offset points", va="center", fontsize=15,
+                    color=col, fontweight="bold" if key else "normal")
+    ax.axhline(0, color="#222222", lw=1.0)
+    ax.axhspan(-3, 0, color="#f6e3e3", zorder=0)
+    ax.text(2.75, -2.4, "below 0: prefers the stale value S", fontsize=14, color="#a02020", ha="right")
+    ax.set_xticks(range(3), xs, fontsize=15)
+    ax.set_xlim(-0.3, 2.8)
+    ax.set_ylim(-3, 15.5)
+    ax.tick_params(axis="y", labelsize=14)
+    ax.set_ylabel("far margin (nats), V fixed ≈2,050 tokens back", fontsize=15)
+    ax.grid(axis="x", visible=False)
+    save(fig, "p13w_sonly.png")
+
+
+def fig_models_wide():
+    """Δplacement with 95% CI by model; Map highlighted, others grey (quote-inclusive, as in p05)."""
+    groups = [("Qwen3-8B", "hold", [("BI-1", "sim1"), ("Map-2", "map2"), ("Wanda 50%", "wanda50"), ("AWQ", "awq")]),
+              ("Qwen3-8B, seed 2", "seed1", [("BI-1", "sim1"), ("Map-1", "map1"), ("Wanda 50%", "wanda50"), ("AWQ", "awq")]),
+              ("Qwen3-14B", "m2_q14", [("BI-1", "bi1"), ("Map-2", "map2"), ("Wanda 50%", "wanda50")]),
+              ("Qwen2.5-7B", "m2_q25", [("BI-1", "sim1"), ("Map-1", "hist1"), ("Wanda 50%", "wanda50")]),
+              ("Granite-3.3-8B", "m2_granite", [("BI-1", "sim1"), ("Map-1", "relmap1"), ("Wanda 50%", "wanda50")])]
+    fig, axes = plt.subplots(1, 5, figsize=(13.0, 5.4))
+    for ax, (g, d, items) in zip(axes, groups):
+        for j, (lab, m) in enumerate(items):
+            e, lo, hi = placement(d, m)
+            col = C_MAP if lab.startswith("Map") else "#9a9a9a"
+            ax.errorbar(j, e, yerr=[[e - lo], [hi - e]], fmt="o", ms=10 if col == C_MAP else 7, color=col,
+                        elinewidth=2.4, capsize=0)
+        ax.axhline(0, color="#222222", lw=0.9)
+        ax.set_xticks(range(len(items)), [a for a, _ in items], rotation=40, ha="right", rotation_mode="anchor",
+                      fontsize=14)
+        ax.tick_params(axis="y", labelsize=13)
+        ax.grid(axis="x", visible=False)
+        ax.set_xlim(-0.6, len(items) - 0.4)
+        ax.set_title(g, fontsize=16)
+    axes[0].set_ylabel("Δplacement (nats)", fontsize=15)
+    fig.tight_layout(w_pad=1.2)
+    save(fig, "p05w_models.png")
+
+
+def fig_sublayer_wide():
+    a = load_res("a1_hold.json")
+    fig, ax = plt.subplots(figsize=(8.4, 6.2))
+    for k, v in a.items():
+        attn = k.endswith("a")
+        col = C_WANDA if attn else C_BI
+        ax.plot(v["pilot_rel"], v["hold_rel"], "o" if attn else "s", ms=11, color=col)
+        if v["hold_rel"] > 0.25:
+            ax.annotate(f"block {k[:-1]} {'attn' if attn else 'MLP'}", (v["pilot_rel"], v["hold_rel"]),
+                        xytext=(8, -4), textcoords="offset points", fontsize=14)
+    lim = [-0.1, 0.5]
+    ax.plot(lim, lim, color="#999999", lw=1.0, ls="--")
+    ax.set_xlim(*lim); ax.set_ylim(*lim)
+    ax.set_xlabel("pilot: relative far − near loss", fontsize=16)
+    ax.set_ylabel("held-out: relative far − near loss", fontsize=16)
+    ax.tick_params(labelsize=14)
+    ax.plot([], [], "o", ls="", ms=11, color=C_WANDA, label="attention sublayer")
+    ax.plot([], [], "s", ls="", ms=11, color=C_BI, label="MLP sublayer")
+    ax.legend(loc="upper left", fontsize=15)
+    save(fig, "p08w_sublayer.png")

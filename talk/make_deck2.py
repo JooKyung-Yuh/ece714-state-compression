@@ -58,7 +58,7 @@ QA = [
     ("BI-1은 위치가 아니라 S와 V 사이 간격 때문 아닌가?", "부분적으로 맞습니다. S–V 간격만 바꾼 대조(gap96)에서 BI-1은 간격 효과가 +2.03 [1.68, 2.40]으로 0이 아니었고, 간격 효과가 없을 거라는 제 사전 예측은 틀렸습니다. 다만 같은 데이터에서 위치 효과는 +4.59로 그 두 배이고, Map-2(간격 −0.26)와 Wanda 50%(+0.12)는 간격 효과가 0 근처입니다."),
     ("결국 Qwen3-8B 하나의 이야기 아닌가?", "Wanda가 강한 것은 8B뿐입니다(값 토큰 기준 14B +2.32, Qwen2.5 +0.59). 하지만 layer pruning은 Map으로 고른 블록을 빼면 Qwen3-14B(+10.14), Qwen2.5-7B, 다른 계열 Granite(far −89%)에서도 나타납니다. 그래서 주장 범위를 '8B, 그리고 다른 모델에서는 민감한 블록 제거'로 좁혀 말했습니다."),
     ("margin에 닫는 따옴표 토큰이 섞여 있지 않나?", "맞는 지적이라 값 토큰만으로 다시 쟀습니다. 견고성 장의 표가 그 결과이고, 대화 유형 단위 cluster CI로도 사전 등록 예측이 모두 유지됐습니다. NF4는 0 근처, AWQ의 양수는 near 상승 탓입니다."),
-    ("먼 값을 잊는 것인가, 최근 창 밖 두 값의 순서를 못 가리고 첫 언급으로 기우는 것인가?", "좋은 지적입니다. S는 항상 첫 교환에 있어 V보다 더 멀고, far + stale 오류에서 가장 흔한 것은 S를 고른 경우입니다. 지금 설계로는 '먼 값을 잊음'과 '첫 언급으로 기욺'을 가르지 못합니다. V를 far에 고정하고 S 위치만 옮기는 후속 실험이 필요합니다."),
+    ("먼 값을 잊는 것인가, 최근 창 밖 두 값의 순서를 못 가리고 첫 언급으로 기우는 것인가?", "좋은 지적입니다. S는 항상 첫 교환에 있어 V보다 더 멀고, far + stale 오류에서 가장 흔한 것은 S를 고른 경우입니다. 그래서 V를 far에 고정하고 S 위치만 옮기는 실험을 사전 등록하고 돌렸습니다(분석 5). Map-2와 Wanda 50%는 S가 첫머리일 때 오히려 가장 덜 아파서, 첫 언급 편향보다는 최근 구간 밖 두 값의 순서 판단 실패에 가깝습니다. BI-1은 첫머리일 때 더 아파서 한 가지로 설명되지 않습니다."),
     ("데이터가 얼마나 다양한가?", "대화 유형은 24개입니다. 다만 모든 대화가 같은 잡담 문장 72개 가운데 60여 개를 순서만 바꿔 쓰는 합성 템플릿입니다. 이것은 한계로 인정하고, 자연 대화로의 확장이 후속 과제입니다."),
     ("압축 모델이 그냥 가장 최근 숫자를 베끼는 것 아닌가?", "그래서 따로 시험을 만들었습니다. 요청 직전에 다른 이름표의 숫자를 하나 더 넣어서, 가장 최근 숫자를 베끼면 틀리게 했습니다. 원본도 near는 91% 맞히지만 far는 37%만 맞힙니다. 원본부터 최근 숫자에 끌린다는 뜻입니다. 압축 모델은 더 낮아서, Wanda 50%는 far 11%입니다. 백업 장에 있습니다."),
     ("왜 이런 손상이 생기나?", "모릅니다. 관찰된 것은 8B에서 Wanda를 attention에만 걸어도 far가 55% 줄고 MLP만으로는 그렇지 않다는 것까지이고, 이것도 사후 분석입니다. 어떤 head가 관련되는지는 다음 실험으로 남겨 두었습니다."),
@@ -141,9 +141,9 @@ OV["결론:"] = '''  [["RQ1", "Qwen3-8B에서 pruning은 먼 값을 먼저 잊�
   });
   caption(s, "에이전트용 압축 모델은 perplexity와 따로, 먼 위치의 값을 다시 쓰는 평가를 해야 한다.", 6.0);
 '''
-OV["한계:"] = '''  ["생성 오답률로 판정한 것은 Qwen 계열뿐, 다른 계열은 margin만", "Granite의 민감한 블록(1–4)은 Qwen(5–20)보다 훨씬 앞: 같은 기제인지 모른다", "과제는 합성 고객지원 대화, 숫자 slot 한 형식"].forEach((t, i) => {
-    text(s, String(i + 1), { x: 0.8, y: 1.9 + i * 1.3, w: 0.6, h: 0.8, fontSize: 30, bold: true, color: BLUE });
-    text(s, t, { x: 1.5, y: 2.0 + i * 1.3, w: 11.0, h: 0.9, fontSize: 22 });
+OV["한계:"] = '''  ["생성 오답률로 판정한 것은 Qwen 계열뿐, 다른 계열은 margin만", "Granite의 민감한 블록(1–4)은 Qwen(5–20)보다 훨씬 앞: 같은 기제인지 모른다", "과제는 합성 고객지원 대화, 숫자 slot 한 형식", "먼 값 망각 대 순서 판단: S만 옮기기로 일부만 답함 (BI-1은 미해결)"].forEach((t, i) => {
+    text(s, String(i + 1), { x: 0.8, y: 1.75 + i * 1.1, w: 0.6, h: 0.8, fontSize: 30, bold: true, color: BLUE });
+    text(s, t, { x: 1.5, y: 1.85 + i * 1.1, w: 11.0, h: 0.9, fontSize: 22 });
   });
 '''
 
@@ -167,7 +167,7 @@ NEW = {
 "robust": "이 결과가 측정 방식 탓은 아닌지 다시 확인했습니다. 원래 margin에는 값 뒤 닫는 따옴표 토큰이 들어가 있었습니다. 이걸 빼고 값 토큰만으로 다시 쟀습니다. 그리고 신뢰구간을 대화 유형 단위로 다시 뽑았습니다. 앞 그림은 처음 잰 값이고 이 표는 다시 잰 값이라, 숫자가 조금 다르지만 방향은 같습니다. 빨간 far 열을 보시면, 손상 모델은 모두 far가 near보다 크게 줄었습니다. 실행 전에 적은 예측대로입니다. AWQ의 양수는 near가 오른 탓이고, NF4는 0 근처입니다.",
 "why": "그럼 왜 그런가. 여기까지가 관찰이고, 그 뒤는 모른다는 것을 분명히 하겠습니다. Wanda를 attention에만, 또는 MLP에만 걸어 봤습니다. 패널마다 왼쪽부터 전체, attention만, MLP만입니다. 빨간 한 쌍만 보시면 됩니다. 8B는 attention만 깎아도 far가 55% 줄어듭니다. 그때 NLL은 0.01밖에 안 오릅니다. 14B와 Qwen2.5는 그렇지 않습니다. 왜 8B의 attention만 이런지는 아직 모릅니다. 그리고 이 분석은 결과를 본 뒤에 한 사후 분석입니다.",
 "concl": "정리하겠습니다. 첫째, Qwen3-8B에서 pruning은 먼 값을 먼저 잊게 합니다. 다른 모델에서는 민감한 블록을 뺄 때 나타납니다. 둘째, 이 손상은 NLL로 예측되지 않습니다. 셋째, 4-bit 양자화에는 없고, 관련 블록은 pilot에서 만든 지도로 예측할 수 있습니다. 실무적으로는, 에이전트에 쓸 압축 모델은 perplexity와 따로 먼 위치의 값을 다시 쓰는 평가를 해야 합니다.",
-"limit": "한계는 세 가지입니다. 생성 오답률로 판정한 것은 Qwen 계열뿐입니다. Granite의 민감한 블록은 Qwen보다 훨씬 앞쪽이라 같은 기제인지 모릅니다. 과제는 합성 대화, 숫자 slot 한 형식입니다. 다음 실험은 두 가지만 말씀드리면, stale value 위치만 옮기는 대조와 자연 대화·문자열 slot으로의 확장입니다. 그리고 이 진단 평가를 과제 종류와 모델 계열을 넓혀 벤치마크로 확장할 계획입니다.",
+"limit": "한계는 세 가지입니다. 생성 오답률로 판정한 것은 Qwen 계열뿐입니다. Granite의 민감한 블록은 Qwen보다 훨씬 앞쪽이라 같은 기제인지 모릅니다. 과제는 합성 대화, 숫자 slot 한 형식입니다. 넷째, 먼 값을 잊는 것인지 순서를 못 가리는 것인지는 S만 옮기는 실험으로 일부만 답했습니다. Map-2와 Wanda 50%는 순서 쪽에 가깝지만 BI-1은 설명되지 않습니다. 다음 실험은 자연 대화·문자열 slot으로의 확장과, 생성 기준의 다른 계열 평가입니다. 그리고 이 진단 평가를 과제 종류와 모델 계열을 넓혀 벤치마크로 확장할 계획입니다.",
 "end": "한 문장으로 다시 말하면, 압축된 모델은 perplexity로는 안 보이게 대화 앞쪽의 값을 잘 못 쓰게 됩니다. 이 장을 띄워 둔 채로 질문 받겠습니다.",
 }
 REF = {
@@ -229,7 +229,7 @@ prior = """{
 main.insert(3, ("Introduction", prior))
 outline = """{
   const s = slide("오늘의 순서", NOTES_OUTLINE);
-  ["Motivation", "Results (one-slide summary)", "Method", "Experiments", "Ablation", "Conclusion"].forEach((t, i) => {
+  ["Motivation", "Results (one-slide summary)", "Method", "Experiments", "Ablation (분석 1–5)", "Conclusion"].forEach((t, i) => {
     text(s, [{ text: String(i + 1) + "   ", options: { bold: true, color: BLUE } }, { text: t, options: { bold: i === 1 } }], { x: 1.2, y: 1.7 + i * 0.75, w: 10.5, h: 0.6, fontSize: 26 });
   });
 }
@@ -291,6 +291,21 @@ for _n, (_key, _note) in enumerate(_ABL):
     main.insert(_rb + _n, ("Ablation", _renote(find(_key), _note)))
     SECS_ORDER.insert(_rb + _n, 45)
 backup_titles = [t for t in backup_titles if t not in [k for k, _ in _ABL]]
+# v18: S-only control slide (analysis 5), inserted before the robustness table
+_so_note = ("분석 5. 지금 설계에서는 예전 값 S가 항상 대화 첫머리에 있습니다. 그래서 '먼 값을 잊는 것'인지 '첫 언급에 끌리는 것'인지 물었습니다. "
+            "정답 V는 far에 고정하고 S만 V 바로 앞 257 토큰, 1,024 토큰, 대화 첫머리로 옮겼습니다. 실행 전에 예측을 적었습니다. "
+            "S를 V 바로 앞에 두어도 far 손실은 그대로 남았습니다. 그런데 Map-2와 Wanda 50%는 예측과 반대로, S가 첫머리에 있을 때 가장 덜 아팠습니다. "
+            "S가 중간에 있으면 margin이 0 아래로 내려가, 모델이 예전 값을 더 선호합니다. 실제 생성에서도 far 호출의 51에서 63%가 틀렸고, 첫머리일 때는 27에서 32%였습니다. "
+            "그래서 이 두 방법은 첫 언급에 끌린다기보다, 최근 구간 밖에 있는 두 값의 순서를 가리지 못하는 쪽에 가깝습니다. BI-1은 이 패턴이 아니어서, 한 가지 설명으로 다 덮지는 못합니다. "
+            "Qwen3-14B의 Map-2도 같은 방향이었습니다. 다만 margin만 쟀습니다.")
+_so = 'slide("분석 5. S만 옮기면: Map-2·Wanda 50%는 S가 대화 첫머리일 때 가장 덜 아프다", NOTES_SO);\n'
+_so += '  text(s, "Ablation", { x: 0.7, y: 0.18, w: 10, h: 0.5, fontSize: 28, bold: true, color: INK });\n'
+_so += '  fig(s, P("p13w_sonly.png"), "far margin by position of S", { y: 1.4, h: 4.75 });\n'
+_so += '  caption(s, "Qwen3-8B, 256 scenarios, 값 토큰 margin, V는 far에 고정. far 생성 오류율 (S 257 / 1,024 / 첫머리): Map-2 55 / 51 / 27%, Wanda 50% 63 / 57 / 32%, 원본 7 / 6 / 10%. 14B Map-2도 같은 방향(margin만). 사전 등록, 예측 일부 틀림.", 6.25);\n'
+_so = "{\n  const s = " + _so.replace("NOTES_SO", json.dumps(_so_note, ensure_ascii=False)) + "}\n"
+_rb2 = [i for i, (_s, _b) in enumerate(main) if "유형 단위 CI" in _b][0]
+main.insert(_rb2, ("Ablation", _so))
+SECS_ORDER.insert(_rb2, 55)
 backup = backup_extra + [find(t) for t in backup_titles]
 backup = [b.replace("다른 slot의 비슷한 숫자(distractor)", "같은 숫자가 다른 slot 이름으로 나온 문장(distractor)") for b in backup]
 for k in blocks:
@@ -354,12 +369,12 @@ a0 = b.index("  table(s, [")
 a1 = b.index("fontSize: 15 });", a0) + len("fontSize: 15 });")
 rows = [
     ["압축", "near margin 변화율", "far margin 변화율", "Δplacement (margin 차) [95% CI]"],
-    ["8B BI-1", "−34%", "−66%", "+2.04 [0.87, 3.17]"],
-    ["8B Map-2", "−16%", "−46%", "+3.12 [1.72, 4.66]"],
-    ["8B Wanda 50%", "−20%", "−60%", "+4.22 [2.91, 5.66]"],
+    ["8B BI-1", "−34%", "−66%", "+2.04 [0.91, 3.20]"],
+    ["8B Map-2", "−16%", "−46%", "+3.12 [1.75, 4.57]"],
+    ["8B Wanda 50%", "−20%", "−60%", "+4.22 [2.81, 5.60]"],
     ["8B AWQ / NF4", "+10% / +10%", "+2% / +16%", "+1.97 (near 상승) / −0.10"],
-    ["14B Map-2", "−10%", "−59%", "+10.14 [6.91, 13.61]"],
-    ["Granite Map-1", "−5%", "−89%", "+2.48 [1.95, 3.02]"],
+    ["14B Map-2", "−10%", "−59%", "+10.14 [7.05, 13.60]"],
+    ["Granite Map-1", "−5%", "−89%", "+2.48 [1.97, 3.03]"],
 ]
 js = "  {\n    const cell = (t, o = {}) => ({ text: t, options: Object.assign({ border: [{ type: \"none\" }, { type: \"none\" }, { pt: 0.5, color: RULE }, { type: \"none\" }] }, o) });\n"
 js += "    const R = " + json.dumps(rows, ensure_ascii=False) + ";\n"
@@ -367,7 +382,7 @@ js += "    const hd = R[0].map((t) => cell(t, { bold: true, color: MUTE, border:
 js += "    const bd = R.slice(1).map((r) => r.map((t, j) => cell(t, j === 2 ? { bold: true, color: RED } : j === 0 ? { bold: true } : {})));\n"
 js += "    s.addTable([hd, ...bd], { x: 1.2, y: 1.55, w: 10.9, colW: [2.6, 1.9, 1.9, 4.5], fontFace: FONT, fontSize: 18, color: INK, margin: [0, 0.12, 0, 0.12], valign: \"middle\", rowH: 0.52 });\n  }"
 b = b[:a0] + js + b[a1:]
-b = re.sub(r'caption\(s, "값 토큰만 잰 margin.*?\);', 'caption(s, "값 토큰만 잰 margin (닫는 따옴표 제외), held-out (8B 1,024, 14B·Granite 256 scenarios). 빨간 열이 far. 전체 표는 백업. 무작위 4블록은 재측정 중.", 5.75);', b, flags=re.S)
+b = re.sub(r'caption\(s, "값 토큰만 잰 margin.*?\);', 'caption(s, "값 토큰만 잰 margin (닫는 따옴표 제외), held-out (8B 1,024, 14B·Granite 256 scenarios). 빨간 열이 far. CI는 대화 유형 16개 단위 cluster bootstrap. 무작위 4블록(rand4_3) +2.51은 near 상승 때문.", 5.75);', b, flags=re.S)
 main[rb] = (main[rb][0], b)
 
 out = head
@@ -384,6 +399,10 @@ out = out.replace('s.addText(title, { placeholder: "title" });', 's.addText(titl
 out = out.replace('name: "title", type: "title", x: 0.6, y: 0.35, w: 12.1, h: 0.9, fontSize: 26, bold: true, color: INK, valign: "middle"', 'name: "title", type: "title", x: 0.6, y: 0.55, w: 12.1, h: 0.7, fontSize: 18, bold: false, color: "333333", valign: "bottom"', 1)
 out = out.replace("far margin −60% 대 −5%", "far 감소 60% 대 5% (약 12배)").replace("far −60% 대 −5%", "far 감소 60% 대 5% (약 12배)")
 out = out.replace("S는 첫 교환에 고정.\", 6.5);", "S는 첫 교환에 고정. 시나리오 1,024개 × 대화 4편 = 4,096편.\", 6.5);")
+out = out.replace('fig(s, P("p08_sublayer.png"), "pilot vs held-out sublayer sensitivity", { x: 0.6, y: 1.45, w: 6.6, h: 4.9 });', 'fig(s, P("p08w_sublayer.png"), "pilot vs held-out sublayer sensitivity", { x: 0.5, y: 1.4, w: 6.9, h: 4.9 });')
+out = re.sub(r'fig\(s, P\("p05_models.png"\), "Delta placement across models and seeds", \{ x: 0.6, y: 1.4, w: 8.4, h: 5.0 \}\);\n  text\(s, \[.*?\], \{ x: 9.4, y: 1.8, w: 3.4, h: 4.4, fontSize: 15, color: "444444" \}\);', 'fig(s, P("p05w_models.png"), "Delta placement across models and seeds", { y: 1.4, h: 4.75 });\n  caption(s, "Δplacement > 0: far에서 margin을 더 많이 잃음. 보라: Map, 회색: 그 밖. 95% CI, 따옴표 포함 margin. seed 2는 새로 만든 256 시나리오, 예측을 실행 전에 기록했고 모두 충족.", 6.25);', out, flags=re.S)
+out = out.replace("S는 첫 교환에 고정. 시나리오 1,024개 × 대화 4편 = 4,096편.", "S는 첫 교환에 고정. stale 없음 칸: 같은 숫자가 다른 이름표로 나옴.")
+out = out.replace("질문 받겠습니다 · docs/LOG.md, docs/PAPER_DRAFT.md", "질문 받겠습니다 · 코드와 결과: github.com/JooKyung-Yuh/ece714-state-compression")
 open("talk/build_deck2.js", "w").write(out)
 print(len(main), "main,", len(backup), "backup")
 md = ["# ECE714 발표 대본 (본편 19장)", "", "그래프 장은 축과 점의 뜻을 먼저 말하고 결론을 말한다. 각 장 첫 문장이 앞 장과 잇는 전환 문장이다.", ""]
@@ -393,4 +412,4 @@ for i, (sec, blk) in enumerate(main, 1):
     md += [f"## {i}. {t.group(1)}  (약 {SECS_ORDER[i-1]}초)", "", json.loads(n.group(1)).split("\n\n[")[0], ""]
 md += [f"합계 약 {sum(SECS_ORDER)}초 ({sum(SECS_ORDER)/60:.1f}분)", ""]
 md += ["## 예상 질문과 답", ""] + [f"**Q. {q}**\n\nA. {a}\n" for q, a in QA]
-open("talk/SCRIPT_v17.md", "w").write("\n".join(md))
+open("talk/SCRIPT_v18.md", "w").write("\n".join(md))
